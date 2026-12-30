@@ -18,6 +18,14 @@
 
 - “go on a shopping spree”: pick many terms, copy them all at once, and paste the list to an agent to “make them into issues, and then let's start implementing them.” Term Lab is a place to learn and “a platform for me to store all these concepts and then easily be able to implement them.” (2026-12-30)
 
+- “make it just like watch it once and you know everything that happens.” “explain something without using words”, with the frame counter where timing matters. Reading and watching at the same time is too hard. (2026-12-30)
+
+- “the important key and action, was either on the character or where the text is, because that's like you naturally look at the character.” “And then, if you need more, you click in, and then you can read up on it.” (2026-12-30)
+
+- “limit it to two or three items per row” and scale things up and down to fit the monitor. (2026-12-30)
+
+- Picking terms and copying the list: “Yeah, I think this is good.” (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
