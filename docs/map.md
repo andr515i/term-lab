@@ -54,6 +54,10 @@
 
 - The explanation of DDGI in the chat “is good, but on the website, it's lagging.” Of the animation: “it's just like we skipped the explaining part. It just shows it.” Without DDGI “you would still have color in the entire room”, and with it “you would have the floor and walls also kind of have that shine.” Redo it. (2026-12-30)
 
+- The redone DDGI: “this is much better.” “it's very obvious now what it does.” The learner then explained it back correctly: the balls look around and save the colour and brightness, the floor asks the closest balls, and the room lights up “despite only shining a light at the wall.” (2026-12-30)
+
+- New animations and explanations have to follow this standard: “it's happened once, it will happen again. So we need to make sure that it doesn't happen again.” (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
