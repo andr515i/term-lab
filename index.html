@@ -781,10 +781,11 @@ Production and quality
 </div></main></article>
 <script>
 const $=s=>document.querySelector(s),id=s=>$('#'+s),show=(s,v)=>id(s).style.display=v?'':'none'
+const hitstopMs=65,landingTime=2600
 const lessons=[
 ['Coyote time','Coyote time lets you jump just after leaving a ledge. Both foxes press jump 80 ms late. Only one gets a 100 ms grace period.','Use it when players keep missing jumps by a few pixels. Too much grace lets them launch from empty air.','Allow a jump up to 100 ms after walking off a ledge. Consume the grace period on takeoff.','Jump buffering saves an early press before landing.'],
 ['Jump buffering','Jump buffering saves an early press until you land. Both foxes press jump 80 ms before touching down. Only one remembers it for 100 ms.','Useful for chaining jumps. A long buffer can trigger a jump after you’ve changed your mind.','Queue jump presses for 100 ms and consume the queued press once on landing.','Coyote time forgives a late press after leaving the edge.'],
-['Hitstop','Hitstop briefly freezes both fighters on impact. Watch the moment they touch. Both targets travel the same distance.','Give heavy blows a distinct beat. Long pauses on every strike can make a fast combo feel sluggish.','Freeze both fighters for 65 ms on heavy hits. Keep camera and input sampling active. Preserve knockback.','Hitstun limits how long the target can’t act. Knockback moves it away.']]
+['Hitstop','Hitstop briefly freezes both fighters on impact. Watch the moment they touch. Both targets travel the same distance.','Give heavy blows a distinct beat. Long pauses on every strike can make a fast combo feel sluggish.',`Freeze both fighters for ${hitstopMs} ms on heavy hits. Keep camera and input sampling active. Preserve knockback.`,'Hitstun limits how long the target can’t act. Knockback moves it away.']]
 lessons.push(
  ['Camera Shake','A short camera movement gives an impact weight. Watch the trees when the block lands.','Use a brief shake for heavy impacts. Sustained shake can obscure targets and cause discomfort.','Shake the view on landing, fade to zero over 150 ms and respect the camera motion setting.','Hitstop freezes the action. Camera shake moves the view.'],
  ['Vignette','A vignette darkens the edges of the image. Watch the fox move from the edge to the centre.','Draw attention inward. Strong vignettes can hide threats at the edge of the screen.','Darken the outer corners while preserving centre brightness and HUD readability.','Exposure changes brightness across the entire image.'],
@@ -1019,19 +1020,19 @@ function scene(on,index){
  if(index===2){
   ground(0,100,320)
   const t=time<1200?(time-1200)*.35-60:(time-1800)/10
-  const pause=on?85:0
+  const pause=on?hitstopMs:0
   const v=clamp((t-pause)/120),frozen=t>=0&&t<pause
   const x=136+Math.min(0,t)*.2-v*21,target=148+98*v*(2-v)
   rect(x-12,76,24,24,'#ff892c');rect(x+4,81,4,5,'#351642')
   rect(target,73,27,27,'#7df6de');rect(target+5,79,4,5,'#351642')
-  if(frozen||t>=0&&t<12){
+  if(t>=0&&t<12){
    for(let i=0;i<8;i++)for(let r=7;r<17;r++)rect(148+r*Math.cos(i*.785),76+r*Math.sin(i*.785),2,2,'#fff3b1')
-   tag(148,35,frozen?'FROZEN':'HIT')
   }
-  return !pressed?'Approaching':frozen?'Frozen · 85 ms':v===1?'Same distance':'Moving'
+  if(frozen||t>=0&&t<12)tag(148,35,frozen?'FROZEN':'HIT')
+  return !pressed?'Approaching':frozen?`Frozen · ${hitstopMs} ms`:v===1?'Same distance':'Moving'
  }
  // t is simulated milliseconds from the edge (or from landing).
- const t=(time<1000?-80+(time-1000)*.4:time<2600?(time-1800)*.1:80+(time-2600)*.4)+(index===1?-80:80)
+ const t=(time<1000?-80+(time-1000)*.4:time<landingTime?(time-1800)*.1:80+(time-landingTime)*.4)+(index===1?-80:80)
  let x,y,status,air
  if(index===0){
   ground(0,94,120);ground(215,94,105);flag(284,94)
@@ -1069,7 +1070,12 @@ function draw(){
  ['Both foxes drop to the lower path.','Both are still in the air.','Jump pressed 80 ms before landing.','The saved press triggers a jump on landing.'],
  ['Same strike. Same speed.','Watch the moment of contact.','Impact · Only the second pair freezes.','Both targets stop at the same spot.']
  ]
- id('cue').textContent=index>=3?['Watch the whole view when the block lands.','Compare the corners as the fox runs past.','The glow spreads beyond the light source.'][index-3]:captions[index][time<1000?0:time<1800?1:time<2800?2:3]
+ const outcome=index===1?landingTime:1800+hitstopMs*10
+ if(index===2&&time>=outcome&&time<outcome+1200){
+  id('cue').textContent='The freeze ends. The second target follows the same path.'
+ }else{
+  id('cue').textContent=index>=3?['Watch the whole view when the block lands.','Compare the corners as the fox runs past.','The glow spreads beyond the light source.'][index-3]:captions[index][time<1000?0:time<1800?1:time<(index===0?2800:outcome)?2:3]
+ }
 }
 function stop(){playing=false;cancelAnimationFrame(frame);id('toggle').textContent='Play'}
 function tick(now){
