@@ -10,6 +10,12 @@ const changed={
 'Radiance Cache':'new',
 'Surfel GI':'new',
 'Color Bleeding':'new',
+'Voxel GI (VXGI)':'new',
+'Screen-Space GI (SSGI)':'new',
+'Lumen-style Hybrid GI':'new',
+'Multi-Bounce Indirect Light':'new',
+'Sky Light':'new',
+'Skylight Occlusion':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -668,4 +674,46 @@ const words={
  when:'It comes along for free with global illumination. Strong colours next to white show it best. If a whole room turns pink, make the wall a little less colourful.',
  prompt:'Show colour bleeding in the test room. Use the engine’s global illumination with at least 2 bounces, and make sure the bounced light is multiplied by the surface colour. Keep wall colours at 80% brightness or less, so light fades with each bounce. Build a white room with one red and one green wall, a white ball and a box, and compare it with GI off.',
  versus:{'Global Illumination (GI)':'is all of the bounced light. This is the colour it brings along.','Bounce Card / Fill Light':'uses the same thing on purpose, with a white or gold board.'}},
+'Voxel GI (VXGI)':{
+ is:'The game copies the world in rough cubes, and lets light find its way through those instead.',
+ why:'The real world has millions of tiny triangles, too many to ask about light. A copy made of cubes is much simpler. To light a spot, wide cones feel through the cubes, and the further they reach, the bigger the cubes they can use.',
+ seen:['Planning a room with building blocks before buying furniture','Squinting at a picture to see only its big shapes'],
+ when:'It works without special graphics hardware, and follows moving lights. It takes a lot of memory, and light leaks through walls thinner than a cube. Many newer games use traced rays instead.',
+ prompt:'Add voxel cone tracing for global illumination. Keep a 3D texture of 128×128×128 around the camera with cubes of 0.25 m at the closest level, and 3 more levels that each cover twice the size. Write lit colour and opacity into it, then build mipmaps. Per pixel, trace 6 wide cones for soft light and 1 narrow cone for reflections. Add a debug view that shows the cubes.',
+ versus:{'Surfel GI':'covers the surfaces with round stickers instead of filling space with cubes.','Lumen-style Hybrid GI':'uses a different rough copy of the world, and only when the screen doesn’t have the answer.'}},
+'Screen-Space GI (SSGI)':{
+ is:'Bounced light that only uses what is on the screen right now.',
+ why:'The finished picture already knows the colour and depth of everything you can see. So each spot can look around in that picture for bright things nearby. It is cheap and needs no preparation. But what is outside the picture doesn’t exist.',
+ seen:['Guessing the weather from one window','A mirror that only shows the part of the room in front of it'],
+ when:'A nice extra on top of baked or probe lighting, for small, close bounces. On its own you notice light popping in and out when you turn the camera.',
+ prompt:'Add screen-space global illumination. Per pixel, march 4 rays of up to 12 steps through the depth buffer at half resolution, and read last frame’s colour where they hit. Denoise over time and space. When a ray leaves the screen, fall back to the light probes instead of black, and fade out over the last 10% near the screen edge.',
+ versus:{'Lumen-style Hybrid GI':'starts the same way, and has a second and third place to look.','Screen-Space Reflections (SSR)':'uses the same trick for shiny surfaces.','Ambient Occlusion (AO)':'only makes corners darker. SSGI brings colour.'}},
+'Lumen-style Hybrid GI':{
+ is:'Look for light on the screen first, then in a rough copy of the world, then in the sky.',
+ why:'No single way is both cheap and complete. The screen is sharp but has edges. A rough copy of the world is blurry but has everything. So take the best answer you can get cheaply, and go to the next one only when it fails. Lumen is the system in Unreal Engine 5 that made this well known.',
+ seen:['Looking in your pocket, then in your bag, then asking at home','Checking your notes before you search the web'],
+ when:'For big games on strong machines, where light and level both change. It costs several milliseconds, and very thin or shiny things can flicker. Too heavy for phones and most VR.',
+ prompt:'Use a hybrid global illumination. In Unreal, turn on Lumen, target 60 fps with the High preset, and check the Lumen Scene view for pink or missing surfaces. In another engine: march rays on the screen first, continue misses in signed distance fields with cached surface light, and end in the sky. Trace at quarter resolution, reuse over time, and colour each pixel by which step answered in a debug view.',
+ versus:{'Screen-Space GI (SSGI)':'is only the first step.','Hybrid Reflections (SSR + RT Fallback)':'is the same idea for reflections.'}},
+'Multi-Bounce Indirect Light':{
+ is:'Let light bounce several times, so it gets around more corners.',
+ why:'After one bounce, light only reaches places that can see something sunny. A back room can’t. The second bounce reaches places that see those places, and so on. Each time some light is swallowed, so the later bounces matter less and less.',
+ seen:['A corridor without windows that is still a little light by day','Two mirrors facing each other, darker with each reflection'],
+ when:'Two or three bounces are enough for most scenes. White rooms and long corridors need more. If the back rooms are black and you are placing secret lamps to fix it, try another bounce first.',
+ prompt:'Increase the indirect light to several bounces. For baked light use 4. For real-time light, get extra bounces for free by letting each update read last frame’s stored bounced light, and multiply it by 0.9 so the energy always dies out. Keep surface colours at 80% or less. Add a slider from 0 to 6 bounces so I can see the difference.',
+ versus:{'Global Illumination (GI)':'is the whole idea. This is how many times the light may bounce.','Bounce Card / Fill Light':'adds one bounce by hand, where the artist wants it.'}},
+'Sky Light':{
+ is:'The whole sky is a lamp. It shines softly from every side, so shade isn’t black.',
+ why:'Step into the shadow of a house and you can still read a book. The sun can’t reach you, but the big blue sky can. It comes from all over at once, so it is soft and gives no clear shadow.',
+ seen:['The blue shadows on snow','An overcast day, when nothing has a shadow and you still see everything'],
+ when:'Use it in every outdoor scene, next to the sun. Take its colour from the sky you see, or the shade won’t match. If it also reaches indoor rooms, you need something that blocks it.',
+ prompt:'Add a sky light. Capture the sky, without the sun, into a low-resolution cube map and light everything with it. Update the capture when the time of day changes, spread over several frames. Aim for about one fifth of the sun’s strength at noon. Add occlusion so caves and rooms get dark, and give me a slider for its strength.',
+ versus:{'Directional Light':'is the sun: one direction, hard shadows.','Skylight Occlusion':'checks how much of the sky a spot can see.','Image-Based Lighting (IBL)':'does this with any picture of surroundings, not only the sky.'}},
+'Skylight Occlusion':{
+ is:'Ask how much open sky a spot can see. Little sky means little light.',
+ why:'A sky light alone doesn’t know about roofs. It lights the back of a cave as much as the field outside. So for each spot, the game checks which directions are open and which hit something.',
+ seen:['A forest floor, darker the thicker the leaves','A narrow street between tall houses'],
+ when:'Needed wherever players walk from outside to inside. Bake it if the level never changes. A little light should still come in by the door, so also let light bounce.',
+ prompt:'Add sky occlusion. For static geometry, bake a sky visibility value per lightmap texel with 256 rays over the upper hemisphere. For moving geometry, use distance field ambient occlusion with a 10 m reach. Multiply it with the sky light only, never with the sun or lamps. Let it settle around 2% deep inside caves, and add a view that shows it in black and white.',
+ versus:{'Ambient Occlusion (AO)':'darkens small corners and creases. This is about roofs and caves.','Bent Normals':'remember which way the open sky is, not only how much there is.'}},
 }

@@ -473,6 +473,17 @@ const rgb=(c,a=1)=>`rgba(${c.map(v=>Math.round(Math.min(255,v)))},${a})`
 function probe(x,y,r,c){disc(x,y,r+1,'#120d26');disc(x,y,r,rgb(c));disc(x-Math.round(r*.3),y-Math.round(r*.3),Math.round(r*.35),rgb(blend(c,[255,255,255],.55)))}
 // Stickers for the surfel scene, worked out once.
 const drawSurfels={}
+// A see-through triangle of light from one point, wider as it goes.
+function fan(x,y,angle,spread,long,color){
+ if(noted)return
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+long*Math.cos(angle-spread),y+long*Math.sin(angle-spread));ctx.lineTo(x+long*Math.cos(angle+spread),y+long*Math.sin(angle+spread));ctx.fill()
+}
+// A straight ray that grows from one end to the other as u goes from 0 to 1, with an arrow head at the front.
+function ray(ax,ay,bx,by,u,color,w=2){
+ if(u<=0)return
+ const x=ax+(bx-ax)*Math.min(1,u),y=ay+(by-ay)*Math.min(1,u),a=Math.atan2(by-ay,bx-ax);line(ax,ay,x,y,w,color)
+ for(const s of [2.5,-2.5])line(x,y,x+6*Math.cos(a+s),y+6*Math.sin(a+s),w,color)
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2022,6 +2033,141 @@ const scenes={
   return !on?'No light bounces off the red wall':melt>.5?'Blended together: soft red light':'Round stickers catch the light'
  },
  beat:t=>({say:t<3600?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
+'Voxel GI (VXGI)':{plainFirst:true,still:2400,
+ draw(on,time){
+  if(noted)return
+  const cubes=on?clamp((time-1650)/500)*(1-clamp((time-3500)/400)):0,lit=on?smooth(clamp((time-2900)/500)):0
+  const fire=floorPatch(40,30,86),gem=floorPatch(284,24,84),tall=[[196,58,218,112]]
+  const paint=()=>{rect(0,0,320,142,'#b9a9ce');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#a897c0');rect(0,112,320,30,'#c09a9a');rect(12,62,58,50,'#6a4a58');rect(22,72,38,40,'#ff8a34');rect(30,84,22,28,'#ffe08a');rect(196,58,22,54,'#8f7bb0');for(let j=0;j<40;j++)rect(284-j*.28,72+j,2+j*.56,1,'#5affc8');scaled(126,113,2,()=>paintFox(0,0,false,0))}
+  // Fire and crystal shine by themselves, everything else needs their light.
+  const own=(x,y)=>x>=22&&x<60&&y>=72&&y<112||Math.abs(x-285)<(y-70)*.3&&y>70&&y<112
+  const light=(x,y)=>{
+   if(own(x,y))return [1,1,1]
+   const a=lit?bounced(fire,x,y,3600,x>=196&&x<218&&y>58?[]:tall)*lit*1.3:0,b=lit?bounced(gem,x,y,3000,x>=196&&x<218&&y>58?[]:tall)*lit:0
+   return [.17+a*1.1+b*.2,.15+a*.55+b*.95,.21+a*.22+b*.75]
+  }
+  if(!cubes)lightUp(paint,light)
+  else develop(paint,(from,to)=>{
+   const size=12
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const i=(y*320+x)*4,bx=Math.floor(x/size),by=Math.floor(y/size),done=chance(bx,by,4)<cubes*1.02
+    // Each cube takes one colour from the middle of its place in the room.
+    const px=done?Math.min(319,bx*size+6):x,py=done?Math.min(141,by*size+6):y,j=(py*320+px)*4,l=light(px,py),e=!done?1:x%size===0||y%size===size-1?.45:y%size<3?1.45:x%size>size-3?.8:1.12
+    for(let c=0;c<3;c++)to[i+c]=from[j+c]*l[c]*e+(done&&y%size<3?10:0);to[i+3]=255
+   }
+  })
+  if(on&&time>2200&&time<3500){
+   // Two wide feelers reach out from the fox. Far away they only need to look at big cubes.
+   const go=clamp((time-2200)/700)
+   for(const [a,c] of [[3.42,'255,160,80'],[-.42,'110,255,205'],[-1.57,'200,190,255']]){
+    fan(132,86,a,.3,112*go,`rgba(${c},.24)`)
+    for(const [d,s] of [[24,8],[46,16],[80,28]])if(d<112*go){const x=132+d*Math.cos(a),y=86+d*Math.sin(a);ctx.strokeStyle=`rgba(${c},1)`;ctx.lineWidth=2;ctx.strokeRect(Math.round(x-s/2),Math.round(y-s/2),s,s)}
+   }
+  }
+  return !on||time<1650?'Fire and crystal light nothing up':time<2200?'The room is copied in cubes':time<2900?'Wide feelers look for bright cubes':'Their colours light the room'
+ },
+ beat:t=>({say:t<2200?'The game keeps a rough copy of the room, made of cubes. Each cube knows its colour and light':t<2900?'From each spot, wide cones feel through the cubes. The further away, the bigger the cubes they check':'Now the fire and the crystal light up everything around them'})},
+'Screen-Space GI (SSGI)':{plainFirst:true,still:2100,
+ draw(on,time){
+  if(noted)return
+  const pan=smooth(clamp((time-2700)/900)),left=Math.round(24+78*pan),top=20,w=170,h=106,seen=clamp((72-left)/34)
+  const panel=Array.from({length:7},(_,k)=>[78,42+k*9]),view=(x,y)=>x>=left&&x<left+w&&y>=top&&y<top+h
+  lightUp(()=>{rect(0,0,320,142,'#c9bfda');for(let x=10;x<320;x+=30)rect(x,0,2,112,'#b7abcc');rect(0,112,320,30,'#cdb2b0');rect(38,34,38,78,'#5b2a4a');rect(42,38,30,70,'#ff4a78');scaled(156,114,2,()=>paintFox(0,0,false,0));rect(236,76,28,36,'#d8cfe6')},(x,y)=>{
+   const k=view(x,y)?1:.38;if(x>=42&&x<72&&y>=38&&y<108)return [k*1.05,k*1.05,k*1.05]
+   const g=on&&view(x,y)?bounced(panel,x,y,4200)*seen*.95:0;return [k*.3+g*1.15,k*.28+g*.34,k*.36+g*.5]
+  })
+  cameraBox(left,top,w,h)
+  write(left+w/2,15,'WHAT YOU SEE','#59ffd2',10)
+  return !on?'The pink sign lights nothing':seen>.5?'The sign lights the fox':'The sign is out of view, so its light is gone'
+ },
+ beat:t=>({say:t<3120?'Only what is on the screen counts. The sign is on it, so its light falls on the fox':'Turn the camera away. The sign is still there, but its light disappears'})},
+'Lumen-style Hybrid GI':{plainFirst:true,still:4100,
+ draw(on,time){
+  if(noted)return
+  const steps=on?[time>=800,time>=2300,time>=3300]:[true,false,false],go=[on?clamp((time-300)/500):1,clamp((time-1800)/500),clamp((time-2800)/500)]
+  const box=[84,30,236,126],view=(x,y)=>x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3]
+  const paint=()=>{
+   for(let y=0;y<112;y+=2)rect(0,y,320,2,rgb(blend([80,130,220],[190,214,250],y/112)));rect(0,112,320,30,'#b8a2b4')
+   rect(92,62,26,50,'#ff4a78');rect(264,46,56,66,'#ffa03c');rect(0,40,50,72,'#8f7bb0')
+   // Outside the picture there is only a rough copy, built from a few boxes.
+   for(let k=0;k<4;k++){rect(264+k*14,46,1,66,'#c46a20');rect(k*14,40,1,72,'#6a5a90')}
+  }
+  const light=(x,y)=>{
+   const inside=view(x,y),own=x>=92&&x<118&&y>=62&&y<112;if(!inside)return y<112&&!(x>=264&&y>=46)&&!(x<50&&y>=40)?[.4,.4,.46]:[.62,.62,.62]
+   if(own||y<62)return [1,1,1]
+   const l=[.2,.18,.24],near=clamp((210-x)/110),far=clamp((x-105)/110),up=clamp((130-y)/50)
+   if(steps[0]){l[0]+=.62*near;l[1]+=.14*near;l[2]+=.24*near}
+   if(steps[1]){l[0]+=.7*far;l[1]+=.42*far;l[2]+=.08*far}
+   if(steps[2]){l[0]+=.22*up;l[1]+=.34*up;l[2]+=.55*up}
+   return l
+  }
+  lightUp(paint,(x,y)=>view(x,y)&&y<112?[.95,.95,.95]:light(x,y))
+  glaze(()=>scaled(172,114,2,()=>paintFox(0,0,false,0)),light);rect(0,129,320,13,'#120d26')
+  corners(box[0],box[1],box[2]-box[0],box[3]-box[1])
+  ray(150,90,120,86,go[0],'#59ffd2',3);if(on){ray(192,90,262,80,go[1],'#ffdf5a',3);ray(170,74,150,4,go[2],'#ffffff',3)}
+  else ray(192,90,234,84,1,'#a79fbd',2)
+  for(const [n,x,label] of [[0,54,'1 SCREEN'],[1,160,'2 ROUGH COPY'],[2,270,'3 SKY']])write(x,139,label,steps[n]?['#59ffd2','#ffdf5a','#ffffff'][n]:'#8577b8',10)
+  return !on?'Outside the screen it finds nothing':steps[2]?'Light found from everywhere':steps[1]?'Then a rough copy of the world':'First, look on the screen'
+ },
+ beat:t=>({say:t<1800?'First it looks for light on the screen itself. That is cheap and sharp':t<2800?'If the ray leaves the screen, it looks in a rough copy of the world':'If nothing is hit, it takes the colour of the sky'})},
+'Multi-Bounce Indirect Light':{plainFirst:true,still:4200,
+ draw(on,time){
+  if(noted)return
+  const count=on?1+[2000,2800,3600].filter(t=>time>=t).length:1,rooms=[[8,78],[84,154],[160,230],[236,312]]
+  const path=[[22,0],[54,112],[80,40],[119,112],[157,40],[195,112],[233,40],[272,104]]
+  rect(0,0,320,142,'#120d26')
+  lightUp(()=>{for(const [a,b] of rooms){rect(a,8,b-a,104,'#c9b9da');for(let x=a+12;x<b;x+=22)rect(x,8,2,104,'#b7a5cc')}rect(8,112,304,22,'#cc958a');for(const x of [78,154,230]){rect(x,8,6,104,'#4b3b66');rect(x,24,6,30,'#c9b9da')}paintFox(274,112,false,0)},(x,y)=>{
+   if(y<8||y>=134||x<8||x>=312)return [.3,.2,.4]
+   const n=Math.min(3,Math.floor((x-6)/76)),[a,b]=rooms[n],k=.05+(n<count?[.62,.6,.55,.52][n]*(1.05-.5*Math.hypot((x-(a+b)/2)/70,(y-108)/104)):0),sun=n===0&&y>=112&&Math.abs(x-54-(y-112)*.3)<15?.8:0
+   return [(k+sun)*1.06,(k+sun)*.94,(k+sun)*.84]
+  })
+  rect(12,4,20,5,'#fff6d0')
+  const go=on?clamp((time-(count===1?0:[0,0,2000,2800,3600][count]))/500):1,upto=count*2-2
+  for(let k=0;k<count*2&&k<7;k++){const u=k===0||k<=upto-2?1:clamp(go*2-(k-upto+1)),old=k<upto-1&&on;ctx.save();ctx.globalAlpha=old?.45:1;if(u>0)line(path[k][0],path[k][1],path[k][0]+(path[k+1][0]-path[k][0])*u,path[k][1]+(path[k+1][1]-path[k][1])*u,2,'#fff1b8');ctx.restore()}
+  rect(108,120,104,20,'#120d26');write(160,135,'BOUNCES '+count,on?'#59ffd2':'#ff9a52',13)
+  return count===1?'One bounce lights one room':count<4?'Every bounce reaches further':'Four bounces, and the fox is lit'
+ },
+ beat:t=>({say:t<2000?'After one bounce, only the first room is lit':t<3600?'Let the light bounce again, and it goes through the next opening':'Four bounces, and it reaches the fox in the last room'})},
+'Sky Light':{plainFirst:true,still:2600,
+ draw(on,time){
+  if(noted)return
+  const sky=()=>{for(let y=0;y<112;y+=2)rect(0,y,320,2,rgb(blend([58,120,214],[178,218,246],y/112)))}
+  sky();disc(28,20,11,'#fff6c8')
+  const amount=on?1:0
+  glaze(()=>{
+   rect(0,108,320,40,'#8fc06a');for(let k=0;k<60;k++)rect(chance(k,1)*320,111+chance(k,2)*31,5,1,'#7cab58')
+   rect(110,30,40,78,'#d8c4a8');for(let j=0;j<6;j++)rect(110,42+j*12,40,1,'#b8a488');rect(106,24,48,8,'#e8d8c0');pine(292,110,58,'#4f9a62');scaled(206,122,2,()=>paintFox(0,0,false,0));rect(40,93,27,27,'#b9aac0')
+  },(x,y)=>{
+   // The tower throws a long shadow to the right, and its right side gets no sun.
+   const tower=x>=106&&x<154&&y<108,ground=y>=108&&!(x>40&&x<67&&y<120),dark=tower?x>132:ground?x>146+(y-108)*.5&&x<276+(y-108)*.5:x>146&&x<262&&y>40
+   const sun=dark?0:1;return [.02+sun*.84+amount*.27,.02+sun*.78+amount*.36,.03+sun*.6+amount*.56]
+  })
+  if(on)for(let k=0;k<9;k++){const a=-2.9+k*.33,u=(time/1300+k*.37)%1,r=112-62*u,x=206+r*1.25*Math.cos(a),y=108+r*Math.sin(a);if(y>2)ray(x-12*Math.cos(a),y-12*Math.sin(a),x-24*Math.cos(a),y-24*Math.sin(a),1,`rgba(214,238,255,${Math.sin(u*3.14)})`,2)}
+  return on?'The whole sky fills in the shade':'Shade is pitch black'
+ },
+ beat:()=>({say:'The tower blocks the sun. But the blue sky shines too, from every side, so the shade is soft and blue'})},
+'Skylight Occlusion':{plainFirst:true,still:3700,
+ draw(on,time){
+  if(noted)return
+  const edge=112,roof=54,x=34+time*.05,inside=(px,py)=>px>edge&&py>roof&&py<114
+  // How much of the sky a spot can see past the edge of the roof, from 0 to 1.
+  const open=(px,py)=>px<=edge?1-.18*clamp((px-60)/52):Math.min(.82,Math.atan2(Math.max(0,py-roof),px-edge)/1.57)
+  for(let y=0;y<112;y+=2)rect(0,y,320,2,rgb(blend([70,130,220],[186,220,248],y/112)))
+  glaze(()=>{
+   rect(0,112,320,30,'#a7a0b4');for(let k=0;k<50;k++)rect(chance(k,5)*320,115+chance(k,6)*27,7,2,'#948ca4')
+   rect(edge,roof,210,60,'#a49cb8');for(let k=0;k<50;k++)rect(edge+chance(k,1)*208,roof+chance(k,2)*54,16,5,k%2?'#b4acc6':'#948ca8')
+   for(let px=edge-16;px<320;px+=2)rect(px,14+16*Math.exp(-(px-edge+16)/18)+4*Math.sin(px*.07),2,roof-8+(px<edge?(edge-px)*-1.2:16)-14,'#6f9a74')
+  },(px,py)=>{const under=inside(px,py)||py>=112;const k=under?(on?.06+open(px,Math.min(py,111)):1):1;return under?[.62*k,.8*k,1.08*k]:[.8,.95,.95]})
+  const k=on?.05+open(x,98):1
+  glaze(()=>scaled(Math.round(x),116,2,()=>paintFox(0,0,false,time)),()=>[.95*k,k,1.12*k])
+  if(on)for(let n=0;n<9;n++){
+   const a=-Math.PI+.2+n*.34,dx=Math.cos(a),dy=Math.sin(a);let r=26,hit=false
+   while(r<150){const px=x+r*dx,py=84+r*dy;if(px>edge-4&&py<roof+4&&py>16){hit=true;break}if(px>316&&py>roof){hit=true;break}if(py<4||px<2)break;r+=2}
+   line(x+24*dx,84+24*dy,x+r*dx,84+r*dy,hit?1:2,hit?'rgba(255,154,82,.55)':'#dff2ff');if(hit)disc(Math.round(x+r*dx),Math.round(84+r*dy),2,'#ff9a52')
+  }
+  return !on?(x>edge?'Bright as day, deep in a cave':'Out in the open'):x<edge-10?'Sees the whole sky':x<176?'The roof hides some of the sky':'Hardly any sky left, so it is dark'
+ },
+ beat:t=>({say:t<1560?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
 }
 
 // What explains a scene without sentences.
