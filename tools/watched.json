@@ -120,5 +120,16 @@
    "Sharp on a wet floor, soft on a rough one"
   ],
   "told": "STILL A MISS. Two viewers retold every step, but both called it half explained: they did not see how four corners can be enough. The tiled floor comparison (measure the sides, don’t count the tiles) was added after that. A third, stronger viewer retold it without that complaint. The learner has to judge this one."
+ },
+ "Image-Based Lighting (IBL)": {
+  "fingerprint": "e3c1cdc85d",
+  "steps": [
+   "Plain grey light makes the fox look pasted in",
+   "Take a picture of the place",
+   "Every part of the picture shines its colour at the fox",
+   "Each side takes the colour it faces, so the fox belongs there",
+   "Another place, another picture, other light"
+  ],
+  "told": "Two viewers retold it and why: the surroundings light the fox from every side, and when they change the fox changes. Unclear to them: why the background shrinks into a ball, and that purple and green hardly showed on the fox. The fox was relit after that, so its back is purple. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
  }
 }

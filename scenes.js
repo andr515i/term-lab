@@ -502,7 +502,7 @@ function sunsetSky(d,sun=0){
 const domes=new Map()
 function skyOnto(n,name,sky){
  if(!domes.has(name)){
-  const dirs=Array.from({length:200},(_,k)=>{const y=1-2*(k+.5)/200,r=Math.sqrt(1-y*y),a=k*2.39996;return [r*Math.cos(a),y,r*Math.sin(a)]}),light=dirs.map(sky)
+  const dirs=Array.from({length:200},(_,k)=>{const y=1-2*(k+.5)/200,r=Math.sqrt(1-y*y),a=k*2.39996;return [r*Math.cos(a),y,r*Math.sin(a)]}),light=dirs.map(d=>sky(d))
   domes.set(name,Array.from({length:21*21},(_,i)=>{
    const x=(i%21-10)/10,y=(Math.floor(i/21)-10)/10,l=Math.hypot(x,y),k=l>1?1/l:1,f=[x*k,y*k,Math.sqrt(Math.max(0,1-(x*x+y*y)*k*k))],sum=[0,0,0]
    dirs.forEach((d,j)=>{const w=Math.max(0,d[0]*f[0]+d[1]*f[1]+d[2]*f[2])/50;if(w)for(let c=0;c<3;c++)sum[c]+=light[j][c]*w});return sum
@@ -2340,22 +2340,50 @@ const scenes={
   return ['One number: only an average','Four numbers: which side is it from','Nine numbers: a little sharper'][stage]
  },
  beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'Nine simple shapes added up make the three lamps stand out a little more'})},
-'Image-Based Lighting (IBL)':{plainFirst:true,still:3000,
+'Image-Based Lighting (IBL)':{plainFirst:true,still:8500,loop:14400,
  draw(on,time){
   if(noted)return
-  still('sunset '+on,()=>{
-   // Looking into the sunset, so the picture behind the fox is part of what lights it.
-   squares(2,(x,y)=>{const c=sunsetSky([(x-160)/110,(y-92)/110,-.6]);return c.map(v=>toScreen(v*.8))},0,142)
-   for(let x=0;x<320;x+=2){const y=92+7*Math.sin(x*.03)+3*Math.sin(x*.11);rect(x,y,2,60,rgb(blend([44,62,62],[112,92,44],x/320)))}
-   disc(288,76,13,'#ffe9b0');for(let x=0;x<320;x+=2)rect(x,92+7*Math.sin(x*.03)+3*Math.sin(x*.11),2,60,rgb(blend([44,62,62],[112,92,44],x/320)))
-   litFox((n,c)=>{const l=on?skyOnto(n,'sunset',sunsetSky):[.42,.42,.42];return c.map((v,k)=>toScreen(toLight(v)*l[k]*.72))})
-   const mirror=n=>[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1]
-   ball(262,36,25,n=>on?sunsetSky(mirror(n),4).map(v=>toScreen(v*.85+.01)):[122+60*n[2],122+60*n[2],126+60*n[2]])
-  })
-  if(on)for(const [x,y,dx,dy,c] of [[306,112,-1,-.2,'#ffb070'],[116,8,.1,1,'#a890ff'],[150,138,0,-1,'#a6d070']]){const u=time/900%1;ray(x+dx*14*u,y+dy*14*u,x+dx*(14*u+16),y+dy*(14*u+16),1,c,2)}
-  return on?'Lit by the picture around it':'Plain grey light. It looks pasted in'
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),swap=9200,late=time>=swap
+  // Two places. Each has a picture of what is around, and the light from every direction in it.
+  const nightSky=d=>{const east=clamp(d[0]*.34+.5),low=clamp(d[1]*3+.3);return blend(blend([.3,.46,.95],[.03,.04,.16],Math.sqrt(east)),[.02,.05,.1],low)}
+  const scenery=night=>()=>{
+   const sky=night?nightSky:sunsetSky,hill=x=>92+7*Math.sin(x*.03)+3*Math.sin(x*.11)
+   squares(2,(x,y)=>sky([(x-160)/110,(y-92)/110,-.6]).map(v=>toScreen(v*.8)))
+   if(night){disc(38,62,13,'#e8f0ff');for(let k=0;k<30;k++)rect(chance(k,1)*320,chance(k,2)*76,2,2,'#c8d4ff')}
+   else disc(288,70,14,'#ffe9b0')
+   for(let x=0;x<320;x+=2)rect(x,hill(x),2,60,rgb(night?blend([34,58,84],[14,22,44],x/320):blend([52,92,58],[112,124,44],x/320)))
+  }
+  // The picture shrinks to a round photo around the fox, sends its light, and grows back.
+  const small=on?Math.max(between(2100,2800)*(1-between(7000,7700)),between(9900,10500)*(1-between(12300,13000))):0
+  const from=late?10700:3000,parts=late?[0,0,0]:[0,1,2].map(k=>clamp((time-from-500-k*900)/300)),all=late?between(11300,11900):between(6300,6800)
+  const ways=[[1,-.1],[-.1,-1],[0,1]],step=v=>Math.round(v*6)/6
+  const key=on?[late,...parts.map(step),step(all)].join():'grey',size=1-.52*small,w=320-186*small,h=142-8*small,hole=small>0
+  if(!roundFox)litFox(()=>[0,0,0])
+  rect(0,0,320,142,'#120d26')
+  still('place '+late,scenery(late))
+  if(hole){const place=kept.get('place '+late);rect(0,0,320,142,'#120d26');ctx.save();ctx.beginPath();ctx.ellipse(160,71,160*(1.45-.45*small)*w/320,71*(1.45-.45*small)*h/142,0,0,6.3);ctx.clip();ctx.drawImage(place,160-w/2,71-h/2,w,h);ctx.restore()}
+  if(!kept.has('fox '+key)){const out=ctx,c=document.createElement('canvas');c.width=320;c.height=142;ctx=c.getContext('2d')
+   litFox((n,c,x,y)=>{
+    // Lean every spot towards its own end of the fox, so nose, tail, back and belly each face something else.
+    const f=[n[0]+(x-150)/60,n[1]+(y-74)/45,n[2]*.55],m=Math.hypot(...f),face=f.map(v=>v/m),sunset=skyOnto(face,'sunset with sun',d=>sunsetSky(d,150)).map((v,k)=>v*.55+[.13,.09,.27][k]),grey=[.42,.42,.42];let l=grey
+    if(on&&!late){const u=Math.max(step(all),...ways.map(([a,b],k)=>step(parts[k])*clamp((n[0]*a+n[1]*b)*2.4)));l=blend(grey,sunset,u)}
+    if(on&&late)l=blend(sunset,skyOnto(face,'night',nightSky).map(v=>v*1.7),step(all))
+    return c.map((v,k)=>toScreen((toLight(v)*.75+.17)*l[k]))
+   });ctx=out;kept.set('fox '+key,c)}
+  ctx.save();ctx.imageSmoothingEnabled=size<1;ctx.drawImage(kept.get('fox '+key),160-146*size,71-70*size,320*size,142*size);ctx.restore()
+  // The flash of the camera.
+  const flash=on?Math.max(0,1-Math.abs(time-1950)/180,1-Math.abs(time-9800)/160):0;if(flash>0)rect(0,0,320,142,`rgba(255,255,255,${flash*.9})`)
+  if(small===1){
+   const spots=late?[]:[[214,70,184,68,'#ffb04a'],[160,12,156,44,'#a48cff'],[160,130,156,98,'#8fd05a']]
+   ring(160,71,68,'#fff6da',2,.03)
+   spots.forEach(([x,y,a,b,c],k)=>{const u=(time-from-k*900)/500;if(u<=0||u>1.55)return;ray(x,y,a,b,Math.min(1,u),'#120d26',7);ray(x,y,a,b,Math.min(1,u),c,4);ring(x,y,9,'#ffffff',2,.25)})
+   const u=(time-(late?10700:6000))/800
+   if(u>0&&u<1.3)for(let k=0;k<12;k++){const a=k*.5236+.26,x=Math.cos(a),y=Math.sin(a),c=(late?nightSky:sunsetSky)([x,y,0]).map(v=>toScreen(v*(late?2.6:1.7)));ray(160+64*x,71+64*y,160+(Math.abs(x)*20+22)*x,71+30*y,Math.min(1,u),rgb(c),3)}
+  }
+  if(!on||time<1600)return late?'New place, same grey light':'Plain grey light. It looks pasted in'
+  return time<2900?'Take a picture of the place':time<6000?'Every part of the picture is a lamp':time<7000?'Light from all around':late?(time<11300?'New place, new picture':'The fox belongs here too'):'Now it belongs here'
  },
- beat:()=>({say:'The picture around the fox lights it: orange from the sun side, purple from above, green from the grass. The ball mirrors that picture'})},
+ beat:t=>({say:t<1600?'The fox stands in a sunset but gets plain grey light. It looks pasted in':t<2900?'Take a picture of everything around the fox':t<6000?'Now the picture is the lamp. Its orange side lights the fox from the right, its sky from above, its grass from below':t<9200?'Every side of the fox has the colour it faces, so it belongs in this place':'Another place, another picture, and the light on the fox changes with it'})},
 'HDRI Environment Lighting':{plainFirst:true,still:3300,
  draw(on,time){
   if(noted)return

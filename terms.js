@@ -4,6 +4,7 @@ const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Caustics':'updated',
  'LTC Area Lights':'updated',
+ 'Image-Based Lighting (IBL)':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -719,10 +720,10 @@ const words={
  prompt:'Store our light probes as spherical harmonics. Project the surroundings onto 9 coefficients per colour channel (L2), apply the cosine lobe factors (π, 2π/3, π/4), and evaluate them with the surface normal in the shader. Offer L1 with 4 coefficients for low-end devices. Apply a little windowing to hide ringing from strong lamps, and never let the result go below zero.',
  versus:{'Light Probes':'are the points in the level. This is how each one writes down its light.','Image-Based Lighting (IBL)':'keeps the whole picture, so shiny things work too.'}},
 'Image-Based Lighting (IBL)':{
- is:'A picture of the surroundings lights the scene, so everything takes on its colours.',
- why:'In real life, light doesn’t come from a few lamps. It comes from everything: sky, grass, walls. A picture of the place in all directions holds all of that. Use it as the light, and a thing looks as if it stands there.',
+ is:'A picture of the surroundings is the lamp, so everything takes on the colours around it.',
+ why:'In real life, light doesn’t come from a few lamps. It comes from everything: sky, grass, walls. When a game gives a character the same grey light from every side, it looks pasted into the place.\nSo take a picture of the place, in all directions, and let every part of it shine. The side of the fox that faces the sunset turns orange, and its back takes the colour of the sky. In another place you use another picture, and the light fits again.',
  seen:['A chrome teapot that shows the whole kitchen','Film crews who photograph a mirror ball on the set'],
- when:'Great for showing products and characters, and as the base light for outdoor scenes. The picture is taken from one place, so it doesn’t know about the wall next to you, and it casts no shadows by itself.',
+ when:'Great for showing products and characters, and as a start for lighting outdoor places. The picture is taken from one spot, so it doesn’t know about the wall next to you, and it makes no shadows by itself.',
  prompt:'Add image-based lighting. Load an environment map, prefilter it for GGX into a 256×256 cube map with a rougher mip for each step, and make a 32×32 irradiance map for soft light. Add the usual BRDF lookup texture. Shade with diffuse from the irradiance map and reflections from the mip that fits the roughness. Add sliders for turning it and for its strength.',
  versus:{'HDRI Environment Lighting':'uses a picture that also knows how bright the sun really is.','Sky Light':'is the same idea with only the sky.','Reflection Probes':'are such pictures taken in many places in a level.'}},
 'HDRI Environment Lighting':{
