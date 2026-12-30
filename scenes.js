@@ -4,8 +4,44 @@ let ctx
 let hero=[160,60]
 const hitstopMs=65,landingTime=2600
 const pressFrame=4,graceFrames=6
-function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+// Ghosts show what would have happened without the rule. A silent pass of the Without scene
+// notes where each actor stands, then the With scene draws a ghost wherever the two differ.
+let noted,ghosts,ghostColor
+function actor(id,x,y,paint){
+ if(noted){noted[id]={x,y,paint};return}
+ const ghost=ghosts?.[id]
+ if(ghost&&Math.hypot(ghost.x-x,ghost.y-y)>4){
+  ctx.save();ctx.globalAlpha=.6;ghostColor='#e3ecff';ghost.paint();ghostColor=undefined;ctx.restore()
+ }
+ paint()
+}
+function positions(draw,on,ms){
+ noted={}
+ try{draw(on,ms);return noted}finally{noted=undefined}
+}
+const trails=new Map()
+function trail(name,draw){
+ if(!trails.has(name)){
+  const points=[]
+  for(let ms=0;ms<4800;ms+=80){
+   const a=positions(draw,false,ms).fox,b=positions(draw,true,ms).fox
+   if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>4)points.push([ms,a.x-4,a.y-9])
+  }
+  trails.set(name,points)
+ }
+ return trails.get(name)
+}
+function drawWithGhost(name,draw,ms){
+ const path=trail(name,draw)
+ ghosts=positions(draw,false,ms)
+ ghosts.path=path.filter(([at])=>at<ms)
+ try{return draw(true,ms)}finally{ghosts=undefined}
+}
+function rect(x,y,w,h,color){
+ if(noted)return
+ ctx.fillStyle=ghostColor||color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function landscape(){
+ if(noted)return
  const g=ctx.createLinearGradient(0,0,0,100)
  ;['#393179','#92539e','#ff968e','#ffcc92'].forEach((c,i)=>g.addColorStop(i/3,c));rect(0,0,400,150,g)
  for(let i=0;i<55;i++)rect(i*113%400,i*i*7%40,1,1,'#ffefe9aa')
@@ -20,7 +56,10 @@ function landscape(){
 }
 const fox=['...........o...o.','..........ooo.oo.','..........oooooo.','w........oooooko.','wwo....ooooooowwwk','.woooooooooowwww.','..roooooooooww...','....rroooooow....','......ko..ok.....','......k....k.....']
 function drawFox(x,y,air,ms){
- hero=[x-2,y-22]
+ if(!noted)for(const [,px,py] of ghosts?.path||[])rect(px,py,2,2,'#e3ecff99')
+ actor('fox',x,y,()=>{if(!ghostColor)hero=[x-2,y-22];paintFox(x,y,air,ms)})
+}
+function paintFox(x,y,air,ms){
  const stride=air||Math.sin(ms/40)>0
  fox.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')rect(x+(i-11)*2+(j>7&&stride?i<9?-3:3:0),y-20+j*2,2,2,{o:'#ff8737',r:'#c14324',w:'#fff4d6',k:'#221833'}[a])}))
 }
@@ -121,8 +160,8 @@ function timedScene(on,index,time,preview=false){
   const pause=on?hitstopMs:0
   const v=clamp((t-pause)/120),frozen=t>=0&&t<pause
   const x=136+Math.min(0,t)*.2-v*21,target=148+98*v*(2-v)
-  rect(x-12,76,24,24,'#ff892c');rect(x+4,81,4,5,'#351642')
-  rect(target,73,27,27,'#7df6de');rect(target+5,79,4,5,'#351642')
+  actor('attacker',x,76,()=>{rect(x-12,76,24,24,'#ff892c');rect(x+4,81,4,5,'#351642')})
+  actor('target',target,73,()=>{rect(target,73,27,27,'#7df6de');rect(target+5,79,4,5,'#351642')})
   if(t>=0&&t<12){
    for(let i=0;i<8;i++)for(let r=7;r<17;r++)rect(148+r*Math.cos(i*.785),76+r*Math.sin(i*.785),2,2,'#fff3b1')
   }
@@ -151,10 +190,6 @@ function dust(x,y,age){
  if(age<0||age>1)return
  for(let k=0;k<8;k++)rect(x+(k%2?1:-1)*(8+k*4*age),y-3-(k%4)*5*age,3,3,'#ffd2af')
 }
-// The path the fox would have taken without the rule.
-function dots(path,from,to,now){
- if(now>from)for(let n=from;n<=to;n+=.07){const [x,y]=path(n);rect(x,y,3,3,'#fff6da99')}
-}
 const dummy=(x,y)=>{rect(x,y-27,27,27,'#7df6de');eyes(x+5,y-21)}
 const scenes={
 'Air control':{still:2300,
@@ -165,7 +200,6 @@ const scenes={
   const far=60+190*u
   const x=u===0?Math.min(60,20+time*.05):on&&s>0?(s<1?145.5+104.5*s-59.5*s*s:190.5):far
   const y=on&&u>=1?100:100-248*u*(1-u)
-  if(on)dots(n=>[60+190*n,86-248*n*(1-n)],.45,1.1,u)
   if(on&&s>0&&s<1)for(let k=0;k<3;k++)rect(x+20+k*6,y-12+k%2*4,4,2,'#59ffd2')
   if(y<164)drawFox(x,y,u>0&&(u<1||!on),u?0:time)
   return u===0?'Running':u<.45?'Jumping':on?(s<1?'Steering back':'Landed'):(u<1?'Can’t steer':'Overshot')
@@ -178,7 +212,6 @@ const scenes={
   const up=clamp((time-700)/(top-700)),down=clamp((time-top)/fall)
   const y=105-68*(1-(1-up)**2)+68*down*down
   const x=70+time*.03
-  if(on)dots(n=>[70+(top+1300*n)*.03,23+68*n*n],0,1,(time-top)/1300)
   if(on&&down>0&&down<1)for(let k=-1;k<2;k++)rect(x-4+k*9,y-44,2,18,'#fff3b1')
   drawFox(x,y,up>0&&down<1,up===0||down===1?time:0)
   dust(x,104,(time-top-fall)/400)
