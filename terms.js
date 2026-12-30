@@ -1,6 +1,7 @@
 // What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
+ 'DDGI (Dynamic Diffuse Global Illumination)':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -633,9 +634,9 @@ const words={
  versus:{'Light Probes':'are often placed by hand, and a whole character shares one mix.','DDGI (Dynamic Diffuse Global Illumination)':'is this kind of grid, but it keeps updating while you play.'}},
 'DDGI (Dynamic Diffuse Global Illumination)':{
  is:'Light bounces off a wall and gives the room around it a glow. DDGI keeps that glow right while the lights change.',
- why:'A lamp on an orange wall makes the floor next to it a little orange too. To know how much, every spot on your screen would have to look around the whole room, all the time. That is too slow.\nSo only a grid of invisible balls looks around. Each one remembers what it saw, such as “orange from the left, dark from the right”. The floor, walls and characters just ask the balls nearest to them.\nThe name says it too. Dynamic: it keeps up with changes. Diffuse: soft light, not mirror reflections. Global illumination: light that bounced counts as well.',
+ why:'Point a lamp at a wall so it glows orange, and the floor next to it turns a little orange too. To know how much, every spot on your screen would have to look around the whole room, all the time. That is too slow.\nSo only a grid of invisible balls looks around. Each one remembers what it saw, such as “orange from the left, dark from the right”. The floor, walls and characters just ask the balls nearest to them.\nThe name says it too. Dynamic: it keeps up with changes. Diffuse: soft light, not mirror reflections. Global illumination: light that bounced counts as well.',
  seen:['A red carpet that gives a white wall a pink glow','Asking the nearest weather station instead of measuring the weather yourself'],
- when:'Use it when lamps, the sun or walls change while you play, and the graphics card can trace rays. If nothing ever changes, baked light looks better and costs less. Small details between the balls get lost, and a sudden change takes a moment to show.',
+ when:'Use it when lamps, the sun or walls change while you play. The balls look around with ray tracing, which means following light through the room, so it needs a fairly new graphics card. If nothing ever changes, work the light out before the game starts (baked light). That looks better and runs faster. Small details between the balls get lost, and a sudden change takes a moment to show.',
  prompt:'Add DDGI. Use a 22×12×22 grid that follows the camera, 1.5 m between probes. Trace 128 rays per probe per frame in directions that rotate each frame. Store colour in 8×8 octahedral tiles and distance in 16×16, and blend 97% old with 3% new. Use the stored distance to stop light leaking through walls, and move probes that are inside geometry.',
  versus:{'Irradiance Volumes':'use the same kind of grid, but the light is saved beforehand.','Surfel GI':'puts its points on surfaces instead of in the air.'}},
 'Radiance Cache':{

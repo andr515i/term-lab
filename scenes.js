@@ -555,8 +555,6 @@ const boxTree=(()=>{
  const make=hs=>{const own=hs.flatMap(h=>heaps[h]);return {box:box(own),kids:hs.length>1?[make(hs.slice(0,hs.length/2)),make(hs.slice(hs.length/2))]:[],own:hs.length>1?[]:own,deep:Math.log2(hs.length)}}
  return make([0,1,2,3,4,5,6,7])
 })()
-// The DDGI story has many steps, so after its start it runs slower and leaves time to look.
-const ddgiTime=ms=>ms<1600?ms:1600+(ms-1600)/1.6
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2036,9 +2034,11 @@ const scenes={
  },
  beat:()=>({say:'A grid of saved light fills the whole space. The fox mixes the corners of the box it is in, so height counts too'})},
 'DDGI (Dynamic Diffuse Global Illumination)':{plainFirst:true,still:9440,loop:15680,
+ // The story has many steps, so after its start it runs slower and leaves time to look.
+ clock:ms=>ms<1600?ms:1600+(ms-1600)/1.6,
  draw(on,ms){
   if(noted)return
-  const time=ddgiTime(ms)
+  const time=scenes['DDGI (Dynamic Diffuse Global Illumination)'].clock(ms)
   // Both sides get the same lamp on the same wall. Only With passes that light on to the rest of the room.
   const warm=[1.4,.6,.18],cool=[.16,.5,1.55],swap=7300,lamp=time<swap?warm:cool,flat=[.36,.34,.4]
   const between=(from,to)=>smooth(clamp((time-from)/(to-from))),late=x=>smooth(clamp((time-swap-250-(x-60)*3)/900))
@@ -2102,7 +2102,7 @@ const scenes={
   if(!on)return time<swap?'The rest gets one flat grey':'New lamp, same grey room'
   return time<3000?'A ball looks around':time<3700?'All the balls do':time<4600?'The floor asks the nearest balls':time<6200?'So does everything else':time<swap?'The room catches the wall’s glow':time<8900?'The balls notice the new colour':'The glow has changed too'
  },
- beat:ms=>{const t=ddgiTime(ms);return {say:t<1600?'A lamp shines on one wall. Its glow should reach the rest of the room':t<3000?'One ball looks around. It remembers: orange on the left, grey on the right':t<3700?'Every ball does the same':t<4600?'A spot on the floor asks the balls nearest to it':t<6000?'So does every other spot, on the walls and the fox too':t<7300?'In a game you never see the balls, only the glow':t<8900?'The lamp turns blue. The balls keep looking, so the glow follows':'Without DDGI the room never picks up the lamp’s colour'}}},
+ beat:ms=>{const t=scenes['DDGI (Dynamic Diffuse Global Illumination)'].clock(ms);return {say:t<1600?'A lamp shines on one wall. Its glow should reach the rest of the room':t<3000?'One ball looks around. It remembers: orange on the left, grey on the right':t<3700?'Every ball does the same':t<4600?'A spot on the floor asks the balls nearest to it':t<6000?'So does every other spot, on the walls and the fox too':t<7300?'In a game you never see the balls, only the glow':t<8900?'The lamp turns blue. The balls keep looking, so the glow follows':'Without DDGI the room never picks up the lamp’s colour'}}},
 'Radiance Cache':{still:4000,
  draw(on,time){
   if(noted)return
