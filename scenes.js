@@ -1,5 +1,7 @@
 // Everything that draws. The page sets ctx to a canvas, then calls a scene.
 let ctx
+// Where the fox's head is, so the page can put the key press on it.
+let hero=[160,60]
 const hitstopMs=65,landingTime=2600
 const pressFrame=4,graceFrames=6
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -18,6 +20,7 @@ function landscape(){
 }
 const fox=['...........o...o.','..........ooo.oo.','..........oooooo.','w........oooooko.','wwo....ooooooowwwk','.woooooooooowwww.','..roooooooooww...','....rroooooow....','......ko..ok.....','......k....k.....']
 function drawFox(x,y,air,ms){
+ hero=[x-2,y-22]
  const stride=air||Math.sin(ms/40)>0
  fox.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')rect(x+(i-11)*2+(j>7&&stride?i<9?-3:3:0),y-20+j*2,2,2,{o:'#ff8737',r:'#c14324',w:'#fff4d6',k:'#221833'}[a])}))
 }
@@ -140,7 +143,7 @@ function timedScene(on,index,time,preview=false){
 }
 
 // More scenes. Each one draws the same moment with and without the rule.
-// draw(on, time) paints and returns a short status. beat(time) is the caption and key press for the With side.
+// draw(on, time) paints and returns a short status. beat(time) is the sentence on the term page.
 // time runs from 0 to 4800, then loops. still is the moment to show when nothing is moving.
 const eyes=(x,y)=>rect(x,y,4,5,'#351642')
 function dusk(...trees){landscape();for(const [x,y,h] of trees)pine(x,y,h,'#29204d')}
@@ -162,7 +165,7 @@ const scenes={
   if(y<164)drawFox(x,y,u>0&&(u<1||!on),u?0:time)
   return u===0?'Running':u<.45?'Jumping':on?(s<1?'Steering back':'Landed'):(u<1?'Can’t steer':'Overshot')
  },
- beat:t=>({key:'◀ LEFT',down:t>1935&&t<3200,say:t<1935?'This jump is going too far':t<3200?'Hold left in mid-air to steer back':'Landed on the platform'})},
+ beat:t=>({say:t<1935?'This jump is going too far':t<3200?'Hold left in mid-air to steer back':'Landed on the platform'})},
 'Fast fall':{still:2130,
  draw(on,time){
   dusk([9,105,48],[290,105,50]);ground(0,105,320)
@@ -175,7 +178,7 @@ const scenes={
   dust(x,104,(time-top-fall)/400)
   return up===0?'Running':down===0?'Rising':down<1?(on?'Dropping fast':'Floating down'):'On the ground'
  },
- beat:t=>({key:'▼ DOWN',down:t>1900&&t<2400,say:t<1900?'Up into a jump':t<2280?'Hold down to drop fast':'Back on the ground sooner'})},
+ beat:t=>({say:t<1900?'Up into a jump':t<2280?'Hold down to drop fast':'Back on the ground sooner'})},
 'Ledge forgiveness':{still:2480,
  draw(on,time){
   dusk([9,104,48],[30,104,31],[300,84,50])
@@ -190,7 +193,7 @@ const scenes={
   if(on&&after&&lift<1)for(let k=0;k<3;k++)rect(x-10+k*9,y+3,2,5,'#59ffd2')
   return u===0?'Running':u<1?'Jumping':on?(lift<1?'Lifted 6 px':'Made it'):'Hit the wall'
  },
- beat:t=>({key:'JUMP',down:t>900&&t<1250,say:t<2150?'A jump toward the higher ledge':t<2500?'Feet arrive 6 pixels too low':t<3100?'Close enough. The game lifts the fox up':'Made it'})},
+ beat:t=>({say:t<2150?'A jump toward the higher ledge':t<2500?'Feet arrive 6 pixels too low':t<3100?'Close enough. The game lifts the fox up':'Made it'})},
 'Step-up / step offset':{still:2350,
  draw(on,time){
   dusk([9,114,48],[300,90,46])
@@ -236,11 +239,10 @@ const scenes={
   if(go>0&&go<1)for(let k=1;k<5;k++)rect(x-24-k*16*(1-go),88+k%3*5,14,2,'#fff3b1')
   drawFox(x,105,go>0&&go<1,0)
   if(busy>0&&busy<.45)for(let k=0;k<12;k++){const a=-1.3+k*.2;rect(100+30*Math.cos(a),92+26*Math.sin(a),4,4,'#fff3b1')}
-  if(busy>0&&busy<1){rect(62,52,72,10,'#120d26');rect(64,54,68*busy,6,'#ff9a52')}
-  if(on&&pressed&&go===0){rect(140,48,40,18,'#ffdf91');ctx.fillStyle='#331e24';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('DASH',160,61)}
+  if(busy>0&&busy<1){rect(55,40,72,10,'#120d26');rect(57,42,68*busy,6,'#ff9a52')}
   return busy===0?'Ready':busy<1?(pressed?(on?'Dash saved':'Dash ignored'):'Busy attacking'):on?'Dash':'Nothing happens'
  },
- beat:t=>({key:'DASH',down:t>=1700&&t<2100,say:t<600?'Time to attack':t<1700?'Busy attacking (orange bar)':t<2400?'Dash pressed too early. The game saves it':'Attack over. The saved dash fires'})},
+ beat:t=>({say:t<600?'Time to attack':t<1700?'Busy attacking (orange bar)':t<2400?'Dash pressed too early. The game saves it':'Attack over. The saved dash fires'})},
 'Animation principles (anticipation, follow-through, overshoot)':{still:1500,
  draw(on,time){
   dusk([9,110,48],[300,110,50]);ground(0,110,320)
@@ -258,4 +260,22 @@ const scenes={
   return time<600?'Standing':time<1300?(on?'Winding up':'Standing'):u<1?'In the air':on&&after<1100?'Settling':'Landed'
  },
  beat:t=>({say:t<600?'About to jump':t<1300?'Crouch first: anticipation':t<2600?'Stretch into the jump':t<3700?'Squash, then wobble to a stop: follow-through':'Now it feels alive'})},
+}
+
+// What explains a scene without sentences.
+// key(time, on) → [label, 'down' | 'held' | 'lost'], shown on the character.
+// The frame counter has 13 frames from first. safe is the window the rule adds, marks name the moments.
+const during=(label,from,to)=>(ms,on)=>ms>=from&&ms<to&&[label,on?'down':'lost']
+const saved=(label,press,free)=>(ms,on)=>ms>=press&&ms<free+450&&(on?[label,ms<press+250||ms>=free?'down':'held']:ms<free&&[label,'lost'])
+const signals={
+'Coyote time':{first:-3,safe:[0,graceFrames-1],press:pressFrame,marks:[[0,'Ledge'],[pressFrame,'Jump']],frame:gameFrame,
+ key:(ms,on)=>{const f=gameFrame(ms);return f>=pressFrame&&f<14&&['JUMP',on?'down':'lost']}},
+'Jump buffering':{first:-9,safe:[-6,-1],press:-5,marks:[[-5,'Jump'],[0,'Land']],
+ frame:ms=>Math.floor((ms<landingTime?(ms-landingTime)/10:(ms-landingTime)*.4)/16.67),key:saved('JUMP',1800,landingTime)},
+'Input buffering':{first:-9,safe:[-9,-1],press:-5,marks:[[-5,'Dash'],[0,'Free']],frame:ms=>Math.floor((ms-2400)/140),key:saved('DASH',1700,2400)},
+'Hitstop':{first:-3,safe:[0,3],marks:[[0,'Hit'],[4,'Go']],frame:ms=>Math.floor((ms-1800)/167)},
+'Impact frame':{first:-3,safe:[0,1],marks:[[0,'Hit']],frame:ms=>Math.floor((ms-1800)/210)},
+'Air control':{key:(ms,on)=>ms>1935&&ms<3200&&['◀',on?'down':'lost']},
+'Fast fall':{key:(ms,on)=>ms>1900&&ms<2400&&['▼',on?'down':'lost']},
+'Ledge forgiveness':{key:ms=>ms>900&&ms<1300&&['JUMP','down']},
 }

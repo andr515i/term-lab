@@ -29,33 +29,33 @@ main{padding:30px clamp(16px,2.4vw,44px) 120px}
 h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.04em;line-height:1.1;margin:14px 0}
 .mobile{display:none}
 /* Tiles */
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:22px}
+/* At most three in a row. Text grows with the tile. */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(min(100%,400px),(100% - 45px)/3),1fr));gap:22px}
 #catalog h1{font-size:clamp(24px,2.3vw,38px);margin:8px 0 0}
 #tiles h2{font-size:30px;letter-spacing:-.02em;margin:44px 0 16px;color:var(--c)}
 #tiles h2 small{font:600 15px system-ui;color:var(--soft);letter-spacing:0;margin-left:10px}
 .tile{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--deep);border:3px solid var(--deep);transition:border-color .12s}
 .tile:hover,.tile:focus-within,.tile.playing{border-color:var(--c)}
-.view{position:relative;background:var(--night)}
+.tile{container-type:inline-size}
+.view,.stage{position:relative;background:var(--night);container-type:inline-size}
 canvas{width:100%;display:block;image-rendering:pixelated}
-.view .hint,.view .key,.view .say{position:absolute;pointer-events:none}
-.view .hint{right:12px;top:12px;background:#120d26d9;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:650}
+.hint{position:absolute;pointer-events:none;right:12px;top:12px;background:#120d26d9;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:650}
 .playing .hint{display:none}
-.view .key{left:12px;top:12px;border:2px solid #fff8;border-radius:8px;background:#120d26d9;color:#fffb;font:700 14px monospace;padding:4px 12px}
-.view .key.down{background:#ffdf91;border-color:#fff;color:#331e24;transform:translateY(3px)}
-.view .say{left:0;right:0;bottom:0;margin:0;text-align:center;background:#120d26e0;padding:7px 12px;font-weight:650;font-size:16px}
-.tile:not(.playing) :is(.say,.key){display:none}
+.key{position:absolute;pointer-events:none;transform:translate(-50%,-100%);border-radius:1cqw;padding:.5cqw 1.8cqw .7cqw;font:800 3.3cqw/1.15 ui-monospace,monospace;white-space:nowrap;border:.5cqw solid #fff;background:#ffdf91;color:#331e24;box-shadow:0 .5cqw 0 #331e24}
+.key.held{background:#120d26;border:.5cqw dashed #59ffd2;color:#59ffd2}
+.key.lost{background:#554d69;border-color:#a79fbd;color:#d8d0ea;text-decoration:line-through .5cqw}
 .words{padding:16px 18px 18px;flex:1}
 .tile h3{margin:0 0 6px;padding-right:88px}
-.open{background:none!important;border:0;padding:0;min-height:0;text-align:left;font-size:23px;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:var(--c)}
+.open{background:none!important;border:0;padding:0;min-height:0;text-align:left;font-size:clamp(23px,4.6cqw,34px);line-height:1.2;font-weight:800;letter-spacing:-.02em;color:var(--c)}
 .open:after{content:'';position:absolute;inset:0}
 .tile .open:focus-visible{outline:0}.tile:has(.open:focus-visible){outline:3px solid #59ffd2}
-.words p{margin:0;font-size:18px;line-height:1.42;color:var(--ink)}
+.words p{margin:0;font-size:clamp(18px,3.4cqw,25px);line-height:1.42;color:var(--ink)}
 .pick{position:absolute;right:14px;z-index:1;min-height:36px;padding:5px 13px;border-radius:99px;background:var(--night);border-color:var(--c);color:var(--c)}
 .pick[aria-pressed=true]{background:#59ffd2;border-color:#59ffd2;color:var(--night)}
 .words .pick{margin-top:-3px}
 .view+.words{background:var(--c)}.view+.words :is(p,.open){color:var(--night)}.view+.words p{font-weight:600}
 .view+.words .pick:not([aria-pressed=true]){border-color:var(--night)}
-.texts{margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}.tiles:empty,.chips:empty{display:none}
+.texts{margin-top:22px}.tiles:empty,.chips:empty{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .chip{display:flex;border-radius:99px;background:var(--deep);overflow:hidden}
 .chip button{border:0;background:none;min-height:38px;padding:6px 8px 6px 16px;font-size:15px}
@@ -85,12 +85,14 @@ figcaption b{color:#ffb98a}figure+figure b{color:#89efd2}
 summary{cursor:pointer}#lesson>details{margin-top:24px;color:var(--soft)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .frames:not([hidden]){display:grid;grid-template-columns:repeat(13,1fr);gap:2px;text-align:center;padding:12px 4% 10px;font:600 clamp(11px,1.1vw,16px)/26px monospace}
 .frames span{background:#393250;color:#edeafa;position:relative}
+.view .frames{position:absolute;left:0;right:0;bottom:0;padding:0 2cqw .7cqw!important;font-size:2.9cqw!important;line-height:3.9cqw!important;gap:.5cqw!important;pointer-events:none}
+.view .frames strong{font-size:2.6cqw;line-height:2.7cqw;padding-top:.4cqw;margin:0 -2cqw}.view .frames strong:before{display:none}
 .frames .grace{background:#1c5054;color:#a6ffe6;box-shadow:inset 0 -3px #79e1bf}
 .frames .current{outline:2px solid white;z-index:1}
 .frames .press{background:#ffdf91;color:#331e24;font-weight:bold}
 .frames strong{grid-row:2;grid-column:var(--start)/span 3;font:600 12px/1.3 system-ui;padding-top:7px;position:relative}
 .frames strong:before{content:'';position:absolute;top:-2px;left:50%;height:7px;border-left:2px solid}
-.frames strong:last-child{color:#ffdf91}
+.frames .pressmark{color:#ffdf91}
 /* Picks */
 #tray{position:fixed;left:292px;right:0;bottom:0;z-index:3;background:var(--night);border-top:3px solid #59ffd2;padding:12px clamp(16px,2.4vw,44px)}
 #tray .row{flex-wrap:wrap}#count{font-weight:750;font-size:18px;margin-right:auto}
@@ -935,7 +937,7 @@ function renderNav(){
 // Tiles stay still until you point at one. Only one plays at a time.
 const tileRoot=id('tiles')
 let active,previous=0
-const stillFrames=[2920,3000,2200,1950,0,2200]
+const stillFrames=[2920,3000,2200,1950,2400,2200]
 const stillOf=i=>list[i].scene?list[i].scene.still:stillFrames[i]
 function buildTiles(){
  rest();tileRoot.replaceChildren()
@@ -959,10 +961,10 @@ function buildTiles(){
  if(!tileRoot.childElementCount)tileRoot.textContent='No matching terms'
 }
 function tileView(card,i){
- const view=el('div','view'),canvas=el('canvas'),key=el('span','key'),say=el('p','say')
+ const view=el('div','view'),canvas=el('canvas'),key=el('span','key'),strip=frameStrip(signalOf(i),true)
  canvas.width=320;canvas.height=142
- view.append(canvas,el('span','hint',matchMedia('(hover:none)').matches?'▶ Tap':'▶ Hover'),key,say)
- const tile={card,canvas,key,say,i}
+ view.append(canvas,el('span','hint',matchMedia('(hover:none)').matches?'▶ Tap':'▶ Hover'),key,...(strip?[strip]:[]))
+ const tile={card,canvas,key,strip,i}
  card.onpointerenter=e=>{if(e.pointerType==='mouse')wake(tile)}
  card.onpointerleave=e=>{if(e.pointerType==='mouse')rest(tile)}
  card.addEventListener('focusin',()=>wake(tile))
@@ -972,9 +974,32 @@ function tileView(card,i){
 }
 function paint(tile,ms){
  ctx=tile.canvas.getContext('2d');scene(true,tile.i,ms,true)
- const beat=beatOf(tile.i,ms)
- if(tile.say.textContent!==beat.say)tile.say.textContent=beat.say
- tile.key.hidden=!beat.key;tile.key.textContent=beat.key||'';tile.key.classList.toggle('down',!!beat.down)
+ signal(signalOf(tile.i),ms,true,tile.key,tile.strip)
+}
+const signalOf=i=>signals[list[i].name]||{}
+function frameStrip(s,on){
+ if(!s.frame)return
+ const strip=el('div','frames');strip.setAttribute('aria-hidden','true')
+ for(let f=s.first;f<s.first+13;f++)strip.append(el('span',on&&f>=s.safe[0]&&f<=s.safe[1]?'grace':'',f))
+ for(const [f,label] of s.marks){
+  const mark=el('strong',f===s.press?'pressmark':'',label);mark.style.setProperty('--start',f-s.first);strip.append(mark)
+ }
+ return strip
+}
+// Show the key press on the character and move the frame counter.
+function signal(s,ms,on,key,strip){
+ const [label,state]=s.key?.(ms,on)||[]
+ key.hidden=!label
+ if(label){
+  key.textContent=label;key.className='key '+state
+  key.style.left=hero[0]/3.2+'%';key.style.top=Math.max(22,hero[1])/1.42+'%'
+ }
+ if(!strip)return
+ const f=s.frame(ms)
+ for(let n=0;n<13;n++){
+  strip.children[n].classList.toggle('current',s.first+n===f)
+  strip.children[n].classList.toggle('press',s.first+n===s.press&&f>=s.press)
+ }
 }
 function wake(tile){
  if(active===tile)return
@@ -989,18 +1014,6 @@ function rest(tile=active){
 function tileTick(now){
  if(now-previous>=33){time=(time+Math.min(120,now-previous))%4800;previous=now;paint(active,time)}
  frame=requestAnimationFrame(tileTick)
-}
-// What a tile says while it plays, for the six hand-timed scenes.
-function beatOf(i,ms){
- if(list[i].scene)return list[i].scene.beat(ms)
- const f=gameFrame(ms)
- return [
-  {key:'JUMP',down:f>=pressFrame&&f<14,say:f<0?'Running to the ledge':f<pressFrame?'Off the ledge. Too late to jump?':f<38?`Jump pressed ${pressFrame} frames late. It still counts!`:'Made it across'},
-  {key:'JUMP',down:ms>=1800&&ms<2250,say:ms<1800?'Falling toward the ground':ms<landingTime?'Jump pressed too early. The game remembers it':'Touchdown, and the saved jump fires'},
-  {say:ms<1800?'Here comes the hit':ms<1800+hitstopMs*10?'Contact! Both freeze for a blink':'Then the hit carries on'},
-  {say:ms<1800?'A heavy block drops':ms<2650?'The whole view jolts':'And settles quickly'},
-  {say:'The corners go dark, so you look at the middle'},
-  {say:'Light spills out around the bright spot'}][i]
 }
 function scene(on,i,ms,preview){
  return list[i].scene?list[i].scene.draw(on,ms):timedScene(on,i,ms,preview)
@@ -1097,7 +1110,10 @@ function showTerm(i){
  // Merged terms may have progress saved under an older spelling.
  try{id('stage').value=[e.key,...[...e.aliases].map(norm)].map(k=>localStorage[k]).find(Boolean)||'Unfamiliar'}catch{}
  $('section').hidden=!animated(i)
- for(const strip of strips)strip.hidden=i!==0
+ for(const view of views){
+  view.strip?.remove();view.strip=frameStrip(signalOf(i),view.on)
+  if(view.strip)view.panel.append(view.strip)
+ }
  S.min=i===0?firstFrame:0
  S.max=i===0?lastFrame:4800
  S.step=i===0?1:10
@@ -1117,31 +1133,12 @@ function showTerm(i){
  draw();if(!reduced.matches)play()
 }
 id('stage').onchange=()=>{try{localStorage[list[index].key]=id('stage').value}catch{alert('Progress only lasts until you leave this entry.')}}
-const strips=panels.map((panel,on)=>{
- const strip=document.createElement('div')
- strip.className='frames'
- strip.setAttribute('aria-hidden','true')
- for(let f=-3;f<=9;f++){
-  const cell=document.createElement('span')
-  cell.textContent=f
-  if(on&&f>=0&&f<graceFrames)cell.className='grace'
-  strip.append(cell)
- }
- for(const [f,label] of [[0,'Ledge'],[pressFrame,'Jump']]){
-  const marker=document.createElement('strong')
-  marker.style.setProperty('--start',f+3)
-  marker.textContent=label
-  strip.append(marker)
- }
- panel.append(strip)
- return strip
+const views=panels.map((panel,on)=>{
+ const stage=el('div','stage'),key=el('span','key'),canvas=panel.querySelector('canvas')
+ canvas.replaceWith(stage);stage.append(canvas,key)
+ return {panel,canvas,key,on:!!on}
 })
 function coyoteCue(f){
- for(const strip of strips){
-  strip.querySelector('.current')?.classList.remove('current')
-  if(f>=-3&&f<=9)strip.children[f+3].classList.add('current')
-  strip.children[pressFrame+3].classList.toggle('press',f>=pressFrame)
- }
  S.setAttribute('aria-valuetext',`Frame ${f} relative to leaving the ledge`)
  if(f<0)return 'Frame 0 marks the moment both foxes leave the ledge.'
  if(f<pressFrame)return 'Both foxes are in the air. The green frames show when a jump still counts.'
@@ -1150,12 +1147,13 @@ function coyoteCue(f){
 }
 function draw(){
  S.value=index===0?gameFrame(time):time
- panels.forEach((panel,i)=>{
-  ctx=panel.querySelector('canvas').getContext('2d')
-  const status=scene(i===1,index,time,false)
-  panel.querySelector('span').textContent=status
-  panel.querySelector('canvas').ariaLabel=(i?'With ':'Without ')+list[index].name+': '+status
- })
+ for(const {panel,canvas,key,strip,on} of views){
+  ctx=canvas.getContext('2d')
+  const status=scene(on,index,time,false)
+  signal(signalOf(index),time,on,key,strip)
+  panel.querySelector('figcaption span').textContent=status
+  canvas.ariaLabel=(on?'With ':'Without ')+list[index].name+': '+status
+ }
  const cue=id('cue')
  if(list[index].scene)cue.textContent=list[index].scene.beat(time).say
  else if(index===0)cue.textContent=coyoteCue(Number(S.value))
