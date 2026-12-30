@@ -292,6 +292,36 @@ function gamepad(x,y,buzz,ms,heavy){
  disc(x+side*31,y+16,Math.round(5+5*buzz),'#ff6b3d');disc(x+side*31,y+16,Math.round(2+3*buzz),'#fff3b1')
  for(const s of heavy?[-1,1]:[1])for(let k=0;k<1+Math.round(buzz*2);k++)for(let j=-3;j<=3;j++)rect(x+s*(53+k*8-Math.abs(j)),y+4+j*(4+k),3,4,'#ffdf91')
 }
+// Camera effects change the finished picture, so these paint into a spare canvas first and work on its pixels.
+let spare
+function picture(paint){
+ const out=ctx
+ spare??=Object.assign(document.createElement('canvas'),{width:320,height:142}).getContext('2d',{willReadFrequently:true})
+ ctx=spare;ctx.save();ctx.clearRect(0,0,320,142)
+ try{paint()}finally{ctx.restore();ctx=out}
+ return spare
+}
+// change gets the old pixels and the new ones, both as red, green, blue, alpha in a row.
+function develop(paint,change){
+ if(noted)return
+ const from=picture(paint).getImageData(0,0,320,142),to=new ImageData(320,142)
+ change(from.data,to.data);ctx.putImageData(to,0,0)
+}
+function eachPixel(work){return (from,to)=>{for(let i=0;i<from.length;i+=4){work(from[i],from[i+1],from[i+2],to,i,(i/4)%320,Math.floor(i/1280));to[i+3]=255}}}
+// Paint a layer out of focus. Zero is sharp. A backdrop gets no see-through rim.
+function layer(blur,paint,backdrop){
+ if(noted)return
+ const {canvas}=picture(paint)
+ ctx.save();if(blur){if(backdrop)ctx.drawImage(canvas,0,0);ctx.filter=`blur(${blur}px)`}
+ ctx.drawImage(canvas,0,0);ctx.restore()
+}
+function corners(x,y,w,h){
+ const c='#59ffd2'
+ for(const [px,sx] of [[x,1],[x+w,-1]])for(const [py,sy] of [[y,1],[y+h,-1]]){rect(sx>0?px:px-9,sy>0?py:py-2,9,2,c);rect(sx>0?px:px-2,sy>0?py:py-9,2,9,c)}
+}
+function lantern(x,y,s){
+ rect(x-s,y-s*9,s*2,s*9,'#120d26');rect(x-s*3,y-s*15,s*6,s*7,'#120d26');rect(x-s*2,y-s*14,s*4,s*5,'#ffdf5a');rect(x-s,y-s*13,s*2,s*3,'#fffbe0')
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -878,6 +908,156 @@ const scenes={
   return t<=0?'Ready':fired<0?(on?'Pushes back harder and harder':'Goes in with no effort'):'Let go'
  },
  beat:t=>({say:t<1600?'The trigger on the controller draws the bow':t<4000?'The further you draw, the harder the trigger pushes back':'Let go, and the push is gone'})},
+'Depth of Field (DoF)':{plainFirst:true,still:2500,
+ draw(on,time){
+  // The focus sits on the fox, then moves to the lantern up close.
+  const shift=smooth(clamp((time-3100)/500)),near=on?1-shift:0,mid=on?shift:0
+  layer(on?2.2+shift*1.6:0,landscape,true)
+  layer(mid*3,()=>{pine(250,112,60,'#29204d');ground(0,112,320);paintFox(168,112,false,0)})
+  layer(near*5,()=>{lantern(56,142,7);for(let k=0;k<9;k++)line(96+k*7,142,92+k*7+k%3*5,126-k%4*4,3,'#120d26')})
+  if(on){if(shift<.5)corners(140,84,58,34);else corners(24,28,64,84)}
+  return !on?'Everything is sharp':shift<.5?'Focus on the fox':'Focus on the lantern'
+ },
+ beat:t=>({say:t<3100?'Only the fox is sharp. Near and far go soft':'Move the focus, and your eye goes along'})},
+'Motion Blur':{plainFirst:true,still:2150,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320);dummy(150,108)
+  const at=ms=>-50+(ms%1200)*.4,smear=on?48:0
+  if(noted)return
+  const {canvas}=picture(()=>{paintFox(100,102,true,0)}),x=at(time)-100
+  const n=on?12:1
+  ctx.save();ctx.globalAlpha=on?.2:1
+  for(let k=0;k<n;k++)ctx.drawImage(canvas,Math.round(x-smear*k/n),0)
+  ctx.restore()
+  return at(time)>360?'Gone past':on?'Smeared along its path':'Sharp at every step'
+ },
+ beat:()=>({say:'The fast fox leaves a smear. The block stands still and stays sharp'})},
+'Chromatic Aberration':{plainFirst:true,still:2400,
+ draw(on,time){
+  develop(()=>{
+   dusk();ground(0,108,320);rect(0,0,320,142,'#120d2666')
+   for(const x of [12,40,68,246,274,302]){rect(x-3,34,6,74,'#fff6da');rect(x-8,28,16,6,'#fff6da')}
+   paintFox(110+time*.02,108,false,time)
+  },(from,to)=>{
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const dx=(x-160)/160,dy=(y-71)/160,far=on?3*(dx*dx+dy*dy):0,i=(y*320+x)*4
+    // Red lands a little further out, blue a little further in.
+    const pick=s=>(Math.min(141,Math.max(0,Math.round(y-dy*far*s)))*320+Math.min(319,Math.max(0,Math.round(x-dx*far*s))))*4
+    to[i]=from[pick(1)];to[i+1]=from[i+1];to[i+2]=from[pick(-1)+2];to[i+3]=255
+   }
+  })
+  return on?'Colours split at the edges':'Clean edges'
+ },
+ beat:()=>({say:'Look at the white posts. Red and blue drift apart towards the edges, not in the middle'})},
+'Film Grain':{plainFirst:true,still:2400,
+ draw(on,time){
+  const shot=Math.floor(time/42)
+  develop(()=>{dusk([9,108,48],[300,108,50]);ground(0,108,320);drawFox(60+time*.04,108,false,time)},eachPixel((r,g,b,to,i,x,y)=>{
+   let noise=0
+   if(on){
+    let h=Math.imul(x+y*320+shot*7919,0x9e3779b1);h=Math.imul(h^h>>>15,0x85ebca6b);h^=h>>>13
+    const light=(r*.3+g*.6+b*.1)/255
+    noise=((h>>>0)/4294967296-.5)*(26+90*light*(1-light)*2)
+   }
+   to[i]=r+noise;to[i+1]=g+noise;to[i+2]=b+noise
+  }))
+  return on?'Fine moving specks':'Perfectly smooth'
+ },
+ beat:()=>({say:'Tiny specks that change on every frame, like old film'})},
+'Lens Flare':{plainFirst:true,still:2100,
+ draw(on,time){
+  if(noted)return
+  const pan=time/4800,sun=252-80*pan,tower=520-.095*time,cover=clamp((22+13-Math.abs(tower-sun))/26),shine=on?1-cover:0
+  ctx.save();ctx.translate(-Math.round(80*pan),0);landscape();ctx.restore()
+  disc(Math.round(sun),38,20,'#ffebae')
+  ground(0,116,320);rect(tower-22,14,44,102,'#1d1533');for(let k=-22;k<22;k+=11)rect(tower+k,8,6,7,'#1d1533');rect(tower-4,34,8,14,'#ffdf5a')
+  if(shine>0){
+   ctx.save();ctx.globalCompositeOperation='lighter'
+   const glow=ctx.createRadialGradient(sun,38,0,sun,38,80);glow.addColorStop(0,`rgba(255,225,160,${.75*shine})`);glow.addColorStop(1,'rgba(255,150,80,0)')
+   ctx.fillStyle=glow;ctx.fillRect(0,0,320,142)
+   for(let k=0;k<8;k++){const a=k*Math.PI/8+.2,r=(k%2?46:88)*shine;line(sun-r*Math.cos(a),38-r*Math.sin(a),sun+r*Math.cos(a),38+r*Math.sin(a),1,`rgba(255,230,170,${.4*shine})`)}
+   // Spots of light bounce between the pieces of glass, on a line through the middle of the picture.
+   for(const [k,r,c] of [[.45,7,'255,170,90'],[.8,4,'120,255,210'],[1.35,13,'110,150,255'],[1.7,7,'255,120,190'],[2.15,20,'90,230,190']])disc(Math.round(sun+(160-sun)*k),Math.round(38+33*k),r,`rgba(${c},${.38*shine})`)
+   ctx.restore()
+  }
+  return !on?'Just a bright sun':cover>.9?'Sun covered, flare gone':'Streaks and spots'
+ },
+ beat:t=>({say:t<3000?'Spots of light on a line from the sun, swinging as the camera turns':t<3850?'Cover the sun and they all go out':'And back again'})},
+'Lens Distortion':{plainFirst:true,still:2400,
+ draw(on,time){
+  develop(()=>{
+   rect(0,0,320,142,'#3a2a63')
+   for(let y=0;y<142;y+=20)for(let x=0;x<340;x+=32)rect(x-(y/20%2)*16+1,y+1,30,18,(x*7+y*3)%5<2?'#613e80':'#553672')
+   for(const x of [36,284])rect(x-4,0,8,142,'#fff6da')
+   rect(0,14,320,6,'#fff6da');rect(0,106,320,36,'#211934');rect(0,106,320,3,'#ffca91')
+   paintFox(70+time*.035,106,false,time)
+  },(from,to)=>{
+   const k=.62,edge=1+k*(1+(71/160)**2)
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const dx=(x-159.5)/160,dy=(y-70.5)/160,s=on?(1+k*(dx*dx+dy*dy))/edge:1,i=(y*320+x)*4
+    const j=(Math.round(70.5+dy*160*s)*320+Math.round(159.5+dx*160*s))*4
+    to[i]=from[j];to[i+1]=from[j+1];to[i+2]=from[j+2];to[i+3]=255
+   }
+  })
+  return on?'Straight lines bulge':'Straight lines stay straight'
+ },
+ beat:()=>({say:'The posts and beams are straight. The lens bends them outwards'})},
+'Color Grading':{plainFirst:true,still:2300,
+ draw(on,time){
+  // One recipe per mood: what to multiply red, green and blue by, and the colour that creeps into the shadows.
+  const looks=[['Warm and cosy',[1.3,1.02,.62],[34,8,0]],['Cold and lonely',[.55,.85,1.25],[0,10,40]],['Something is wrong',[.7,1.2,.5],[6,26,0]]]
+  const n=time<2650?0:time<3700?1:2,[mood,mul,add]=looks[n]
+  develop(()=>{dusk([9,108,48],[300,108,50]);ground(0,108,320);drawFox(50+time*.045,108,false,time)},eachPixel((r,g,b,to,i)=>{
+   // Start from a plain grey-ish picture, like footage before anyone has touched it.
+   const grey=r*.35+g*.5+b*.15,flat=[r,g,b].map(v=>40+(grey+(v-grey)*.35)*.72)
+   for(let c=0;c<3;c++){const v=flat[c]/255;to[i+c]=on?255*(v*v*(3-2*v)*.55+v*.45)*mul[c]+add[c]*(1-v):flat[c]}
+  }))
+  if(on)for(let k=0;k<3;k++){rect(258+k*18,10,16,12,k===n?'#fff':'#120d26');rect(260+k*18,12,12,8,['#ff9a52','#5a9bff','#7fd04a'][k])}
+  return on?mood:'Straight from the camera'
+ },
+ beat:t=>({say:t<2650?'Same place, painted warm':t<3700?'Painted cold, it feels lonely':'Painted green, something is wrong'})},
+'Auto-Exposure / Eye Adaptation':{still:3500,
+ draw(on,time){
+  if(noted)return
+  const go=smooth(clamp((time-900)/900)),cam=Math.round(330*go),wall=330-cam
+  // The picture's brightness follows the scene, but only after a moment.
+  const gain=on&&time>1500?1+3.2*Math.exp(-(time-1500)/520):4.2
+  develop(()=>{
+   if(wall<320){ctx.save();ctx.translate(wall,0);landscape();pine(290,112,50,'#29204d');ground(0,112,320);ctx.restore()}
+   if(wall>0){
+    ctx.save();ctx.beginPath();ctx.rect(0,0,wall,142);ctx.clip()
+    rect(0,0,wall,142,'#5a4a86');for(let k=0;k<26;k++)rect(k*71%330-cam,k*37%100,22+k%4*7,7,k%2?'#6b5a9c':'#4c3d76')
+    for(let k=0;k<12;k++)for(let j=0;j<18+k*7%14;j++)rect(k*30-cam+j*.4,j,Math.max(1,14-j*.8),1,'#352857')
+    ground(0,112,wall);ctx.restore()
+   }
+   paintFox(150,112,false,time>900&&time<1800?time:0)
+  },eachPixel((r,g,b,to,i,x)=>{const k=gain*(x<wall?.24:1);to[i]=r*k;to[i+1]=g*k;to[i+2]=b*k}))
+  // An eye whose pupil lets in as much light as the picture does.
+  rect(256,8,56,34,'#120d26')
+  for(let k=-22;k<=22;k++){const h=Math.round(12*(1-(k/23)**2));rect(284+k,25-h,1,h*2,'#fff6da')}
+  disc(284,25,10,'#ff9a52');disc(284,25,Math.round(2+6*(gain-1)/3.2),'#120d26')
+  return go<.3?'In a dark cave':!on?'Blinded for good':gain>2?'Too bright at first':'Eyes have adjusted'
+ },
+ beat:t=>({say:t<1000?'In a cave, the pupil is wide open':t<2000?'Out into the sun. Blinding at first':'The pupil shrinks, and the world comes back'})},
+'Tone Mapping':{plainFirst:true,still:2600,
+ draw(on,time){
+  const power=3.3+.5*Math.sin(time/480)
+  develop(()=>{
+   dusk([9,112,48],[306,112,44]);ground(0,112,320)
+   // A ball of fire with plenty of detail inside, much brighter than a screen can show.
+   disc(160,62,36,'#8a3a12');disc(160,62,31,'#b85a1c');disc(160,62,23,'#d98a34');disc(160,62,13,'#f0c070')
+   for(let k=0;k<5;k++)for(let r=8;r<34;r+=1.5){const a=k*1.257+r*.07+time/900;rect(160+r*Math.cos(a),62+r*Math.sin(a),3,3,'#6e2408')}
+   paintFox(78,112,false,0)
+  },eachPixel((r,g,b,to,i,x,y)=>{
+   const far=Math.hypot(x-160,y-62),k=power*(far<37?2.4:clamp(1.25-far/210))
+   const light=(r*.3+g*.59+b*.11)/255*k
+   // Squeeze the bright end so it fits. The same curve leaves the dark end nearly alone.
+   const s=on?k*(1+light/26)/(1+light*1.1):k
+   to[i]=r*s;to[i+1]=g*s;to[i+2]=b*s
+  }))
+  return on?'Bright, with the detail still there':'Burnt out to flat colour'
+ },
+ beat:()=>({say:'The fire is brighter than the screen can go. Look for the swirls inside it'})},
 }
 
 // What explains a scene without sentences.

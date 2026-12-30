@@ -1,6 +1,15 @@
 // What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
+'Depth of Field (DoF)':'new',
+'Motion Blur':'new',
+'Chromatic Aberration':'new',
+'Film Grain':'new',
+'Lens Flare':'new',
+'Lens Distortion':'new',
+'Color Grading':'new',
+'Auto-Exposure / Eye Adaptation':'new',
+'Tone Mapping':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -288,4 +297,67 @@ const words={
  when:'Use it to suggest intense light. Too much washes out detail.',
  prompt:'Add bloom. Take only pixels brighter than 1.0 in HDR, blur them over 5 half-size steps, and add them back before tone mapping at 5% strength. The bright source itself should keep its size.',
  versus:{'Lens flare':'makes streaks and spots away from the light.'}},
+'Depth of Field (DoF)':{
+ is:'Only things at one distance are sharp. Everything nearer or further goes soft.',
+ why:'Eyes jump to whatever is sharp. Blurring the rest says “look here” without an arrow, and it makes a flat picture feel deep.',
+ seen:['A portrait photo with a soft background','Holding a finger close to your face while looking past it'],
+ when:'Good for cutscenes, menus and close talks. In play it can blur the very thing the player wants to look at.',
+ prompt:'Add depth of field for cutscenes and dialogue. Focus on the speaking character, keep 1 m around them sharp, and blur up to 8 px at 1080p further out. Move the focus over 0.4 s when the speaker changes. Turn it off during normal play, and add a setting.',
+ versus:{'Bokeh':'is the shape and look of the blurred lights. Depth of field decides what gets blurred.'}},
+'Motion Blur':{
+ is:'Fast things leave a smear along the way they moved.',
+ why:'A camera keeps its shutter open for a moment, so anything that moves gets smeared across the photo. The smear fills the gaps between frames, and shows speed and direction at a glance.',
+ seen:['Car lights in a night photo','Waving your hand quickly in front of a lamp'],
+ when:'Helps at 30 fps and in racing games. Many players turn it off, because it hides detail when the camera turns and can make them feel sick.',
+ prompt:'Add motion blur. Smear each pixel along its own movement, as if the shutter were open for half of each frame, and cap it at 3% of the screen width. Blur moving objects at full strength and camera turns at 30%. Never blur the HUD, and add a slider that goes down to off.',
+ versus:{'Per-Object Motion Blur':'smears only the things that move, not the whole view when the camera turns.','Ghosting':'is an unwanted trail left over from earlier frames.'}},
+'Chromatic Aberration':{
+ is:'Red, green and blue land in slightly different places, so edges get coloured fringes.',
+ why:'Glass bends each colour a little differently, most of all near its rim. Makers of real lenses fight it. Games add it on purpose, to feel like a camera or to make something feel wrong.',
+ seen:['Coloured edges through cheap binoculars','Old 3D pictures made for red and blue glasses'],
+ when:'Works as a short pulse when hit, dizzy or glitching. Left on all the time, it makes text and edges look blurry.',
+ prompt:'Add chromatic aberration as a hit effect. Move red outwards and blue inwards by up to 0.4% of the screen width at the corners, with none in the middle. Pulse it to full on heavy damage and fade over 0.25 s. Keep it off the HUD, and add a setting to turn it off.',
+ versus:{'Lens Distortion':'bends the whole picture, and all the colours move together.'}},
+'Film Grain':{
+ is:'Fine specks flicker over the picture, like on old film.',
+ why:'Real film is made of tiny grains, so every frame has a slightly different texture. A little of it makes clean computer pictures feel less plastic, and it hides stripes in smooth skies.',
+ seen:['Old movies','Phone photos taken in the dark'],
+ when:'Fits horror, noir and anything set in the past. Too much hides detail and tires the eyes.',
+ prompt:'Add film grain as the last step after tone mapping. Use noise at 4% strength that changes 24 times a second, strongest in the mid-tones and weak in pure black and white. Keep the grain the same size at every resolution, leave the HUD clean, and add a setting.',
+ versus:{'Blue noise / dithering':'is noise placed so evenly that you don’t notice it. Grain is meant to be seen.'}},
+'Lens Flare':{
+ is:'A bright light throws streaks and floating spots across the picture.',
+ why:'Strong light bounces around between the pieces of glass inside a camera. We have seen it in so many films that spots on the picture now tell us the light is dazzling.',
+ seen:['A photo taken towards the sun','Headlights through a dirty windscreen'],
+ when:'Sells a low sun, a torch or a spaceship engine. It covers part of the view, so keep it weak while the player has to aim.',
+ prompt:'Add a lens flare to the sun. Draw a soft glow, a few streaks, and 4 to 6 faint spots along the line from the sun through the middle of the screen, at 20% strength. Fade it over 0.1 s when something covers the sun, and add a setting to turn it off.',
+ versus:{'Bloom':'is a soft glow right around the light. A flare throws shapes far away from it.'}},
+'Lens Distortion':{
+ is:'Straight lines bend, as if you were looking through a curved piece of glass.',
+ why:'A wide lens has to squeeze a lot of world into a flat picture, and the edges give way first. Bent lines tell you there is a lens between you and the scene.',
+ seen:['The view through a door’s peephole','Skateboard videos shot up close'],
+ when:'Good for security cameras, scopes, helmets and being underwater. During normal play it makes distances harder to judge.',
+ prompt:'Add lens distortion to the security camera view. Bulge the picture outwards by 15% at the corners, and scale it up so no empty edges show. Correct the mouse position, so clicks still land on what the player sees. Leave the normal game view flat.',
+ versus:{'Chromatic Aberration':'splits the colours apart. Distortion bends the shapes.'}},
+'Color Grading':{
+ is:'The colours of the finished picture are shifted to set a mood.',
+ why:'People read colour as feeling: orange is safe and warm, blue is cold, sick green is a warning. Changing the finished picture gives a whole place a new mood without touching a single object in it.',
+ seen:['Photo filters on your phone','Films where the past is golden and the future is blue'],
+ when:'Give each area or story moment its own look. Check that enemies and pickups still stand out in every one of them.',
+ prompt:'Add color grading with one look per area, stored as a 32×32×32 colour table and applied after tone mapping. Make three to start with: warm, cold and sickly green. Blend between them over 1.5 s when the player changes area, and keep the HUD out of it.',
+ versus:{'White Balance':'makes white look white again. Grading goes past correct, to a mood.','LUTs':'are the colour tables that a grade is usually stored in.'}},
+'Auto-Exposure / Eye Adaptation':{
+ is:'The picture gets brighter in dark places and darker in bright ones, after a short moment.',
+ why:'Your eyes do this all day. Outdoors is thousands of times brighter than a cave, and no single setting can show both. The short delay is what makes stepping outside feel bright.',
+ seen:['Leaving a dark cinema in the afternoon','Your phone camera adjusting when you point it at a window'],
+ when:'Good when players walk between dark and bright places. Limit it, or a dark horror room slowly turns grey and stops being scary.',
+ prompt:'Add auto-exposure. Measure the average brightness of the screen, ignoring the darkest and brightest 10%. Adjust over 0.5 s when it gets brighter and 1.5 s when it gets darker. Allow at most 2 stops either way, and let each area set its own limits.',
+ versus:{'Tone Mapping':'squeezes bright and dark into one picture. Auto-exposure picks how bright that picture is overall.'}},
+'Tone Mapping':{
+ is:'Very bright light is squeezed to fit the screen, so it keeps its detail instead of turning flat white.',
+ why:'Light in a game can be a hundred times brighter than a screen can show. Without a plan, everything past the limit becomes the same white. A curve presses the bright end together and leaves the rest nearly alone.',
+ seen:['Phone photos where both the sky and the faces look right','Sunglasses that let you see the clouds next to the sun'],
+ when:'Every game that calculates light beyond what a screen can show needs it. The curve you choose changes the look of the whole game, so choose it early.',
+ prompt:'Add tone mapping. Render to a 16-bit float HDR target, then use an ACES-style curve to bring it down to the screen, after bloom and before color grading and the HUD. Keep mid-grey where it is. Let me switch between ACES, AgX and no curve to compare.',
+ versus:{'Auto-Exposure / Eye Adaptation':'turns the brightness of the whole picture up or down before the squeezing.','Color Grading':'changes the mood. Tone mapping makes the light fit.'}},
 }
