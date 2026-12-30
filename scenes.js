@@ -151,6 +151,10 @@ function dust(x,y,age){
  if(age<0||age>1)return
  for(let k=0;k<8;k++)rect(x+(k%2?1:-1)*(8+k*4*age),y-3-(k%4)*5*age,3,3,'#ffd2af')
 }
+// The path the fox would have taken without the rule.
+function dots(path,from,to,now){
+ if(now>from)for(let n=from;n<=to;n+=.07){const [x,y]=path(n);rect(x,y,3,3,'#fff6da99')}
+}
 const dummy=(x,y)=>{rect(x,y-27,27,27,'#7df6de');eyes(x+5,y-21)}
 const scenes={
 'Air control':{still:2300,
@@ -161,6 +165,7 @@ const scenes={
   const far=60+190*u
   const x=u===0?Math.min(60,20+time*.05):on&&s>0?(s<1?145.5+104.5*s-59.5*s*s:190.5):far
   const y=on&&u>=1?100:100-248*u*(1-u)
+  if(on)dots(n=>[60+190*n,86-248*n*(1-n)],.45,1.1,u)
   if(on&&s>0&&s<1)for(let k=0;k<3;k++)rect(x+20+k*6,y-12+k%2*4,4,2,'#59ffd2')
   if(y<164)drawFox(x,y,u>0&&(u<1||!on),u?0:time)
   return u===0?'Running':u<.45?'Jumping':on?(s<1?'Steering back':'Landed'):(u<1?'Can’t steer':'Overshot')
@@ -173,6 +178,7 @@ const scenes={
   const up=clamp((time-700)/(top-700)),down=clamp((time-top)/fall)
   const y=105-68*(1-(1-up)**2)+68*down*down
   const x=70+time*.03
+  if(on)dots(n=>[70+(top+1300*n)*.03,23+68*n*n],0,1,(time-top)/1300)
   if(on&&down>0&&down<1)for(let k=-1;k<2;k++)rect(x-4+k*9,y-44,2,18,'#fff3b1')
   drawFox(x,y,up>0&&down<1,up===0||down===1?time:0)
   dust(x,104,(time-top-fall)/400)
