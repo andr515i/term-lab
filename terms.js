@@ -16,6 +16,12 @@ const changed={
 'Multi-Bounce Indirect Light':'new',
 'Sky Light':'new',
 'Skylight Occlusion':'new',
+'Bent Normals':'new',
+'Spherical Harmonics (SH) Lighting':'new',
+'Image-Based Lighting (IBL)':'new',
+'HDRI Environment Lighting':'new',
+'Physical Sun & Sky':'new',
+'LTC Area Lights':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -716,4 +722,46 @@ const words={
  when:'Needed wherever players walk from outside to inside. Bake it if the level never changes. A little light should still come in by the door, so also let light bounce.',
  prompt:'Add sky occlusion. For static geometry, bake a sky visibility value per lightmap texel with 256 rays over the upper hemisphere. For moving geometry, use distance field ambient occlusion with a 10 m reach. Multiply it with the sky light only, never with the sun or lamps. Let it settle around 2% deep inside caves, and add a view that shows it in black and white.',
  versus:{'Ambient Occlusion (AO)':'darkens small corners and creases. This is about roofs and caves.','Bent Normals':'remember which way the open sky is, not only how much there is.'}},
+'Bent Normals':{
+ is:'An arrow saved for each spot that points to where the open sky is, instead of straight out.',
+ why:'A surface normally remembers which way it faces, and takes its light from there. Under a balcony that way is a ceiling. The bent arrow leans to the open side, so the spot takes its light from where light can really come in.',
+ seen:['A plant on the windowsill that leans toward the light','Turning your chair to the window to read'],
+ when:'Use it with sky light on characters and detailed things with folds and corners. If the sky has the same colour everywhere, you won’t notice it. Moving parts, such as an arm, make the saved arrow wrong.',
+ prompt:'Bake bent normals for our main models. For each texel, cast 256 rays over the hemisphere up to 1 m, average the directions that hit nothing, and store it in a tangent-space normal map with the open share in the alpha channel. In the shader, look up the sky light with the bent normal, and keep the normal map for sun and lamps. Add a switch to compare.',
+ versus:{'Normal Maps':'fake small bumps in the surface. Bent normals say where light can come from.','Ambient Occlusion (AO)':'says how much is open. The bent normal also says in which direction.'}},
+'Spherical Harmonics (SH) Lighting':{
+ is:'Squeeze the light from all directions into a few numbers.',
+ why:'Soft light changes slowly from one side to the other, so you don’t need a whole picture to remember it. A few simple shapes, added up in the right amounts, come very close. With 9 numbers for each colour, a soft surface looks almost exactly right.',
+ seen:['Describing a song by its bass, middle and treble','A weather report: “bright from the south, dull from the north”'],
+ when:'It is how most light probes store their light, because it is tiny and quick. Sharp light and reflections get lost, since only soft shapes fit. A very strong lamp can make the opposite side too dark.',
+ prompt:'Store our light probes as spherical harmonics. Project the surroundings onto 9 coefficients per colour channel (L2), apply the cosine lobe factors (π, 2π/3, π/4), and evaluate them with the surface normal in the shader. Offer L1 with 4 coefficients for low-end devices. Apply a little windowing to hide ringing from strong lamps, and never let the result go below zero.',
+ versus:{'Light Probes':'are the points in the level. This is how each one writes down its light.','Image-Based Lighting (IBL)':'keeps the whole picture, so shiny things work too.'}},
+'Image-Based Lighting (IBL)':{
+ is:'A picture of the surroundings lights the scene, so everything takes on its colours.',
+ why:'In real life, light doesn’t come from a few lamps. It comes from everything: sky, grass, walls. A picture of the place in all directions holds all of that. Use it as the light, and a thing looks as if it stands there.',
+ seen:['A chrome teapot that shows the whole kitchen','Film crews who photograph a mirror ball on the set'],
+ when:'Great for showing products and characters, and as the base light for outdoor scenes. The picture is taken from one place, so it doesn’t know about the wall next to you, and it casts no shadows by itself.',
+ prompt:'Add image-based lighting. Load an environment map, prefilter it for GGX into a 256×256 cube map with a rougher mip for each step, and make a 32×32 irradiance map for soft light. Add the usual BRDF lookup texture. Shade with diffuse from the irradiance map and reflections from the mip that fits the roughness. Add sliders for turning it and for its strength.',
+ versus:{'HDRI Environment Lighting':'uses a picture that also knows how bright the sun really is.','Sky Light':'is the same idea with only the sky.','Reflection Probes':'are such pictures taken in many places in a level.'}},
+'HDRI Environment Lighting':{
+ is:'Light from a 360-degree picture that remembers how bright things really are, sun included.',
+ why:'In a normal photo, a cloud and the sun are both plain white, though the sun is thousands of times brighter. An HDRI is made from many photos, dark to bright, so that difference is kept. Then its sun can throw a real shadow.',
+ seen:['The three photos your phone takes and mixes when you shoot against the light','Sunglasses, which let you see which part of a white sky is the sun'],
+ when:'The quickest way to a believable look for product shots and test scenes. Many are free online. The background and the light belong together, so don’t mix it with a different sky.',
+ prompt:'Light this scene with an HDRI. Load a 4K .hdr or .exr file as linear values, without clamping. If one spot is far brighter than the rest, take it out and replace it with a directional light of the same direction, colour and strength, so shadows are sharp. Use the rest as image-based light. Add sliders for rotation and exposure, and an option to blur or hide the background.',
+ versus:{'Image-Based Lighting (IBL)':'is lighting with any picture. HDRI is the kind of picture that does it well.','HDR Rendering':'is the same thought for the game’s own picture.'}},
+'Physical Sun & Sky':{
+ is:'The colours of the sky are worked out from how high the sun is, as in the real world.',
+ why:'Air scatters blue light the most, so the sky is blue. When the sun is low, its light travels a much longer way through the air. Nearly all the blue is lost on the way, and orange is left. Do that sum, and noon and sunset come out right by themselves.',
+ seen:['Red sunsets','Milk in water: bluish from the side, orange with a lamp behind it'],
+ when:'For outdoor worlds where time passes, or when sun and sky must fit together. For a painted or alien sky, choose the colours by hand. Real sunlight is over 1,000 times stronger than a room, so you need auto exposure.',
+ prompt:'Add a physically based sky. Use precomputed atmospheric scattering with Rayleigh, Mie and ozone, stored in small lookup tables. The only main input is the direction of the sun. Sun at noon: 100,000 lux, sun disc 0.53 degrees wide, coloured by the same atmosphere. Feed the sky into the sky light and the fog. Add sliders for haze and sun height, and use auto exposure.',
+ versus:{'Time-of-Day Lighting':'moves the sun. This works out what colour the sky gets.','Aerial Perspective':'is the same air, seen in front of faraway hills.'}},
+'LTC Area Lights':{
+ is:'A quick piece of maths that shows the true shape of a glowing panel in shiny and dull surfaces.',
+ why:'Games like to pretend a lamp is a tiny dot, because that is easy to work out. But a screen should shine in a wet floor as a rectangle, not a dot. LTC bends the hard sum into one with a ready answer, so you get the shape without noise. The letters stand for “linearly transformed cosines”.',
+ seen:['The long shine of a shop window on a wet street','A TV mirrored in a polished table'],
+ when:'Use it for screens, neon tubes and windows near smooth floors. It only does the light, not the soft shadow, so you need something else for that. Each one costs more than a simple lamp.',
+ prompt:'Add rectangular area lights with linearly transformed cosines. Use the published 64×64 lookup tables for GGX (matrix and magnitude). Per pixel, transform the four corners, clip them to the horizon and integrate the polygon edges, once for the soft part and once for the shine. Support one-sided and two-sided panels. Combine with ray-traced or PCSS shadows if we have them, and build a test floor with roughness from 0 to 1.',
+ versus:{'Point / Spot / Rect / Area Lights':'are the lamps themselves. LTC is one way to work out the area ones.','GGX / Microfacet BRDF':'describes how shiny surfaces reflect. LTC copies that for whole panels.'}},
 }

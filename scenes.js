@@ -484,6 +484,33 @@ function ray(ax,ay,bx,by,u,color,w=2){
  const x=ax+(bx-ax)*Math.min(1,u),y=ay+(by-ay)*Math.min(1,u),a=Math.atan2(by-ay,bx-ax);line(ax,ay,x,y,w,color)
  for(const s of [2.5,-2.5])line(x,y,x+6*Math.cos(a+s),y+6*Math.sin(a+s),w,color)
 }
+// What surrounds a scene at sunset, by direction [right, down, towards you]: purple sky, orange sun side, green ground. All in amounts of light.
+const sunsetSun=[.86,-.32,.4]
+function sunsetSky(d,sun=0){
+ const up=clamp(-d[1]*.9+.1),low=clamp(d[1]*3+.3),west=clamp(d[0]*.6+.5)
+ const sky=blend(blend([.26,.2,.5],[1.15,.52,.24],west),[.13,.12,.38],up),c=blend(sky,[.13,.2,.09],low)
+ const near=facingLight(d,sunsetSun)/Math.hypot(...d);return c.map((v,k)=>v+sun*near**60*[1,.72,.4][k])
+}
+// The light that lands on a surface from everything around it. Worked out for a handful of directions and mixed.
+const domes=new Map()
+function skyOnto(n,name,sky){
+ if(!domes.has(name)){
+  const dirs=Array.from({length:200},(_,k)=>{const y=1-2*(k+.5)/200,r=Math.sqrt(1-y*y),a=k*2.39996;return [r*Math.cos(a),y,r*Math.sin(a)]}),light=dirs.map(sky)
+  domes.set(name,Array.from({length:21*21},(_,i)=>{
+   const x=(i%21-10)/10,y=(Math.floor(i/21)-10)/10,l=Math.hypot(x,y),k=l>1?1/l:1,f=[x*k,y*k,Math.sqrt(Math.max(0,1-(x*x+y*y)*k*k))],sum=[0,0,0]
+   dirs.forEach((d,j)=>{const w=Math.max(0,d[0]*f[0]+d[1]*f[1]+d[2]*f[2])/50;if(w)for(let c=0;c<3;c++)sum[c]+=light[j][c]*w});return sum
+  }))
+ }
+ const t=domes.get(name),x=n[0]*10+10,y=n[1]*10+10,a=Math.min(19,Math.floor(x)),b=Math.min(19,Math.floor(y))
+ return blend(blend(t[b*21+a],t[b*21+a+1],x-a),blend(t[b*21+21+a],t[b*21+22+a],x-a),y-b)
+}
+// A ball worked out spot by spot. shade gets which way each spot faces.
+function ball(cx,cy,r,shade){
+ if(noted)return
+ for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=x*x+y*y;if(d<=r*r){const c=shade([x/r,y/r,Math.sqrt(1-d/(r*r))],x,y);ctx.fillStyle=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;ctx.fillRect(cx+x,cy+y,1,1)}}
+}
+// One slice of a shadow that lies flat on the ground.
+const disc2=(x,y,r,color,flat)=>{for(let j=-r*flat;j<=r*flat;j++){const h=r*Math.sqrt(Math.max(0,1-(j/(r*flat))**2));rect(x-h,y+j,h*2,1,color)}}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2168,6 +2195,122 @@ const scenes={
   return !on?(x>edge?'Bright as day, deep in a cave':'Out in the open'):x<edge-10?'Sees the whole sky':x<176?'The roof hides some of the sky':'Hardly any sky left, so it is dark'
  },
  beat:t=>({say:t<1560?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
+'Bent Normals':{plainFirst:true,still:3300,
+ draw(on,time){
+  if(noted)return
+  // Orange sky on the left, blue on the right. An overhang hides part of it from the ground.
+  const wall=[214,38,300,112],roof=[150,24,300,40],boxes=[wall,roof],sky=a=>{const u=clamp(.5+.5*Math.cos(a));return blend([255,150,70],[70,120,255],u)}
+  for(let x=0;x<320;x+=2)rect(x,0,2,112,rgb(blend([232,128,84],[74,104,206],x/320)))
+  rect(wall[0],wall[1],106,74,'#4b3b66');rect(roof[0],roof[1],170,16,'#5f4c80');rect(roof[0],roof[1],170,3,'#8577b8')
+  const open=x=>{let n=0,dx=0,dy=0;const c=[0,0,0];for(let k=0;k<25;k++){const a=-Math.PI+(k+.5)*Math.PI/25;if(clear(x,111,x+260*Math.cos(a),111+260*Math.sin(a),boxes)){n++;dx+=Math.cos(a);dy+=Math.sin(a);sky(a).forEach((v,i)=>c[i]+=v)}}return {share:n/25,angle:Math.atan2(dy,dx),n}}
+  for(let x=0;x<320;x+=2){
+   const o=x<212?open(x):{share:.04,angle:-1.57},c=sky(on?o.angle:-Math.PI/2);rect(x,112,2,30,rgb(c.map(v=>v*(.12+.95*o.share))));rect(x,112,2,3,rgb(c.map(v=>v*(.2+1.15*o.share))))
+  }
+  const x=Math.round(116-84*Math.cos(time/4800*6.283)),o=open(x),a=on?o.angle:-Math.PI/2
+  for(let k=0;k<13;k++){const b=-Math.PI+(k+.5)*Math.PI/13;let r=8;while(r<62&&clear(x,111,x+r*Math.cos(b),111+r*Math.sin(b),boxes))r+=2;const free=clear(x,111,x+260*Math.cos(b),111+260*Math.sin(b),boxes);ctx.save();ctx.globalAlpha=free?.75:.3;line(x,111,x+r*Math.cos(b),111+r*Math.sin(b),1,free?'#fff6da':'#120d26');ctx.restore()}
+  ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,'#120d26',6);ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,on?'#59ffd2':'#ffffff',3)
+  disc(x,111,4,'#ffffff')
+  return !on?'The arrow points straight up, into the roof':a<-1.75?'The arrow bends to the open sky':'Open all round, so straight up'
+ },
+ beat:()=>({say:'Pale lines reach open sky. The arrow leans to where most of them are, so the ground under the roof takes the orange light that really gets there'})},
+'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:3900,
+ draw(on,time){
+  if(noted)return
+  const stage=on?time<2600?1:2:0,count=[1,4,9][stage]
+  // The light around, squeezed into 1, 4 or 9 numbers for each colour.
+  const lamps=[[[-.8,-.45,.4],[1.5,.5,.18]],[[.85,-.2,.48],[.2,.5,1.6]],[[.05,.95,.3],[.3,1,.35]]],basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785]
+  const parts=[0,1,2].map(c=>Array.from({length:9},(_,i)=>lamps.reduce((s,[d,l])=>s+basis(d.map(v=>v/Math.hypot(...d)))[i]*l[c],0)*keep[i]/3.1))
+  rect(0,0,320,142,'#17112e')
+  // The surroundings: three coloured lamps around the ball.
+  const cx=86,cy=66
+  for(const [d,l] of lamps){const c=l.map(v=>Math.min(255,v*170+40)),x=Math.round(cx+66*d[0]),y=Math.round(cy+56*d[1]);disc(x,y,8,rgb(c));disc(x,y,4,'#ffffff')}
+  ball(cx,cy,40,n=>{const b=basis(n);return parts.map(p=>{let v=.02;for(let i=0;i<count;i++)v+=p[i]*b[i];return 255*clamp(v)**.6})})
+  // The numbers that are kept, one small ball for each.
+  const spots=[[240,24],[212,58],[240,58],[268,58],[184,96],[212,96],[240,96],[268,96],[296,96]]
+  spots.forEach(([x,y],i)=>{
+   if(i>=count){ring(x,y,10,'#4b3b72',2,.35);return}
+   const size=1/[.282,.489,.489,.489,1.093,1.093,.63,1.093,.546][i]
+   ball(x,y,12,n=>{const v=basis(n)[i]*size;return v>0?blend([60,48,92],[89,255,210],Math.min(1,v)):blend([60,48,92],[255,120,80],Math.min(1,-v))})
+  })
+  write(240,133,count+(count>1?' NUMBERS':' NUMBER'),on?'#59ffd2':'#ff9a52',12);write(86,137,'LIGHT',on?'#59ffd2':'#ff9a52',10)
+  return ['One number: only an average','Four numbers: which side is it from','Nine numbers: all three lamps show'][stage]
+ },
+ beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'With nine simple shapes added up, the ball shows all three lamps'})},
+'Image-Based Lighting (IBL)':{plainFirst:true,still:3000,
+ draw(on,time){
+  if(noted)return
+  // Looking into the sunset, so the picture behind the fox is part of what lights it.
+  squares(2,(x,y)=>{const c=sunsetSky([(x-160)/110,(y-92)/110,-.6]);return c.map(v=>toScreen(v*.8))},0,142)
+  for(let x=0;x<320;x+=2){const y=92+7*Math.sin(x*.03)+3*Math.sin(x*.11);rect(x,y,2,60,rgb(blend([44,62,62],[112,92,44],x/320)))}
+  disc(288,76,13,'#ffe9b0');for(let x=0;x<320;x+=2)rect(x,92+7*Math.sin(x*.03)+3*Math.sin(x*.11),2,60,rgb(blend([44,62,62],[112,92,44],x/320)))
+  litFox((n,c)=>{const l=on?skyOnto(n,'sunset',sunsetSky):[.42,.42,.42];return c.map((v,k)=>toScreen(toLight(v)*l[k]*.72))})
+  const mirror=n=>[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1]
+  ball(262,36,25,n=>on?sunsetSky(mirror(n),4).map(v=>toScreen(v*.85+.01)):[122+60*n[2],122+60*n[2],126+60*n[2]])
+  if(on)for(const [x,y,dx,dy,c] of [[306,112,-1,-.2,'#ffb070'],[116,8,.1,1,'#a890ff'],[150,138,0,-1,'#a6d070']]){const u=time/900%1;ray(x+dx*14*u,y+dy*14*u,x+dx*(14*u+16),y+dy*(14*u+16),1,c,2)}
+  return on?'Lit by the picture around it':'Plain grey light. It looks pasted in'
+ },
+ beat:()=>({say:'The picture around the fox lights it: orange from the sun side, purple from above, green from the grass. The ball mirrors that picture'})},
+'HDRI Environment Lighting':{plainFirst:true,still:3300,
+ draw(on,time){
+  if(noted)return
+  const turn=.9*Math.sin(time/4800*6.283),sx=160+118*turn,l=[Math.sin(turn*1.2)*.9,-.75,.35]
+  // The picture used as a lamp, across the top. Clouds and sun are both plain white in it.
+  squares(2,(x,y)=>{const u=x-sx+160,cloud=Math.exp(-(((u-60)/34)**2+((y-26)/9)**2))+Math.exp(-(((u-250)/40)**2+((y-20)/8)**2))+Math.exp(-(((u+50)/38)**2+((y-24)/8)**2))+Math.exp(-(((u-370)/36)**2+((y-26)/8)**2));return blend(blend([74,132,214],[160,204,240],y/46),[255,255,255],clamp(cloud*1.4))},0,46)
+  disc(Math.round(sx),24,8,'#ffffff');rect(0,46,320,2,'#120d26')
+  const strong=on?1:.0,base=on?.3:.62
+  for(let y=48;y<142;y+=2)rect(0,y,320,2,rgb(y<92?blend([120,128,150],[176,176,184],(y-48)/44).map(v=>v*(on?.62:1)):[196,186,176].map(v=>v*(base*.85+strong*.72))))
+  const block=[[110,118,22],[214,120,20]]
+  for(const [x,y,r] of block){
+   if(on)for(let k=0;k<60;k++){const u=k/60;ctx.save();ctx.globalAlpha=.55;disc2(x-l[0]*r*2.6*u,y+r*.55+u*12,r*(1-u*.25),'#231f38',.3,k);ctx.restore()}
+   else for(let j=-5;j<6;j++){const h=Math.sqrt(25-j*j)*r/5*.95;rect(x-h,y+r*.82+j*.7,h*2,1,'rgba(40,34,60,.16)')}
+  }
+  ball(110,118,22,n=>{const s=Math.max(0,facingLight(n,l)),a=base+.22*(-n[1]*.5+.5);return [236,150,84].map((v,k)=>Math.min(255,v*(a+strong*s*[1.05,.98,.85][k])))})
+  ball(214,120,20,n=>{const m=[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1],s=strong*facingLight(m,l)**70*3,q=clamp(-m[1]*.9+.35);return blend([150,142,140],[120,170,228],q).map(v=>Math.min(255,v*(on?.72:.95)+s*255))})
+  rect(118,51,84,14,'#120d26');write(160,62,on?'SUN = 50,000':'SUN = 1',on?'#59ffd2':'#ff9a52',10)
+  return on?'The real sun: strong light, clear shadows':'Sun no brighter than a cloud. Flat'
+ },
+ beat:()=>({say:'In a normal photo, sun and cloud are the same white. An HDRI keeps how bright the sun really is, so turning the sky turns the shadows'})},
+'Physical Sun & Sky':{plainFirst:true,still:3500,
+ draw(on,time){
+  if(noted)return
+  const high=.5+.5*Math.cos((time-400)/4800*6.283),e=.02+high*1.1,sy=Math.round(100-82*high),sx=226
+  // How much air light goes through. Low sun: a long way, and the blue is lost on the road.
+  const air=s=>1/(Math.max(0,s)+.09),loss=[.012,.075,.18],sunlight=loss.map(b=>Math.exp(-b*air(Math.sin(e))))
+  const day=smooth(clamp(high/.5))
+  squares(2,(x,y)=>{
+   if(!on)return blend([74,134,216],[176,214,244],y/112)
+   const c=blend(blend([66,58,128],[58,120,214],day),blend([255,138,78],[182,218,244],day),(y/112)**1.3)
+   return blend(c,blend([255,190,104],[214,234,248],day),.75*Math.exp(-((x-sx)**2/9000+(y-sy)**2/2600)))
+  },0,112)
+  disc(sx,sy,9,on?rgb(sunlight.map(v=>90+230*v)):'#fff6c8')
+  const l=on?sunlight.map((v,k)=>.2+v*(.6+high*.25)+[.02,.02,.06][k]):[1,1,1]
+  glaze(()=>{for(let x=0;x<320;x+=2)rect(x,96+7*Math.sin(x*.035),2,50,'#8fb48c');rect(0,112,320,30,'#7fae66');pine(20,114,50,'#4f8a5c');pine(296,114,44,'#4f8a5c');scaled(120,122,2,()=>paintFox(0,0,false,0))},()=>l)
+  // The road through the air, seen from the side.
+  rect(6,6,76,44,'#120d26');ctx.save();ctx.beginPath();ctx.rect(6,6,76,44);ctx.clip();disc(44,84,50,on?'#5aa0ff':'#5a4c86');disc(44,84,40,'#3a7a52')
+  const a=Math.max(.12,Math.min(1.45,e)),far=Math.min(48,10.5/Math.sin(a)*.95+3);line(44,44,44+far*Math.cos(a),44-far*Math.sin(a),2,on?rgb(sunlight.map(v=>70+230*v)):'#fff6c8');ctx.restore()
+  return !on?'The sky stays blue, even at sunset':high>.55?'High sun: a short way through the air':high>.12?'Lower: a longer way, and it gets warmer':'Very low: only orange and red get through'
+ },
+ beat:t=>({say:t<1520||t>4080?'High up, sunlight takes a short road through the air. The air scatters blue, so the sky is blue':'Low down, the road is long. The blue gets lost on the way, and orange is left'})},
+'LTC Area Lights':{plainFirst:true,still:3400,
+ draw(on,time){
+  if(noted)return
+  const sway=16*Math.sin(time/4800*6.283),at=n=>54+n*106+sway,half=24,top=26,low=58,horizon=66,rough=[.05,.35,.9]
+  rect(0,0,320,horizon,'#1f1838');for(let k=0;k<3;k++)write([54,160,266][k],138,['WET','SMOOTH','ROUGH'][k],on?'#59ffd2':'#ff9a52',11)
+  for(let n=0;n<3;n++){rect(at(n)-half-3,top-3,half*2+6,low-top+6,'#0b0818');rect(at(n)-half,top,half*2,low-top,'#ffeccb')}
+  const s=(v,w)=>.5+.5*Math.tanh(v/w)
+  squares(2,(x,y)=>{
+   const n=x<107?0:x<213?1:2,lx=at(n),r=rough[n],d=y-horizon,mirror=horizon-d
+   if(Math.abs(x-107)<2||Math.abs(x-213)<2)return [18,13,38]
+   let k
+   // The lamp's own shape, mirrored in the floor. The rougher the floor, the softer and longer it gets.
+   if(on){const w=1.5+r*14*(1+d/60),v=2+r*34;k=s(x-lx+half,w)*s(lx+half-x,w)*s(low-mirror+r*d*.5,v)*s(mirror-top+r*46,v)*(1.05-r*.4)}
+   // A single point in the middle of the lamp instead.
+   else{const w=5+r*24;k=Math.exp(-(((x-lx)/w)**2+((mirror-(top+low)/2)/(w*1.7))**2))*(1.05-r*.4)}
+   const own=blend([44,34,70],[66,50,88],d/70),l=.35/(1+((x-lx)/120)**2);return own.map((v,c)=>Math.min(255,v*(.7+l)+k*[255,232,196][c]*.92))
+  },horizon,126)
+  return on?'The floor shows the shape of the lamp':'A big lamp, but only a round dot'
+ },
+ beat:()=>({say:'The lamp is a wide panel. Its shine in the floor should be wide too, sharp where it is wet and soft where it is rough'})},
 }
 
 // What explains a scene without sentences.
