@@ -6,6 +6,10 @@ A personal game development glossary. Make each term easier to learn by showing 
 
 Open `index.html` directly in a browser. There is nothing to build. `terms.js` holds the words and prompts, `scenes.js` holds the animations, and `index.html` holds the study list, the look and the page itself. The original study list, aliases and local progress belong to the learner.
 
+## Every time you add or change a term
+
+Update `changed` at the top of `terms.js`: `new` for a term that just got its words or animation, `updated` for one that looks or reads differently now. The learner uses that list to check your work. Take a term off once they have said it looks good.
+
 ## Where to look
 
 - [Project decisions](docs/map.md) records what the learner has decided or dropped.

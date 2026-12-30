@@ -36,6 +36,12 @@
 
 - Ghosts, labels and the fuller term pages: “It looks good.” “That is beautiful.” Go on and animate the next nine. (2026-12-30)
 
+- Tag what is new or changed, and filter for it at the top: “every time we make new animations, or every time we change something, we update that list.” A changed term keeps its place and gets the tag, “so that it's easy for me to go to the new ones and make sure they look okay.” (2026-12-30)
+
+- Go “by category”, Camera next. Nine terms are “the starting pass”, and then “make the rest.” (2026-12-30)
+
+- The last 18 Game feel animations: “I haven't seen any problems so far, so I think we can keep going.” Procedural animation: “that's good too.” (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
