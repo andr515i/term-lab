@@ -52,6 +52,8 @@
 
 - “I guess I just need to work out what each of them does so that I actually know them.” Some terms are still unclear, such as DDGI. (2026-12-30)
 
+- The explanation of DDGI in the chat “is good, but on the website, it's lagging.” Of the animation: “it's just like we skipped the explaining part. It just shows it.” Without DDGI “you would still have color in the entire room”, and with it “you would have the floor and walls also kind of have that shine.” Redo it. (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
