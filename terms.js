@@ -2,6 +2,7 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
+ 'Caustics':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -864,10 +865,10 @@ const words={
  prompt:'Add Russian roulette to the path tracer. From the 3rd bounce on, set the chance to go on to the brightest channel of the path’s throughput, kept between 0.05 and 0.95. Draw a random number, stop if it is higher, otherwise divide the throughput by that chance. Check that the average brightness of a 4,096-sample picture stays within 0.5% of one without it, and report the time saved.',
  versus:{'Next-event estimation':'helps a path find light. This decides when to give up.','Multi-Bounce Indirect Light':'is all the bounces together. Roulette makes the late ones affordable.'}},
 'Caustics':{
- is:'Bright lines and spots where water or glass gathers light together.',
- why:'A curved clear surface bends light like a magnifying glass. Where many rays end up in the same place it gets very bright, and next to it a little darker. Waves keep changing the curve, so the lines dance.',
+ is:'Bright, dancing lines of light on the ground, made by water or glass that bends light together.',
+ why:'Sunlight falls evenly on a pool. But a wave is curved like a magnifying glass, so it bends the light below it towards one line. That line gets very bright, and the floor next to it gets darker, because its light went to the line.\nWaves keep moving, so the lines move too. Many waves together draw a net. Without caustics, a game lets the light go straight through the water, and the floor stays plain.',
  seen:['The net of light on the bottom of a swimming pool','The bright spot beside a glass of water in the sun'],
- when:'Lovely for pools, shallow sea, aquariums and jewels. Really working it out is expensive, so most games slide a moving pattern over the floor. Let it fade with depth, and never show it where the sun can’t reach.',
+ when:'Lovely for pools, shallow sea, aquariums and jewels. Following the light through every wave is a lot of work, so most games slide a moving picture of such lines over the floor instead. Let it fade in deep water, and never show it where the sun can’t reach.',
  prompt:'Add water caustics to the pool. Cheap version: project two scrolling samples of a tileable caustics texture along the sun direction, take the smaller of the two, and add it to the sunlight below the surface. Repeat every 2 m, fade out between 0.2 and 6 m deep, and hide it in shadow. Split red, green and blue by a few millimetres for coloured edges. Then tell me what a version driven by the real waves would cost.',
  versus:{'Light Functions / Gobos / Cookies':'is the trick most games use to fake this: a pattern in the light.','Global Illumination (GI)':'is light spread softly by dull surfaces. Caustics are light gathered by clear or shiny ones.'}},
 }

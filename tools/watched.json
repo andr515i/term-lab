@@ -98,5 +98,16 @@
    "narrow beam more candela, further away less lux"
   ],
   "told": "Three lamps. Left: a dotted circle all round. Middle: a shade closes and narrows the light. Right: a floor bar moves farther and nearer. Without: every label says \"BRIGHTNESS 5\". With: LUMEN stays 800; CANDELA rises 60 to 1,040 as the shade narrows; LUX falls 780 to 160 as the floor moves away. Why: each number measures something different: total out of lamp, strength in one direction, amount landing on a surface. Unclear to them: cyan ring highlight is faint meaning \"all of it\"; candela not marked with a direction."
+ },
+ "Caustics": {
+  "fingerprint": "dafa4e5575",
+  "steps": [
+   "Flat water lets the sunlight land evenly",
+   "A wave bends the rays below it to one line, bright there and darker beside it",
+   "The wave moves and the line follows",
+   "Many waves draw a net that never stands still",
+   "Without, the light goes straight through the same waves"
+  ],
+  "told": "Two viewers retold every step and why: curved water bends the light, and where it gathers the floor gets bright. Unclear to them: how the slanted floor fits the side view, and why water bends light at all. The drawing was made lighter to run afterwards."
  }
 }

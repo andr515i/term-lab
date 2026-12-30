@@ -2743,23 +2743,42 @@ const scenes={
   return !on?(at>8?'Still going, with almost no light':'Every path goes on and on'):at<3?'Six paths of light':'The dice stop some paths early'
  },
  beat:t=>({say:t<1100?'Light gets weaker with every bounce':t<3000?'After a few bounces, throw dice: stop here, or go on? Those who go on get brighter to make up for the others':'Much less work, and on average the same light'})},
-'Caustics':{plainFirst:true,still:2700,
+'Caustics':{plainFirst:true,still:10500,loop:12600,
  draw(on,time){
   if(noted)return
-  // Small waves bend the light like a lens. Where they squeeze it together, the floor gets a bright line.
-  const waves=[[.075,.03,.0021,1],[-.05,.072,.0017,1],[.03,-.085,.0024,.8],[.11,.05,.003,.5],[-.095,.06,.0027,.55]]
-  develop(()=>{rect(0,0,320,142,'#5cb8cc');for(let x=0;x<320;x+=20)rect(x,0,2,142,'#8fd6e0');for(let y=0;y<142;y+=16)rect(0,y,320,2,'#8fd6e0')},eachPixel((r,g,b,to,i,x,y)=>{
-   let k=.78
-   if(on){let xx=0,yy=0,xy=0;const v=y*1.35;for(const [a,c,w,s] of waves){const q=Math.sin(a*x+c*v+w*time)*s*62;xx+=a*a*q;yy+=c*c*q;xy+=a*c*q}
-    const squeeze=Math.abs((1+xx)*(1+yy)-xy*xy);k=.5+.34*Math.min(4,1/(squeeze+.12))}
-   const shade=((x-176)/40)**2+((y-112)/13)**2<1?.62:1;to[i]=r*k*shade*(on&&k>1?1.12:.9);to[i+1]=g*k*shade;to[i+2]=b*k*shade
-  }))
-  const bob=3*Math.sin(time/500),y=70+bob
-  for(let j=-11;j<=11;j++){const h=46*Math.sqrt(1-(j/11.5)**2);rect(150-h,y+4+j,h*2,1,j>4?'#c93a5c':Math.abs(j)<4?'#ff7a96':'#ff5a7c')}
-  for(let k=0;k<6;k++)rect(110+k*15,y-4,7,16,'#ffe4ea');scaled(152,Math.round(y+4),2,()=>paintFox(0,0,false,0))
-  return on?'Bright lines dance on the bottom':'The bottom of the pool is evenly lit'
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),top=44,floor=100,edge=268
+  // First flat water, then one wave that rises and moves, then many. Both sides get the same water.
+  const rise=between(1700,2900),at=78+116*between(4600,7200),many=between(7700,8900)
+  const waves=[[.075,.03,.0021,2.2],[-.05,.072,.0017,2.8],[.03,-.085,.0024,1.8],[.11,.05,.003,.9],[-.095,.06,.0027,1]]
+  const height=(x,z)=>{let h=15*rise*(1-many)*Math.exp(-(((x-at-7*Math.sin(z/18))/34)**2));if(many)for(const [a,c,w,s] of waves)h+=many*s*Math.sin(a*x+c*z+w*time);return h}
+  // The steeper the water, the more it bends the light. Without caustics the light goes straight on.
+  const bend=on?41:0,lands=(x,z)=>[x+bend*(height(x+1,z)-height(x-1,z))/2,z+bend*(height(x,z+1)-height(x,z-1))/2]
+  rect(0,0,320,142,'#8fd0f0');rect(0,0,320,18,'#74bdea');disc(134,2,15,'#fff6c8')
+  for(let y=top;y<floor;y++)rect(0,y,edge,1,rgb(blend([64,164,196],[34,112,160],(y-top)/(floor-top))))
+  for(let x=0;x<edge;x+=2){const h=height(x,0);rect(x,top-h,2,Math.max(0,h),'#40a4c4');if(h<0)rect(x,top,2,-h,'#8fd0f0');rect(x,top-h,2,2,'#e8fbff')}
+  // Send a lot of light through the water and count how much lands on every spot of the floor.
+  const wide=edge/2,rows=21,sum=new Float32Array(wide*rows)
+  for(let z=-30;z<114;z+=2)for(let x=-29.75;x<edge+30;x++){
+   const [a,b]=lands(x,z),i=Math.floor(a/2-.5),j=Math.floor(b/4-.5),u=a/2-.5-i,v=b/4-.5-j
+   for(const [p,q,w] of [[i,j,(1-u)*(1-v)],[i+1,j,u*(1-v)],[i,j+1,(1-u)*v],[i+1,j+1,u*v]])if(p>=0&&p<wide&&q>=0&&q<rows)sum[q*wide+p]+=w/4
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<wide;i++){
+   const l=.3+.5*Math.min(3.2,sum[j*wide+i]),tile=(i%14===0||j%5===0)?[120,190,204]:[96,168,190];rect(i*2,floor+j*2,2,2,rgb(tile.map((v,k)=>v*l*[1.12,1.06,.92][k])))
+  }
+  rect(0,floor,edge,1,'#cdeff5')
+  // The same sunlight, drawn as rays. They leave the sun side by side.
+  ctx.save();ctx.lineWidth=1.5
+  for(let x=8;x<edge;x+=12){
+   const y=top-height(x,0),[to]=lands(x,0),run=(time/14+x*7)%60
+   ctx.strokeStyle='#fff3a8';ctx.beginPath();ctx.moveTo(x,18);ctx.lineTo(x,y);ctx.lineTo(to,floor);ctx.stroke()
+   for(let d=run;d<floor-20;d+=60){const py=20+d,u=(py-y)/(floor-y);rect((u>0?x+(to-x)*u:x)-1,py,3,4,'#ffffff')}
+  }
+  ctx.restore();rect(edge,top,60,98,'#d9a48c');rect(edge,top,60,5,'#ffe0c0');rect(edge,top,3,98,'#a9705f');paintFox(296,top,false,0)
+  if(time<1700)return 'Flat water: the light lands evenly'
+  if(!on)return time<7700?'The wave changes nothing on the floor':'Waves on top, a plain floor below'
+  return time<4600?'The wave bends the light together':time<7700?'The wave moves, and the bright line too':'Many waves, a net of bright lines'
  },
- beat:()=>({say:'The waves on top work like many small magnifying glasses. They gather the sunlight into bright lines that wander over the bottom'})},
+ beat:t=>({say:t<1700?'Sunlight falls straight through flat water. The floor is evenly lit':t<4600?'A wave is curved like a magnifying glass. It bends the light to one place, and next to it is less left':t<7700?'The wave moves along, and the bright line moves with it':'Many waves together draw a net of bright lines that never stands still'})},
 }
 
 // What explains a scene without sentences.
