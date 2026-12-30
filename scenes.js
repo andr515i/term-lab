@@ -440,6 +440,13 @@ function litFox(shade){
  }
  for(const [x,y,facing,color] of roundFox){const c=shade(facing,color,x,y);ctx.fillStyle=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;ctx.fillRect(x,y,1,1)}
 }
+// A picture that never changes is painted once and then reused.
+const kept=new Map()
+function still(name,paint){
+ if(noted)return
+ if(!kept.has(name)){const out=ctx,c=document.createElement('canvas');c.width=320;c.height=142;ctx=c.getContext('2d');try{paint()}finally{ctx=out}kept.set(name,c)}
+ ctx.drawImage(kept.get(name),0,0)
+}
 const facingLight=(n,l)=>Math.max(0,(n[0]*l[0]+n[1]*l[1]+n[2]*l[2])/Math.hypot(...l))
 // Light from behind only catches the parts that turn away from you.
 const edgeLight=(n,x,y)=>Math.max(0,(n[0]*x+n[1]*y)/Math.hypot(x,y))**1.5*(1-n[2])*2
@@ -1924,7 +1931,7 @@ const scenes={
   const done=on?clamp((time-1700)/1100):0,slide=smooth(clamp((time-3500)/800)),box=[166,82,196,112],points=floorPatch(92)
   lightUp(()=>{paleRoom();paintFox(40,114,false,0)},(x,y)=>{
    const cell=Math.floor(y/16)*20+Math.floor(x/16),stored=cell<done*180
-   const k=.08+(stored?bounced(points,x,Math.min(y,111),4200,x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3]?[]:[box])*.95:0)+(inPatch(x,y,92)?.9:0)
+   const k=.08+(stored?bounced(points,x,Math.min(y,111),4200,[box])*.95:0)+(inPatch(x,y,92)?.9:0)
    return [k*1.04,k*.94,k*.84]
   })
   sunBeam(70,92)
@@ -1993,7 +2000,7 @@ const scenes={
   return !on?'Every wall equally bright':go(2)===1?'Light from a picture':'Laying the light on the walls'
  },
  beat:t=>({say:t<1700?'All the light in the room is saved in one flat picture':t<3350?'Each piece is laid over its own wall or floor':'The room looks lit, and no lamp has to be worked out'})},
-'Light Probes':{plainFirst:true,still:1500,
+'Light Probes':{plainFirst:true,still:1800,
  draw(on,time){
   if(noted)return
   const warm=[1.25,.62,.26],cool=[.24,.5,1.2],spots=[34,97,160,223,286]
@@ -2044,11 +2051,11 @@ const scenes={
 'Radiance Cache':{still:4000,
  draw(on,time){
   if(noted)return
-  const start=300,gap=440,rays=9,cells=[[118,112],[214,112],[300,70]]
+  const start=300,gap=440,rays=9,cells=[[108,112],[198,112],[282,70]]
   // Nine looks into the room land in three places, a little apart. The zigzag is everything a look has to work out after that.
-  const hit=n=>{const c=cells[n%3],o=(Math.floor(n/3)-1)*12;return c[0]===300?[300,c[1]+o]:[c[0]+o,112]}
-  const zig=n=>{const [x,y]=hit(n),s=n%2?1:-1;return [[x,y],[Math.min(290,Math.max(60,x+s*46)),14],[Math.min(296,Math.max(50,x+s*88)),112],[x-s*30<40?70:x-s*30>296?280:x-s*30,14],[x+s*20>296?250:x+s*20,112]]}
-  rect(0,0,320,142,'#241a40');rect(34,12,270,102,'#3a2c60');rect(34,112,270,4,'#8577b8');rect(34,10,270,4,'#8577b8');rect(300,12,4,102,'#8577b8')
+  const hit=n=>{const c=cells[n%3],o=(Math.floor(n/3)-1)*12;return c[0]===282?[282,c[1]+o]:[c[0]+o,112]}
+  const zig=n=>{const [x,y]=hit(n),s=n%2?1:-1;return [[x,y],[Math.min(272,Math.max(60,x+s*46)),14],[Math.min(278,Math.max(50,x+s*88)),112],[x-s*30<40?70:x-s*30>278?262:x-s*30,14],[x+s*20>278?232:x+s*20,112]]}
+  rect(0,0,320,142,'#241a40');rect(34,12,252,102,'#3a2c60');rect(34,112,252,4,'#8577b8');rect(34,10,252,4,'#8577b8');rect(282,12,4,102,'#8577b8')
   rect(14,54,20,16,'#e6dcff');rect(34,58,6,8,'#a79fbd')
   let steps=0;const n=Math.min(rays-1,Math.floor((time-start)/gap)),u=clamp((time-start-n*gap)/(gap*.8))
   for(let k=0;k<=n;k++){
@@ -2183,9 +2190,9 @@ const scenes={
  draw(on,time){
   if(noted)return
   const count=on?1+[2000,2800,3600].filter(t=>time>=t).length:1,rooms=[[8,78],[84,154],[160,230],[236,312]]
-  const path=[[22,0],[54,112],[80,40],[119,112],[157,40],[195,112],[233,40],[272,104]]
+  const path=[[22,0],[54,112],[81,9],[119,112],[157,9],[195,112],[233,9],[272,104]]
   rect(0,0,320,142,'#120d26')
-  lightUp(()=>{for(const [a,b] of rooms){rect(a,8,b-a,104,'#c9b9da');for(let x=a+12;x<b;x+=22)rect(x,8,2,104,'#b7a5cc')}rect(8,112,304,22,'#cc958a');for(const x of [78,154,230]){rect(x,8,6,104,'#4b3b66');rect(x,24,6,30,'#c9b9da')}paintFox(274,112,false,0)},(x,y)=>{
+  lightUp(()=>{for(const [a,b] of rooms){rect(a,8,b-a,104,'#c9b9da');for(let x=a+12;x<b;x+=22)rect(x,8,2,104,'#b7a5cc')}rect(8,112,304,22,'#cc958a');for(const x of [78,154,230]){rect(x,8,6,104,'#4b3b66');rect(x,8,6,42,'#c9b9da')}paintFox(274,112,false,0)},(x,y)=>{
    if(y<8||y>=134||x<8||x>=312)return [.3,.2,.4]
    const n=Math.min(3,Math.floor((x-6)/76)),[a,b]=rooms[n],k=.05+(n<count?[.62,.6,.55,.52][n]*(1.05-.5*Math.hypot((x-(a+b)/2)/70,(y-108)/104)):0),sun=n===0&&y>=112&&Math.abs(x-54-(y-112)*.3)<15?.8:0
    return [(k+sun)*1.06,(k+sun)*.94,(k+sun)*.84]
@@ -2275,19 +2282,21 @@ const scenes={
    ball(x,y,12,n=>{const v=basis(n)[i]*size;return v>0?blend([60,48,92],[89,255,210],Math.min(1,v)):blend([60,48,92],[255,120,80],Math.min(1,-v))})
   })
   write(240,133,count+(count>1?' NUMBERS':' NUMBER'),on?'#59ffd2':'#ff9a52',12);write(86,137,'LIGHT',on?'#59ffd2':'#ff9a52',10)
-  return ['One number: only an average','Four numbers: which side is it from','Nine numbers: all three lamps show'][stage]
+  return ['One number: only an average','Four numbers: which side is it from','Nine numbers: a little sharper'][stage]
  },
- beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'With nine simple shapes added up, the ball shows all three lamps'})},
+ beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'Nine simple shapes added up make the three lamps stand out a little more'})},
 'Image-Based Lighting (IBL)':{plainFirst:true,still:3000,
  draw(on,time){
   if(noted)return
-  // Looking into the sunset, so the picture behind the fox is part of what lights it.
-  squares(2,(x,y)=>{const c=sunsetSky([(x-160)/110,(y-92)/110,-.6]);return c.map(v=>toScreen(v*.8))},0,142)
-  for(let x=0;x<320;x+=2){const y=92+7*Math.sin(x*.03)+3*Math.sin(x*.11);rect(x,y,2,60,rgb(blend([44,62,62],[112,92,44],x/320)))}
-  disc(288,76,13,'#ffe9b0');for(let x=0;x<320;x+=2)rect(x,92+7*Math.sin(x*.03)+3*Math.sin(x*.11),2,60,rgb(blend([44,62,62],[112,92,44],x/320)))
-  litFox((n,c)=>{const l=on?skyOnto(n,'sunset',sunsetSky):[.42,.42,.42];return c.map((v,k)=>toScreen(toLight(v)*l[k]*.72))})
-  const mirror=n=>[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1]
-  ball(262,36,25,n=>on?sunsetSky(mirror(n),4).map(v=>toScreen(v*.85+.01)):[122+60*n[2],122+60*n[2],126+60*n[2]])
+  still('sunset '+on,()=>{
+   // Looking into the sunset, so the picture behind the fox is part of what lights it.
+   squares(2,(x,y)=>{const c=sunsetSky([(x-160)/110,(y-92)/110,-.6]);return c.map(v=>toScreen(v*.8))},0,142)
+   for(let x=0;x<320;x+=2){const y=92+7*Math.sin(x*.03)+3*Math.sin(x*.11);rect(x,y,2,60,rgb(blend([44,62,62],[112,92,44],x/320)))}
+   disc(288,76,13,'#ffe9b0');for(let x=0;x<320;x+=2)rect(x,92+7*Math.sin(x*.03)+3*Math.sin(x*.11),2,60,rgb(blend([44,62,62],[112,92,44],x/320)))
+   litFox((n,c)=>{const l=on?skyOnto(n,'sunset',sunsetSky):[.42,.42,.42];return c.map((v,k)=>toScreen(toLight(v)*l[k]*.72))})
+   const mirror=n=>[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1]
+   ball(262,36,25,n=>on?sunsetSky(mirror(n),4).map(v=>toScreen(v*.85+.01)):[122+60*n[2],122+60*n[2],126+60*n[2]])
+  })
   if(on)for(const [x,y,dx,dy,c] of [[306,112,-1,-.2,'#ffb070'],[116,8,.1,1,'#a890ff'],[150,138,0,-1,'#a6d070']]){const u=time/900%1;ray(x+dx*14*u,y+dy*14*u,x+dx*(14*u+16),y+dy*(14*u+16),1,c,2)}
   return on?'Lit by the picture around it':'Plain grey light. It looks pasted in'
  },
@@ -2328,7 +2337,7 @@ const scenes={
   const l=on?sunlight.map((v,k)=>.2+v*(.6+high*.25)+[.02,.02,.06][k]):[1,1,1]
   glaze(()=>{for(let x=0;x<320;x+=2)rect(x,96+7*Math.sin(x*.035),2,50,'#8fb48c');rect(0,112,320,30,'#7fae66');pine(20,114,50,'#4f8a5c');pine(296,114,44,'#4f8a5c');scaled(120,122,2,()=>paintFox(0,0,false,0))},()=>l)
   // The road through the air, seen from the side.
-  rect(6,6,76,44,'#120d26');ctx.save();ctx.beginPath();ctx.rect(6,6,76,44);ctx.clip();disc(44,84,50,on?'#5aa0ff':'#5a4c86');disc(44,84,40,'#3a7a52')
+  ctx.save();ctx.translate(92,0);rect(6,6,76,44,'#120d26');ctx.beginPath();ctx.rect(6,6,76,44);ctx.clip();disc(44,84,50,on?'#5aa0ff':'#5a4c86');disc(44,84,40,'#3a7a52')
   const a=Math.max(.12,Math.min(1.45,e)),far=Math.min(48,10.5/Math.sin(a)*.95+3);line(44,44,44+far*Math.cos(a),44-far*Math.sin(a),2,on?rgb(sunlight.map(v=>70+230*v)):'#fff6c8');ctx.restore()
   return !on?'The sky stays blue, even at sunset':high>.55?'High sun: a short way through the air':high>.12?'Lower: a longer way, and it gets warmer':'Very low: only orange and red get through'
  },
@@ -2393,7 +2402,7 @@ const scenes={
   bulbs.forEach(([x,y],k)=>{if(k)line(bulbs[k-1][0],bulbs[k-1][1],x,y,1,'#2b2048');disc(Math.round(x),Math.round(y+3),2,at[2]>.5?['#ffd27a','#ff9a8a','#9affc8'][k%3]:'#6a5a80')})
   return !on?'Bright, but no lamp is on':at[2]>.5?'Every light is in the picture':at[1]>.5?'TV on':at[0]>.5?'Table lamp on':'All off'
  },
- beat:t=>({say:t<1825?'An evening room, before anything is switched on':t<2625?'The table lamp is part of the room, and really lights it':t<3425?'The TV adds its blue flicker':'The string of bulbs warms up the sofa. You can see where all the light comes from'})},
+ beat:t=>({say:t<1825?'An evening room, before anything is switched on':t<2625?'The table lamp is part of the room, and really lights it':t<3425?'The TV adds its blue flicker':'The string of bulbs lights the wall above. You can see where all the light comes from'})},
 'Motivated Lighting':{plainFirst:true,still:2800,
  draw(on,time){
   if(noted)return
@@ -2441,7 +2450,7 @@ const scenes={
   rect(88,0,8,win[1],'#3a2c60');rect(88,win[2]+8,8,90,'#3a2c60');rect(90,win[1],4,40,'#dff0ff')
   for(let k=0;k<11;k++){
    let tx,ty,hit
-   if(on){tx=70;ty=win[1]+5+(k+chance(k,n))*3;hit=true}
+   if(on){tx=92;ty=win[1]+2+(k+chance(k,n))*3;hit=true}
    else{const a=-3.1+(k+chance(k,n))*.275,dx=Math.cos(a),dy=Math.sin(a),r=Math.min(dx<0?(px-96)/-dx:(318-px)/dx,(py-2)/-dy);tx=px+r*dx;ty=py+r*dy;hit=dx<0&&tx<97&&ty>win[1]&&ty<win[1]+40}
    line(px,py,px+(tx-px)*u,py+(ty-py)*u,hit?2:1,hit?'#ffdf5a':'#ff8a5c');if(!hit&&u===1)rect(tx-3,ty-3,6,6,'#ff8a5c')
   }
@@ -2477,7 +2486,7 @@ const scenes={
   for(let j=0;j<3;j++)for(let i=0;i<8;i++){
    const x=i*size,y=j*size,n=on?lamps.filter(q=>Math.hypot(Math.max(x-q.x,0,q.x-x-size),Math.max(y-q.y,0,q.y-y-size))<q.r).length:lamps.length;total+=n
    if(on){rect(x,y,size,1,'#59ffd2');rect(x,y,1,size,'#59ffd2')}
-   rect(x+3,y+3,on?12:19,13,'#120d26');write(x+(on?9:12.5),y+13,String(n),on?'#59ffd2':'#ff9a52',11)
+   rect(x+3,y+24,on?12:19,13,'#120d26');write(x+(on?9:12.5),y+34,String(n),on?'#59ffd2':'#ff9a52',11)
   }
   rect(0,120,320,22,'#120d26');write(68,135,'LAMPS CHECKED',on?'#59ffd2':'#ff9a52',11);rect(130,126,184,9,'#372c66');rect(130,126,184*total/288,9,on?'#59ffd2':'#ff9a52')
   return on?'Each square checks only its own lamps':'Every spot checks all 12 lamps'
@@ -2541,11 +2550,11 @@ const scenes={
    const px=(x-134)*1.78,py=y*1.18,own=fairGround(px,py),l=[.1,.1,.12];let sum=[0,0,0]
    const f=fair.map(q=>fairLight(q,px,py));if(many===90)f.forEach((v,k)=>fair[k].color.forEach((c,n)=>sum[n]+=v*c/255))
    else for(let n=0;n<many;n++){const k=Math.floor(chance(x|0,y|0,shot*100+n)*40);fair[k].color.forEach((c,m)=>sum[m]+=f[k]*40/many*c/255)}
-   return own.map((v,c)=>Math.min(255,v*(l[c]+sum[c]*.6)))
+   const grain=many===90?.8+.4*chance(x|0,y|0,Math.floor(time/110)):1;return own.map((v,c)=>Math.min(255,v*(l[c]+sum[c]*.6*grain)))
   },8,114)
   scaled(224,106,1.5,()=>paintFox(0,0,false,0));ctx.restore()
   rect(134,118,180,18,'#241a40');write(224,131,'1 RAY PER SPOT',on?'#59ffd2':'#ff9a52',11)
-  return !stage?'Every spot guesses alone':stage<4?'Good finds get passed on':'Same work, clean picture'
+  return !stage?'Every spot guesses alone':stage<4?'Good finds get passed on':'Still one ray, far less noise'
  },
  beat:t=>({say:t<1700?'Every small square tries one lamp at random. Most of them pick a bad one':t<3800?'Squares ask their neighbours: did you find a better lamp? Good ones spread':'Now nearly every square knows a good lamp, with still only one ray each'})},
 'MegaLights-style Stochastic Lighting':{plainFirst:true,still:3900,
@@ -2556,14 +2565,14 @@ const scenes={
   const n=Math.min(count,lamps.length)
   megaLight[n]??=(()=>{const out=[];for(let y=1;y<116;y+=2)for(let x=1;x<320;x+=2){const l=[.1,.09,.14];for(const [lx,ly,c] of lamps.slice(0,n)){const k=1.15*Math.sqrt(4/n)/(1+((x-lx)**2+(y-ly)**2)/420);if(k>.02&&clear(lx,ly,x,y,boxes))for(let q=0;q<3;q++)l[q]+=k*c[q]/255}out.push(l)}return out})()
   const light=megaLight[n],shot=Math.floor(time/110)
-  squares(2,(x,y)=>{const l=light[(y>>1)*160+(x>>1)],g=on?1+(chance(x>>1,y>>1,shot)-.5)*.22:1,own=(Math.floor(x/16)+Math.floor(y/16))%2?[178,160,190]:[160,142,176];return own.map((v,c)=>Math.min(255,v*l[c]*g))},0,116)
+  squares(2,(x,y)=>{const l=light[(y>>1)*160+(x>>1)],g=on?1+(chance(x>>1,y>>1,shot)-.5)*(.06+n*.018):1,own=(Math.floor(x/16)+Math.floor(y/16))%2?[178,160,190]:[160,142,176];return own.map((v,c)=>Math.min(255,v*l[c]*g))},0,116)
   for(const [l,t,r,b] of boxes){rect(l,t,r-l,b-t,'#e6dcff');rect(l+2,t+2,r-l-4,b-t-4,'#a79fbd')}
   for(const [x,y,c] of lamps.slice(0,n)){disc(x,y,3,rgb(c));rect(x-1,y-1,3,3,'#ffffff')}
   const cost=on?46:Math.min(196,16+n*8)
   rect(0,116,320,26,'#120d26');write(42,133,n+' LAMPS','#ffffff',12);write(100,133,'COST',on?'#59ffd2':'#ff9a52',11);rect(120,123,196,12,'#372c66');rect(120,123,cost,12,cost>90?'#ff5a5a':on?'#59ffd2':'#ff9a52');rect(210,120,2,18,'#ffffff')
   return on?'More lamps, same cost':cost>90?'Way over the limit':'Every lamp costs extra'
  },
- beat:t=>({say:t<1000?'A room from above. Four lamps, and each one throws shadows':t<2700?'Twelve lamps. The white line is all the time you have':'24 lamps. Trace a fixed number of rays, whatever the number of lamps, and the cost stays put'})},
+ beat:t=>({say:t<1000?'A room from above. Four lamps, and each one throws shadows':t<2700?'Twelve lamps. The white line is all the time you have':'24 lamps. Trace a fixed number of rays, whatever the number of lamps, and the cost stays put. You pay with a little more grain'})},
 'Physically Based Light Units (Lux, Lumens, Candela)':{plainFirst:true,still:3600,
  draw(on,time){
   if(noted)return
@@ -2575,7 +2584,7 @@ const scenes={
   rays(53,50,Math.PI,40);bulb(53,50);ring(53,50,41,on?'#59ffd2':'#4b3b72',2,.12)
   // Two: the same sixteen rays, squeezed into a beam.
   const squeeze=smooth(clamp((time%4800-700)/1400))*(1-smooth(clamp((time%4800-4200)/500))),half=Math.PI-(Math.PI-.5)*squeeze,cd=800/(2*Math.PI*(1-Math.cos(half)))
-  rays(160,28,half,48);bulb(160,28);if(squeeze>.4)for(const s of [-1,1])line(160+s*6,18,160+s*(8+10*(1-squeeze)),37,3,'#a79fbd')
+  rays(160,50,half,41);bulb(160,50);if(squeeze>.4)for(const s of [-1,1])line(160+s*6,40,160+s*(8+10*(1-squeeze)),59,3,'#a79fbd')
   // Three: what lands on a card, near and far.
   const far=.5+.5*Math.sin(time/4800*12.566-1.57),d=1+far*1.5,cy=Math.round(26+d*30),lux=944/d/d
   rays(267,16,.5,cy-16,16);bulb(267,16);rect(253,cy,28,5,rgb(on?blend([90,80,60],[255,244,205],clamp(1.2/d/d)):[133,119,184]));for(let y=20;y<cy;y+=6)rect(309,y,2,3,'#a79fbd')
@@ -2621,29 +2630,30 @@ const scenes={
   if(noted)return
   const from=[8,120],to=[300,14],dir=[to[0]-from[0],to[1]-from[1]],through=b=>!clear(...from,...to,[b]),near=([x,y,r])=>through([x-r,y-r,x+r,y+r])
   if(!boxTree.order){
-   const order=[],go=n=>{const hit=through(n.box);order.push({n,hit});if(hit){n.kids.forEach(go);for(const t of n.own)order.push({t,hit:near(t)})}};go(boxTree);boxTree.order=order;boxTree.all=heaps.flat().map(t=>({t,hit:near(t)}))
+   // Boxes that start behind the closest hit so far can be skipped as well.
+   let first=999;const order=[],go=n=>{const behind=n.box[0]>first,hit=through(n.box)&&!behind;order.push({n,hit,behind});if(hit){n.kids.forEach(go);for(const t of n.own){const h=near(t);if(h)first=Math.min(first,t[0]);order.push({t,hit:h})}}};go(boxTree);boxTree.order=order;boxTree.all=heaps.flat().map(t=>({t,hit:near(t)}))
   }
-  const order=on?boxTree.order:boxTree.all,at=Math.min(order.length,Math.max(0,Math.floor((time-500)/(on?135:75)))),done=order.slice(0,at),now=order[at-1],out=done.filter(o=>o.n&&!o.hit).map(o=>o.n.box)
+  const order=on?boxTree.order:boxTree.all,at=Math.min(order.length,Math.max(0,Math.floor((time-500)/(on?220:75)))),done=order.slice(0,at),now=order[at-1],out=done.filter(o=>o.n&&!o.hit).map(o=>o.n.box)
   rect(0,0,320,142,'#17112e')
   line(...from,...to,2,'#ffdf5a');rect(from[0]-6,from[1]-4,10,9,'#e6dcff')
-  const seen=t=>done.find(o=>o.t===t),color=['#ff9a52','#8fc4ff','#c9a0ff','#59ffd2']
-  for(const t of heaps.flat()){const s=seen(t),gone=out.some(([l,a,r,b])=>t[0]>l&&t[0]<r&&t[1]>a&&t[1]<b);polygon(t[0],t[1],now?.t===t?9:7,3,s?s.hit?'#59ffd2':'#ff7a5c':gone?'#33285a':'#b8aede',-1.57)}
+  const seen=t=>done.find(o=>o.t===t),closest=done.filter(o=>o.t&&o.hit).sort((a,b)=>a.t[0]-b.t[0])[0],color=['#ff9a52','#8fc4ff','#c9a0ff','#59ffd2']
+  for(const t of heaps.flat()){const s=seen(t),gone=out.some(([l,a,r,b])=>t[0]>l&&t[0]<r&&t[1]>a&&t[1]<b);polygon(t[0],t[1],now?.t===t?9:7,3,s?s===closest?'#59ffd2':'#ff7a5c':gone?'#33285a':'#b8aede',-1.57)}
   if(on)for(const o of done)if(o.n){const [l,t,r,b]=o.n.box,g=o.n.deep*2,c=o.hit?color[o.n.deep]:'#4b3b72';for(const [x,y,w,h] of [[l-g,t-g,r-l+2*g,1],[l-g,b+g,r-l+2*g,1],[l-g,t-g,1,b-t+2*g],[r+g,t-g,1,b-t+2*g]])rect(x,y,o===now?w>1?w:3:w,o===now?h>1?h:3:h,c)}
   rect(120,54,76,34,'#120d26');write(158,67,'CHECKS','#a79fbd',10);write(158,83,String(at),on?'#59ffd2':'#ff9a52',15)
-  return at===order.length?(on?'Found it, skipping most of them':'Found it, after checking all 48'):on?(now?.n&&!now.hit?'Box missed: skip all inside':'Is the ray in this box?'):'Checking every triangle'
+  return at===order.length?(on?'Found it, skipping most of them':'Found it, after checking all 48'):on?(now?.behind?'Further away: skip all inside':now?.n&&!now.hit?'Box missed: skip all inside':'Is the ray in this box?'):'Checking every triangle'
  },
- beat:t=>({say:t<500?'Which triangles does the yellow ray hit?':t<2600?'First check a big box. If the ray misses it, everything inside can be skipped':'Boxes in boxes in boxes. Only a few triangles are left to check, out of 48'})},
+ beat:t=>({say:t<500?'Which triangle does the yellow ray hit first?':t<2600?'First check a big box. If the ray misses it, or it lies behind what was already hit, skip everything inside':'Boxes in boxes in boxes. Only a few triangles are left to check, out of 48'})},
 'Next-event estimation':{plainFirst:true,still:3300,
  draw(on,time){
   if(noted)return
   const n=Math.floor(time/1200),u=(time%1200)/950,lamp=[150,18]
   // Paths through the room, worked out by hand. None of them happens to find the small lamp.
-  const path=[[[20,60],[96,112],[186,60],[120,10],[70,112]],[[20,60],[130,112],[60,10],[10,96],[80,112]],[[20,60],[70,112],[104,10],[186,84],[150,112]],[[20,60],[150,112],[186,30],[96,10],[30,112]]][n%4]
+  const path=[[[20,60],[96,112],[186,60],[70,112],[10,80]],[[20,60],[130,112],[10,46],[100,112],[186,70]],[[20,60],[70,112],[186,84],[10,34],[60,112]],[[20,60],[150,112],[186,40],[10,72],[90,112]]][n%4]
   rect(0,0,320,142,'#120d26');rect(8,8,182,106,'#3a2c60');rect(8,112,182,4,'#8577b8');rect(8,6,182,4,'#8577b8');rect(188,8,4,106,'#8577b8')
   rect(lamp[0]-8,10,17,4,'#fff6c8');rect(14,54,9,11,'#e6dcff')
   let found=0
   for(let k=0;k<4;k++){const go=clamp(u*4-k);if(go<=0)break;line(...path[k],path[k][0]+(path[k+1][0]-path[k][0])*go,path[k][1]+(path[k+1][1]-path[k][1])*go,2,k?'#ff9a52':'#ffffff')
-   if(go===1){const [x,y]=path[k+1];disc(x,y,3,'#ffffff');if(on&&y>12){found++;ray(x,y,lamp[0],lamp[1],clamp(u*4-k-1)*1.5,'#ffdf5a',2)}else if(on)found+=0}}
+   if(go===1){const [x,y]=path[k+1];disc(x,y,3,'#ffffff');if(on){found++;ray(x,y,lamp[0],lamp[1],clamp(u*4-k-1)*1.5,'#ffdf5a',2)}}}
   // The picture this gives.
   const shot=Math.floor(time/110)
   layer(0,()=>develop(()=>{rect(200,8,112,106,'#baaace');rect(200,88,112,26,'#be8c88');rect(246,8,22,4,'#ffffff');scaled(258,100,1.5,()=>paintFox(0,0,false,0))},(from,to)=>{

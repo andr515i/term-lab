@@ -47,3 +47,4 @@ Keep the With and Without views synchronized. For a subtle surface effect, show 
 - On a tile, keep the top right corner clear for the hover label, the top left for With or Without, and the bottom for the frame counter when a term has one.
 - Effects on the finished picture go through `develop` in `scenes.js`. Make them stronger than a real game would, so they show on a small tile. The prompt keeps normal values.
 - When an effect has no visible event of its own, set `plainFirst`, so the tile starts without it.
+- For light, `lightUp` lights a painted scene spot by spot, `glaze` does it to one thing on see-through ground, `bounced` gives the light that comes back from a lit patch, and `ray` draws an arrow that grows. Wrap a part that never moves in `still`, so it is painted only once.

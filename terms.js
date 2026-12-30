@@ -765,7 +765,7 @@ const words={
  is:'Light from a 360-degree picture that remembers how bright things really are, sun included.',
  why:'In a normal photo, a cloud and the sun are both plain white, though the sun is thousands of times brighter. An HDRI is made from many photos, dark to bright, so that difference is kept. Then its sun can throw a real shadow.',
  seen:['The three photos your phone takes and mixes when you shoot against the light','Sunglasses, which let you see which part of a white sky is the sun'],
- when:'The quickest way to a believable look for product shots and test scenes. Many are free online. The background and the light belong together, so don’t mix it with a different sky.',
+ when:'The quickest way to a believable look for product shots and test scenes. Many are free online. The background and the light belong together, so don’t mix it with a different sky. In a game, the sun is usually taken out and made its own light, or there are no sharp shadows.',
  prompt:'Light this scene with an HDRI. Load a 4K .hdr or .exr file as linear values, without clamping. If one spot is far brighter than the rest, take it out and replace it with a directional light of the same direction, colour and strength, so shadows are sharp. Use the rest as image-based light. Add sliders for rotation and exposure, and an option to blur or hide the background.',
  versus:{'Image-Based Lighting (IBL)':'is lighting with any picture. HDRI is the kind of picture that does it well.','HDR Rendering':'is the same thought for the game’s own picture.'}},
 'Physical Sun & Sky':{
@@ -842,7 +842,7 @@ const words={
  is:'Too many lamps to check them all? Pick a few, and mostly pick the ones that matter.',
  why:'If you ask 3 people out of 40, it matters who you ask. A strong lamp nearby gives almost all of the light, a weak one far away gives next to nothing. So strong and near ones get picked more often, and the answer is corrected for that so it stays fair.',
  seen:['Asking the neighbours, not the whole town, who left the gate open','Reading the most helpful reviews first'],
- when:'Use it with ray tracing when there are more lamps than you have rays. It needs a denoiser. A lamp that looks strong but is behind a wall still wastes picks.',
+ when:'Use it with ray tracing when there are more lamps than you have rays. It needs a clean-up step for the specks that are left. A lamp that looks strong but is behind a wall still wastes picks.',
  prompt:'Add light sampling for many lights. Build a light tree each frame that stores position, bounds, power and direction for groups of lights. Per pixel, walk down the tree and pick lights with a chance that follows power divided by distance squared, then divide the result by that chance. Take 2 samples per pixel, trace a shadow ray for each, and denoise. Compare the noise with uniform picking at the same ray count.',
  versus:{'ReSTIR':'goes on from here: pixels share their best picks with each other.','Next-event estimation':'means aiming at a lamp at all. This is about which one.'}},
 'ReSTIR':{
@@ -891,14 +891,14 @@ const words={
  is:'At every place a light path stops, also look straight at a lamp.',
  why:'Bounce around a room by chance and you almost never run into a small lamp. Then the path brings back nothing, and the picture is black with a few white specks. But you know where the lamp is. So at each stop, aim one ray at it and see if the way is free.',
  seen:['Asking for directions at every corner instead of wandering about','Looking up at the clock tower from every street you pass'],
- when:'In every path tracer with small lamps or a sun. It can’t help with light that comes through glass or off a mirror, because the straight line is wrong there.',
+ when:'In every renderer that follows light paths, with small lamps or a sun. It can’t help with light that comes through glass or off a mirror, because the straight line is wrong there.',
  prompt:'Add next-event estimation to the path tracer. At each hit on a surface that isn’t a perfect mirror, pick one light, pick a point on it, trace a shadow ray, and add its light times the BRDF and cosine, divided by the chance of that pick. Combine it with BRDF sampling using multiple importance sampling and the power heuristic, so lamps aren’t counted twice. Compare the noise at 16 samples with and without.',
  versus:{'Many-Light Sampling':'answers which lamp to aim at, when there are many.','Russian roulette':'decides when a path should stop.'}},
 'Russian roulette':{
  is:'Throw dice to decide if a weak light path goes on. Those that go on count for more.',
  why:'Light could bounce for ever, and each bounce adds less. If you always stop at bounce 5, the picture gets a bit too dark. If you never stop, it takes for ever. So stop some by chance, and make the others a bit stronger to make up for it. On average, nothing is lost.',
  seen:['Asking every third visitor and counting each answer three times','A game show where some drop out each round and the prize grows for the rest'],
- when:'In path tracers, from about the third bounce. Stop too many and you get more noise, so let bright paths live longer. In a game with only one or two bounces you don’t need it.',
+ when:'In renderers that follow light paths, from about the third bounce. Stop too many and you get more noise, so let bright paths live longer. In a game with only one or two bounces you don’t need it.',
  prompt:'Add Russian roulette to the path tracer. From the 3rd bounce on, set the chance to go on to the brightest channel of the path’s throughput, kept between 0.05 and 0.95. Draw a random number, stop if it is higher, otherwise divide the throughput by that chance. Check that the average brightness of a 4,096-sample picture stays within 0.5% of one without it, and report the time saved.',
  versus:{'Next-event estimation':'helps a path find light. This decides when to give up.','Multi-Bounce Indirect Light':'is all the bounces together. Roulette makes the late ones affordable.'}},
 'Caustics':{
