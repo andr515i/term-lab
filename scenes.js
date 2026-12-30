@@ -193,6 +193,65 @@ function dust(x,y,age){
 // How fast the fox is going, above its head.
 function meter(x,y,amount){rect(x-20,y-10,40,8,'#120d26');rect(x-18,y-8,36*amount,4,'#59ffd2')}
 const dummy=(x,y)=>{rect(x,y-27,27,27,'#7df6de');eyes(x+5,y-21)}
+// Shapes the newer scenes share.
+function line(x1,y1,x2,y2,w,color){
+ const n=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))/1.5))
+ for(let k=0;k<=n;k++)rect(x1+(x2-x1)*k/n-w/2,y1+(y2-y1)*k/n-w/2,w,w,color)
+}
+// A leg or arm of two equal bones. bend picks which way the knee points.
+function limb(x1,y1,x2,y2,bone,bend,w,color){
+ const dx=x2-x1,dy=y2-y1,far=Math.hypot(dx,dy)||1,d=Math.min(far,bone*2),out=bend*Math.sqrt(bone*bone-d*d/4)
+ const kx=x1+dx/far*d/2+dy/far*out,ky=y1+dy/far*d/2-dx/far*out
+ line(x1,y1,kx,ky,w,color);line(kx,ky,x1+dx/far*d,y1+dy/far*d,w,color)
+}
+function disc(x,y,r,color){for(let j=-r;j<=r;j++){const h=Math.round(Math.sqrt(r*r-j*j));rect(x-h,y+j,h*2+1,1,color)}}
+function ring(x,y,r,color,size=2,gap=.18){for(let a=0;a<6.28;a+=gap)rect(x+r*Math.cos(a)-size/2,y+r*Math.sin(a)-size/2,size,size,color)}
+function burst(x,y,age,color='#fff3b1',reach=26,n=10){
+ if(age<0||age>=1)return
+ const s=age<.6?4:2
+ for(let k=0;k<n;k++){const a=k*6.283/n+.3,r=8+reach*(1-(1-age)**2);rect(x+r*Math.cos(a)-s/2,y+r*Math.sin(a)-s/2,s,s,color)}
+}
+function stars(x,y,ms){for(let k=0;k<3;k++){const a=ms/260+k*2.09;rect(x+17*Math.cos(a)-2,y+5*Math.sin(a)-2,4,4,'#fff3b1')}}
+// A block with eyes. lean tips the top sideways.
+function chunk(x,y,w,h,color,light,lean=0){
+ for(let j=0;j<h;j+=2)rect(x-w/2+lean*(1-j/h),y-h+j,w,2,j<4?light:color)
+ eyes(x+w*.08+lean*.75,y-h*.75);eyes(x+w*.3+lean*.75,y-h*.75)
+}
+function write(x,y,text,color,size=12){
+ if(noted)return
+ ctx.fillStyle=color;ctx.font=`bold ${size}px monospace`;ctx.textAlign='center';ctx.fillText(text,Math.round(x),Math.round(y))
+}
+// Where a walking foot is when the body has come this far: planted, then swinging to its next spot.
+function step(travel,stride,swing){
+ const k=Math.floor(travel/stride),u=clamp((travel/stride-k-1+swing)/swing)
+ return {x:(k+.5+u*u*(3-2*u))*stride,lift:Math.sin(Math.PI*u)}
+}
+const smooth=u=>u*u*(3-2*u)
+// The box the player would see, with the rest of the world dimmed.
+function cameraBox(left,top,w,h){
+ actor('camera',left,top,()=>{
+  if(!ghostColor){const d='#120d2699';rect(0,0,left,142,d);rect(left+w,0,320,142,d);rect(left,0,w,top,d);rect(left,top+h,w,142,d)}
+  const c='#59ffd2'
+  for(const [px,sx] of [[left,1],[left+w,-1]])for(const [py,sy] of [[top,1],[top+h,-1]]){
+   rect(sx>0?px:px-18,sy>0?py:py-3,18,3,c);rect(sx>0?px:px-3,sy>0?py:py-18,3,18,c)
+  }
+ })
+}
+// The controller's stick from above. dx and dy run from -1 to 1. dead is the part that gets ignored.
+function stick(x,y,dx,dy,dead,live){
+ disc(x,y,38,'#120d26');disc(x,y,35,'#372c66')
+ if(dead){disc(x,y,Math.round(35*dead),'#1c5054');ring(x,y,35*dead,'#59ffd2')}
+ rect(x-4,y,9,1,'#c9bfe6');rect(x,y-4,1,9,'#c9bfe6')
+ line(x,y,x+dx*26,y+dy*26,4,'#120d26')
+ disc(Math.round(x+dx*26),Math.round(y+dy*26),9,live?'#ffdf91':'#a79fbd');disc(Math.round(x+dx*26),Math.round(y+dy*26),5,live?'#fff6da':'#c9bfe6')
+}
+// A fox that can't move without twitching, and a camera that eases after it.
+const jitter=ms=>[60+ms*.042+(ms%600<300?ms%600:600-ms%600)*.045,108-15*Math.abs(Math.sin(ms/210))]
+const glide=(()=>{
+ let a=[72,98],b=[72,98];const path=[]
+ for(let ms=0;ms<=4800;ms+=10){const now=jitter(ms);a=a.map((v,k)=>v+(now[k]-v)*.03);b=b.map((v,k)=>v+(a[k]-v)*.03);path.push(b)}
+ return path
+})()
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -416,16 +475,163 @@ const scenes={
   drawFox(x,108,false,moving?time:0)
   const lead=on?36*clamp((time-600)/800)**2*(3-2*clamp((time-600)/800)):0
   const left=Math.min(200,Math.max(0,x-60+lead))
-  actor('camera',left,34,()=>{
-   if(!ghostColor){rect(0,0,left,142,'#120d2699');rect(left+120,0,320,142,'#120d2699');rect(left,0,120,34,'#120d2699');rect(left,122,120,20,'#120d2699')}
-   const c='#59ffd2'
-   for(const [px,sx] of [[left,1],[left+120,-1]])for(const [py,sy] of [[34,1],[122,-1]]){
-    rect(sx>0?px:px-18,sy>0?py:py-3,18,3,c);rect(sx>0?px:px-3,sy>0?py:py-18,3,18,c)
-   }
-  })
+  cameraBox(left,34,120,88)
   return t===0?'Standing':x+76+lead>268?'Flag in view':'Running'
  },
  beat:t=>({say:t<600?'The bright box is what the player sees':t<1400?'The camera slides ahead of the fox':'So the flag comes into view sooner'})},
+'Animation cancelling':{still:2050,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const go=on?clamp((time-1700)/450):0,busy=clamp((time-600)/2600),hit=time>=2300
+  const x=130-78*(1-(1-go)**2),y=108-70*go*(1-go)
+  dummy(158,108)
+  const top=on?108:88,by=time<1500?-40:Math.min(top,-10+(top+10)*clamp((time-1500)/800)**2)
+  rect(112,by-26,36,26,'#7a6a96');rect(112,by-26,36,4,'#b9a9d6');rect(118,by-16,6,4,'#554d69');rect(134,by-10,8,4,'#554d69')
+  if(go>0&&go<1)for(let k=1;k<4;k++)rect(x+14+k*13*(1-go),y-16+k%3*5,12,2,'#fff3b1')
+  drawFox(x,y,go>0&&go<1,0)
+  if(busy>0&&busy<.2)for(let k=0;k<12;k++){const a=-1.3+k*.2;rect(134+30*Math.cos(a),94+26*Math.sin(a),4,4,'#fff3b1')}
+  if(on&&hit)dust(130,107,(time-2300)/400)
+  if(!on&&hit)stars(130,56,time)
+  if(busy>0&&busy<1){
+   const cut=on&&time>=1700,done=68*Math.min(busy,cut?11/26:1),fall=cut?(time-1700)/14:0
+   rect(196,40,72,10,'#120d26');rect(198,42,done,6,'#ff9a52')
+   if(cut&&fall<60){rect(198+done+3+fall/6,42+fall*fall/50,68-done-3,6,'#a79fbd');rect(196+done,36,2,18,'#59ffd2')}
+  }
+  return busy===0?'Ready':!on?(hit?'Squashed':time>=1700?'Stuck in the attack':'Attacking'):go===0?'Attacking':go<1?'Attack cut short':'Safe'
+ },
+ beat:t=>({say:t<600?'Time to attack':t<1700?'The attack takes a while (orange bar)':t<2300?'Dodge cuts the rest of the attack off':'Out of the way in time'})},
+'Camera damping / smoothing':{still:2700,
+ draw(on,time){
+  dusk([9,108,48],[60,108,30],[250,108,40],[300,108,50]);ground(0,108,320)
+  const [x,y]=jitter(time)
+  paintFox(x,y,y<107,time)
+  const view=t=>on?glide[Math.floor(t/10)]:jitter(t)
+  const [cx,cy]=view(time)
+  cameraBox(cx-60,cy-60,120,76)
+  // Where the camera has been, above the box.
+  for(let t=0;t<time;t+=25){
+   const [jx,jy]=jitter(t);rect(jx,jy-80,2,2,on?'#e3ecff66':'#ffb98a')
+   if(on){const [px,py]=view(t);rect(px,py-81,3,3,'#59ffd2')}
+  }
+  return on?'Gliding':'Twitching'
+ },
+ beat:t=>({say:t<1400?'The fox hops and stutters along':t<3400?'The bright box is the camera. The line shows where it has been':'It follows the trip, not every twitch'})},
+'Easing curves':{still:1900,
+ draw(on,time){
+  landscape();rect(0,0,320,142,'#120d2699')
+  const from=48,way=224,ease=u=>on?(u<.5?4*u**3:1-4*(1-u)**3):u,u=clamp((time-800)/2400)
+  rect(from,116,way,2,'#c9bfe6')
+  for(let k=0;k<=12;k++)if(u>=k/12)rect(from+way*ease(k/12)-1,109,3,16,on?'#59ffd2':'#ffb98a')
+  const x=from+way*ease(u)
+  actor('card',x,70,()=>{
+   rect(x-24,30,48,66,'#fff6da');rect(x-21,33,42,60,'#372c66');rect(x-15,39,30,7,'#ff9a52')
+   for(let k=0;k<3;k++)rect(x-15,53+k*12,30,6,'#c9bfe6')
+  })
+  return u===0?'Waiting':u===1?'Arrived':!on?'One flat speed':u<.35?'Speeding up':u<.65?'Fast':'Slowing down'
+ },
+ beat:t=>({say:t<800?'A menu card about to slide across':t<3200?'A mark drops at every tick of the clock':'Close marks are slow, wide gaps are fast. Same total time'})},
+'Anticipation':{still:1700,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const back=on?smooth(clamp((time-900)/650)):0,go=clamp((time-1900)/130),push=clamp((time-2030)/700)
+  const x=110-24*back*(1-go)+58*go,shiver=on&&back===1&&go===0?Math.sin(time/22)*1.5:0
+  const w=34+(on?7*back*(1-go):0),h=34-(on?6*back*(1-go):0)
+  if(go>0&&push<.3)for(let k=0;k<4;k++)rect(x-52-k*5,82+k*6,28,2,'#fff3b1')
+  dummy(186+58*(1-(1-push)**2),108)
+  actor('puncher',x,108,()=>chunk(x+shiver,108,w,h,'#ff892c','#ffc27d',-14*back*(1-go)+(go>0?10*(1-push):0)))
+  burst(186,92,(time-2030)/350)
+  return time<900?'Standing':go===0?(on?'Winding up':'Standing'):push<1?'Hit':'Done'
+ },
+ beat:t=>({say:t<900?'About to strike':t<1900?'Lean back first, so you see it coming':t<2700?'Then strike':'The hit itself was the same'})},
+'Follow-through':{still:2230,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const run=time<2000,x=Math.min(190,190-(2000-time)*.09),after=time-2000
+  // How far the ears lean back. They pass upright and swing before they rest.
+  const bend=run?1.5*clamp(time/350):on?1.5*Math.exp(-after/480)*Math.cos(after/150):0
+  const y=108-(run?Math.abs(Math.sin(time/90))*4:0)
+  const ear=(ex,far)=>{let px=ex,py=y-28;for(let k=0;k<13;k++){const a=bend*(.35+k/13);px-=3.2*Math.sin(a);py-=3.2*Math.cos(a);rect(px-3,py-2,7-(k>10?2:0),5,far?'#c14324':k<11?'#ff892c':'#ffc27d')}return [px,py]}
+  const tip=ear(x-7,true)
+  actor('ears',tip[0],tip[1],()=>ear(x+4))
+  if(!noted)chunk(x,y,30,30,'#ff892c','#ffc27d')
+  if(!run)dust(x+6,107,after/350)
+  if(!noted)hero=[x+34,y-34]
+  return run?'Running':!on?'Everything stops at once':after<1700?'Ears catching up':'Settled'
+ },
+ beat:t=>({say:t<2000?'Running, with the ears trailing behind':t<3700?'The body stops. The ears keep going':'Settled'})},
+'Aim assist / magnetism':{still:2350,
+ draw(on,time){
+  dusk([9,118,48],[300,118,50]);ground(0,118,320)
+  const tx=204+time*.004,near=1900,t=Math.min(2600,Math.max(800,time))
+  let x=60+.11*(t-800)
+  if(on&&t>near)x=181+.04*(t-near)
+  if(on&&time>2600)x+=(time-2600)*.004
+  const y=74,shot=time-3100,wasHit=on&&shot>=0
+  rect(tx-15,74+(wasHit?5:0),30,44-(wasHit?5:0),wasHit&&shot<200?'#fff':'#7df6de');eyes(tx-8,82);eyes(tx+4,82)
+  if(on)ring(tx,y+10,34,on&&time>near&&shot<0?'#59ffd2':'#59ffd2aa',3,.26)
+  actor('aim',x,y+8,()=>{
+   const c=on&&time>near?'#59ffd2':'#fff6da'
+   ring(x,y+8,11,'#120d26',4);ring(x,y+8,11,c)
+   for(const [a,b,w,h] of [[-18,-1,10,3],[9,-1,10,3],[-1,-18,3,10],[-1,9,3,10]]){rect(x+a-1,y+8+b-1,w+2,h+2,'#120d26');rect(x+a,y+8+b,w,h,c)}
+   if(!ghostColor)hero=[x,y-14]
+  })
+  if(shot>=0)burst(x,y+8,shot/450,on?'#fff3b1':'#a79fbd',on?28:10)
+  if(wasHit)stars(tx,64,time)
+  return time<800?'Aiming':time<near?'Moving the aim':shot<0?(on?'Slows down on the target':'Slides past'):on?'Hit':'Missed'
+ },
+ beat:t=>({say:t<800?'A target to hit':t<1900?'Pushing the stick to the right':t<3100?'Near the target, the aim slows and sticks a little':'Same push, but this one hits'})},
+'Input dead zones / response curves':{still:2150,
+ draw(on,time){
+  landscape();pine(300,104,50,'#29204d');ground(136,104,184)
+  const push=smooth(clamp((time-2900)/250)),wobble=.17+.05*Math.sin(time/170)
+  const dx=-wobble*(1-push)+push,dy=.06*Math.sin(time/230)*(1-push)
+  stick(62,66,dx,dy,on?.35:0,!on||push>.4)
+  let x=182-(on?0:Math.min(time,2050)*.026),y=104
+  if(!on&&time>2050){y=104+((time-2050)/75)**2;x-=(time-2050)*.02}
+  if(on&&time>3000)x=Math.min(286,182+(time-3000)*.09)
+  if(y<170)drawFox(x,y,!on&&time>2050,on&&time>3000&&x<286?time:0)
+  return push===0?(on?'Standing still':time<2050?'Drifting by itself':'Fell off'):on?'Runs when you mean it':'Too late'
+ },
+ beat:t=>({say:t<1000?'Nobody is touching the stick, but it never rests exactly in the middle':t<2900?'Inside the green circle, the wobble is ignored':'A real push leaves the circle and counts'})},
+'Turn rate / sensitivity curves':{still:3150,
+ draw(on,time){
+  landscape();rect(0,0,320,142,'#170e43bb')
+  const small=clamp((time-700)/900),big=clamp((time-2300)/900)
+  const push=time>=700&&time<1600?.35:time>=2300&&time<3200?1:0
+  stick(62,72,push,0,0,push>0)
+  const start=-70,a=start+(on?24*small+150*big**1.5:70*small+70*big),cx=214,cy=76,rad=d=>(d-90)*Math.PI/180
+  const spots=[start+24,start+174]
+  disc(cx,cy,60,'#17102e');ring(cx,cy,60,'#51438a')
+  const tip=rad(a)
+  actor('view',cx+60*Math.cos(tip),cy+60*Math.sin(tip),()=>{
+   ctx.fillStyle=ghostColor||'#59ffd299';ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,58,rad(a-13),rad(a+13));ctx.fill()
+  })
+  spots.forEach((s,k)=>{
+   const seen=Math.abs(a-s)<13,x=cx+46*Math.cos(rad(s)),y=cy+46*Math.sin(rad(s))
+   rect(x-7,y-7,14,14,seen?'#ffdf91':'#ff6b6b');rect(x-3,y-3,2,4,'#351642');rect(x+2,y-3,2,4,'#351642')
+   if(seen&&(k?big===1:small===1&&big===0))ring(x,y,13,'#ffdf91')
+  })
+  disc(cx,cy,7,'#ff892c')
+  return push===.35?(on?'Small push, slow turn':'Small push'):push?(on?'Big push, fast turn':'Big push'):small===0?'Looking ahead':on?'On target':big===1?'Not far enough':'Too far'
+ },
+ beat:t=>({say:t<700?'Seen from above. The wedge is where you look':t<1600?'A small push turns slowly, for careful aim':t<2300?'Right on target':t<3200?'A big push turns fast, to look behind you':'Right on target again'})},
+'Responsive controls':{still:2250,
+ draw(on,time){
+  dusk([9,104,48],[300,104,50]);ground(0,104,320)
+  const frame=160,start=1500+(on?1:8)*frame,u=clamp((time-start)/1300),hit=2500
+  const bonk=!on&&time>=hit
+  let x=130,y=104-200*u*(1-u)
+  if(bonk){const v=clamp((time-hit)/500);x=130-46*v;y=104-80*v*(1-v)}
+  const log=bonk?Math.min(300,154+(time-hit)*.03):154+(hit-time)*.075
+  if(log>-20){
+   disc(Math.round(log),92,12,'#6b3f3a');disc(Math.round(log),92,9,'#a8694a')
+   rect(log-1+6*Math.cos(-time/110),91+6*Math.sin(-time/110),4,4,'#6b3f3a');rect(log-1-6*Math.cos(-time/110),91-6*Math.sin(-time/110),4,4,'#6b3f3a')
+  }
+  drawFox(x,y,on?u>0&&u<1:bonk&&time<hit+500,0)
+  if(bonk){burst(142,88,(time-hit)/350);stars(x,72,time)}
+  return time<1500?'Waiting':on?(u===0?'Pressed':u<1?'Jumps at once':'Cleared it'):bonk?'Too slow':'Pressed, no reaction yet'
+ },
+ beat:t=>({say:t<1500?'A log is rolling in':t<1660?'Jump pressed':t<2500?'The fox moves on the very next frame':'One press, no waiting'})},
 }
 
 // What explains a scene without sentences.
@@ -449,4 +655,8 @@ const signals={
 'Acceleration curves':{key:ms=>ms>800&&ms<3400&&['▶','down']},
 'Deceleration / friction curves':{key:ms=>ms<1700&&['▶','down']},
 'Ledge forgiveness':{key:ms=>ms>900&&ms<1300&&['JUMP','down']},
+'Animation cancelling':{key:during('DODGE',1700,2300)},
+'Follow-through':{key:ms=>ms<2000&&['▶','down']},
+'Aim assist / magnetism':{key:ms=>ms>800&&ms<2600?['▶','down']:ms>=3100&&ms<3600&&['FIRE','down']},
+'Responsive controls':{first:-3,safe:[1,1],press:0,marks:[[0,'Press'],[8,'Slow']],frame:ms=>Math.floor((ms-1500)/160),key:ms=>ms>=1500&&ms<2100&&['JUMP','down']},
 }
