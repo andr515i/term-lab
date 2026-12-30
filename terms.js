@@ -34,6 +34,12 @@ const changed={
 'ReSTIR':'new',
 'MegaLights-style Stochastic Lighting':'new',
 'Physically Based Light Units (Lux, Lumens, Candela)':'new',
+'Linear colour space':'new',
+'Ray tracing (hardware ray queries)':'new',
+'BVH / BLAS / TLAS':'new',
+'Next-event estimation':'new',
+'Russian roulette':'new',
+'Caustics':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -860,4 +866,46 @@ const words={
  when:'Use them in realistic games, along with exposure that works like a camera. The sun is 100,000 lux and a cosy room about 100, so nothing looks right with a fixed exposure. For a drawn style, plain numbers are fine.',
  prompt:'Switch our lights to physical units. Sun in lux, point and spot lights in lumens or candela, area lights in lumens or nits. Convert with candela = lumens / 4π for a point light. Presets: candle 12 lm, bulb 800 lm, street lamp 10,000 lm, noon sun 100,000 lx, full moon 0.25 lx. Pre-multiply by exposure so numbers stay in range, and set the camera exposure in EV100.',
  versus:{'EV100 Exposure':'is the camera’s side: how much of that light it lets in.','Kelvin Color Temperature':'gives the colour of the light, not how much there is.'}},
+'Linear colour space':{
+ is:'Do all sums with real amounts of light, and turn them into screen numbers only at the very end.',
+ why:'The number 128 looks half as bright as 255, but it stands for only about a fifth of the light. Screens store it like that because our eyes notice dark steps better. Add or mix those numbers directly and the answer is wrong: colours get muddy and light falls off too hard.',
+ seen:['Two lamps give twice the light, but it doesn’t look twice as bright','Adding prices in two currencies without changing the money first'],
+ when:'Always, for anything with lighting, see-through things or blur. The usual mistake is a texture marked wrong: colour pictures must be converted, but normal maps and roughness must not. Changing it late means doing all the lights again.',
+ prompt:'Move this project to a linear workflow. Read colour textures as sRGB so they are converted when sampled. Read normal, roughness, metalness and mask textures as plain data. Light and blend into a 16-bit float target, and convert to sRGB once, after tone mapping. Check it with a test image: a 50/50 mix of black and white should come out as 188, not 128. List every texture whose setting you changed.',
+ versus:{'HDR Rendering':'is about keeping values brighter than white. Linear is about the sums being right.','Tone Mapping':'comes at the end, and squeezes the light into what a screen can show.'}},
+'Ray tracing (hardware ray queries)':{
+ is:'Send out a line and ask: what does it hit first? Graphics cards now have special parts that answer that very quickly.',
+ why:'The usual way of drawing only knows what is in front of the camera. A shadow or a mirror needs to know what is somewhere else. A ray can go and look. Follow it from the eye to a mirror, on to a ball and up to the sun, and you get shadows and reflections that are simply right.',
+ seen:['Pointing a laser and seeing where the dot lands','Clapping in a cave and listening for the echo'],
+ when:'For shadows, reflections and bounced light where the cheaper tricks break. Rays are still costly, so you get one or two per pixel and clean up the noise. Always keep a version without them for weaker machines.',
+ prompt:'Add hardware ray tracing for sun shadows and reflections. Build one BLAS per mesh, and one TLAS per frame. Use inline ray queries in a compute shader: 1 shadow ray per pixel to the sun, and 1 reflection ray for surfaces with roughness below 0.4, at half resolution, then denoise. Fall back to shadow maps and screen-space reflections when the hardware can’t do it. Show the time of each pass.',
+ versus:{'BVH / BLAS / TLAS':'is the ordering of the world that makes the question quick to answer.','Path tracing':'keeps following rays from bounce to bounce, for all of the light.'}},
+'BVH / BLAS / TLAS':{
+ is:'Pack the world in boxes inside boxes, so a ray can skip almost everything.',
+ why:'A level has millions of triangles, and a ray hits only one of them first. Checking each would take forever. If the ray misses a big box, nothing inside can be hit. So you check a few boxes, and end up with a handful of triangles. BVH means “bounding volume hierarchy”.',
+ seen:['Finding a word in a dictionary: letter first, then page','Looking for your keys: not in the kitchen, so skip every kitchen drawer'],
+ when:'All ray tracing uses it, and so does most physics and mouse picking. A BLAS is the boxes inside one object, the TLAS is the boxes around all objects. Moving an object is cheap, bending its shape is not.',
+ prompt:'Set up acceleration structures for ray tracing. Build one BLAS per static mesh, once, for fast tracing, and compact it. For animated characters, refit the BLAS each frame and rebuild it every 30 frames, spread over time. Rebuild the TLAS every frame from the instance transforms. Merge small static props that stand together. Report memory and build time for each, and add a view that shows how many boxes each pixel tests.',
+ versus:{'Ray tracing (hardware ray queries)':'asks the question. The BVH helps find the answer.','Clustered Forward / Deferred Lighting':'sorts lamps into boxes, not triangles.'}},
+'Next-event estimation':{
+ is:'At every place a light path stops, also look straight at a lamp.',
+ why:'Bounce around a room by chance and you almost never run into a small lamp. Then the path brings back nothing, and the picture is black with a few white specks. But you know where the lamp is. So at each stop, aim one ray at it and see if the way is free.',
+ seen:['Asking for directions at every corner instead of wandering about','Looking up at the clock tower from every street you pass'],
+ when:'In every path tracer with small lamps or a sun. It can’t help with light that comes through glass or off a mirror, because the straight line is wrong there.',
+ prompt:'Add next-event estimation to the path tracer. At each hit on a surface that isn’t a perfect mirror, pick one light, pick a point on it, trace a shadow ray, and add its light times the BRDF and cosine, divided by the chance of that pick. Combine it with BRDF sampling using multiple importance sampling and the power heuristic, so lamps aren’t counted twice. Compare the noise at 16 samples with and without.',
+ versus:{'Many-Light Sampling':'answers which lamp to aim at, when there are many.','Russian roulette':'decides when a path should stop.'}},
+'Russian roulette':{
+ is:'Throw dice to decide if a weak light path goes on. Those that go on count for more.',
+ why:'Light could bounce for ever, and each bounce adds less. If you always stop at bounce 5, the picture gets a bit too dark. If you never stop, it takes for ever. So stop some by chance, and make the others a bit stronger to make up for it. On average, nothing is lost.',
+ seen:['Asking every third visitor and counting each answer three times','A game show where some drop out each round and the prize grows for the rest'],
+ when:'In path tracers, from about the third bounce. Stop too many and you get more noise, so let bright paths live longer. In a game with only one or two bounces you don’t need it.',
+ prompt:'Add Russian roulette to the path tracer. From the 3rd bounce on, set the chance to go on to the brightest channel of the path’s throughput, kept between 0.05 and 0.95. Draw a random number, stop if it is higher, otherwise divide the throughput by that chance. Check that the average brightness of a 4,096-sample picture stays within 0.5% of one without it, and report the time saved.',
+ versus:{'Next-event estimation':'helps a path find light. This decides when to give up.','Multi-Bounce Indirect Light':'is all the bounces together. Roulette makes the late ones affordable.'}},
+'Caustics':{
+ is:'Bright lines and spots where water or glass gathers light together.',
+ why:'A curved clear surface bends light like a magnifying glass. Where many rays end up in the same place it gets very bright, and next to it a little darker. Waves keep changing the curve, so the lines dance.',
+ seen:['The net of light on the bottom of a swimming pool','The bright spot beside a glass of water in the sun'],
+ when:'Lovely for pools, shallow sea, aquariums and jewels. Really working it out is expensive, so most games slide a moving pattern over the floor. Let it fade with depth, and never show it where the sun can’t reach.',
+ prompt:'Add water caustics to the pool. Cheap version: project two scrolling samples of a tileable caustics texture along the sun direction, take the smaller of the two, and add it to the sunlight below the surface. Repeat every 2 m, fade out between 0.2 and 6 m deep, and hide it in shadow. Split red, green and blue by a few millimetres for coloured edges. Then tell me what a version driven by the real waves would cost.',
+ versus:{'Light Functions / Gobos / Cookies':'is the trick most games use to fake this: a pattern in the light.','Global Illumination (GI)':'is light spread softly by dull surfaces. Caustics are light gathered by clear or shiny ones.'}},
 }
