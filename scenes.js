@@ -252,6 +252,30 @@ const glide=(()=>{
  for(let ms=0;ms<=4800;ms+=10){const now=jitter(ms);a=a.map((v,k)=>v+(now[k]-v)*.03);b=b.map((v,k)=>v+(a[k]-v)*.03);path.push(b)}
  return path
 })()
+// One body, worked out once: points held together by sticks, falling down some stairs.
+// Points: head, neck, hip, knees, elbows, hands, feet.
+const stairs=x=>x<120?62:x<150?77:x<180?92:x<210?107:122
+const standing=[[1,-41],[0,-32],[0,-18],[-3,-9],[3,-9],[-6,-25],[6,-25],[-8,-17],[8,-17],[-4,-2],[4,-2]]
+const tumble=(()=>{
+ const now=standing.map(([x,y])=>[102+x,62+y]),was=now.map(([x,y],i)=>[x-[2,2,1.5,1,1,1.8,1.8,1.5,1.5,.5,.5][i],y+[.7,.7,.8,.6,.6,.6,.6,.5,.5,.4,.4][i]])
+ const sticks=[[0,1],[1,2],[2,3],[2,4],[3,9],[4,10],[1,5],[1,6],[5,7],[6,8]].map(([a,b])=>[a,b,Math.hypot(now[a][0]-now[b][0],now[a][1]-now[b][1])])
+ const poses=[]
+ for(let n=0;n<380;n++){
+  poses.push(now.map(p=>[...p]))
+  now.forEach((p,i)=>{const vx=(p[0]-was[i][0])*.996,vy=(p[1]-was[i][1])*.996;was[i]=[...p];p[0]+=vx;p[1]+=vy+.045})
+  for(let k=0;k<12;k++){
+   for(const [a,b,len] of sticks){
+    const dx=now[b][0]-now[a][0],dy=now[b][1]-now[a][1],d=Math.hypot(dx,dy)||1,m=(d-len)/d/2
+    now[a][0]+=dx*m;now[a][1]+=dy*m;now[b][0]-=dx*m;now[b][1]-=dy*m
+   }
+   now.forEach((p,i)=>{
+    const pad=i===0?7:i<3?5:2,floor=stairs(p[0])-pad
+    if(p[1]>floor){p[1]=floor;was[i][0]+=(p[0]-was[i][0])*.06}
+   })
+  }
+ }
+ return poses
+})()
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -632,6 +656,136 @@ const scenes={
   return time<1500?'Waiting':on?(u===0?'Pressed':u<1?'Jumps at once':'Cleared it'):bonk?'Too slow':'Pressed, no reaction yet'
  },
  beat:t=>({say:t<1500?'A log is rolling in':t<1660?'Jump pressed':t<2500?'The fox moves on the very next frame':'One press, no waiting'})},
+'Readability / telegraphing':{still:1950,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const warn=clamp((time-1000)/1200),fall=clamp((time-2200)/170),walk=on?smooth(clamp((time-1500)/550)):0
+  if(on&&warn>0&&fall<1){
+   rect(118,108,64,6,'#120d26')
+   for(let k=0;k<8;k++)if(k<8*Math.min(1,warn*1.15))rect(119+k*8,109,5,4,'#ffdf5a')
+   for(const s of [116,182])rect(s,96,3,18,'#ffdf5a')
+  }
+  const x=150+86*walk
+  drawFox(x,108,false,walk>0&&walk<1?time:0)
+  const rest=on?108:88,tense=on?warn*(1-fall):0
+  const ex=150+(time<1000?Math.sin((1000-time)/320)*46:0)+(tense>.3?Math.sin(time/18)*1.5:0),ey=52-10*smooth(tense)+(rest-52+10*smooth(tense))*fall*fall
+  for(let k=0;k<5;k++)rect(ex-27+k*12,ey,6,4,'#e8dcff')
+  rect(ex-30,ey-36,60,36,'#9b4fd0');rect(ex-30,ey-36,60,4,'#c98cf0')
+  for(const s of [-1,1]){rect(ex+s*13-5,ey-23,10,9,'#fff');rect(ex+s*13-2,ey-19,5,5,'#351642');line(ex+s*20,ey-29,ex+s*6,ey-24,3,'#351642')}
+  if(on&&warn>.1&&walk<.5&&!noted)write(150,82,'!','#ffdf5a',18)
+  if(fall===1){dust(118,107,(time-2370)/400);dust(182,107,(time-2370)/400);if(!on)stars(150,46,time)}
+  return time<1000?'Something overhead':fall===0?(on?'Warning':'Nothing to see'):fall<1?'Slam':on?'Dodged':'Squashed'
+ },
+ beat:t=>({say:t<1000?'Something is moving overhead':t<2200?'It shakes, and marks exactly where it will land':t<2400?'Slam':'Time enough to step away'})},
+'Weight / heft':{still:2330,
+ draw(on,time){
+  const crouch=on?smooth(clamp((time-500)/500)):0,up=clamp((time-1000)/900),down=clamp((time-1900)/(on?260:1000)),after=time-(on?2160:2900)
+  const h=up===0?0:down===0?46*(1-(1-up)**2):46*(1-(on?down**3:down))
+  const jolt=on&&after>=0?Math.exp(-after/170):0
+  ctx.save();if(!noted)ctx.translate(0,Math.round(6*jolt*Math.cos(after/28)))
+  dusk([9,104,48],[300,104,50]);ground(0,104,320)
+  const x=105+45*clamp((time-1000)/(on?1160:1900))
+  if(on&&after>=0)for(const [dx,dy] of [[-34,4],[-46,9],[-58,6],[34,4],[47,8],[60,5]])line(x+dx*.75,104,x+dx,104+dy,2,'#120d26')
+  const hop=on?clamp(after/520):0
+  const squash=on?(up===0?9*crouch:after>=0?15*Math.exp(-after/230):0):0
+  chunk(x,104-h,56+squash,50-squash,'#7d8bb8','#b8c6ee')
+  if(on){dust(x-26,103,after/650);dust(x+26,103,after/650);dust(x,103,after/500)}
+  for(let k=0;k<4;k++){const px=[40,58,218,206][k],b=on?clamp(after/(300+k*60)):0;rect(px,99-60*b*(1-b),6,5,'#ffca91')}
+  paintFox(256,104-96*hop*(1-hop),hop>0&&hop<1,0)
+  ctx.restore()
+  return time<1000?(on&&crouch>0?'Straining to lift off':'Standing'):down===0?'Going up':after<0?(on?'Dropping':'Drifting down'):on?'Everything shakes':'Lands like a balloon'
+ },
+ beat:t=>({say:t<500?'A big stone block':t<1000?'It has to work to get off the ground':t<1900?'Up it goes':t<2160?'Down hard':'The ground, the pebbles and the fox all feel it'})},
+'Inverse kinematics (IK) / foot planting':{still:1750,
+ draw(on,time){
+  dusk([9,116,48],[306,116,50])
+  const floor=x=>x<92?116:x<134?100:x<176?84:x<222?100:116
+  ;[[0,92],[92,134],[134,176],[176,222],[222,320]].forEach(([a,b])=>ground(a,floor(a),b-a))
+  const at=ms=>{
+   const b=44+ms*.048,feet=[0,22].map(o=>{const s=step(b+o,44,.42);return {x:s.x-o,y:floor(s.x-o),lift:s.lift*9}})
+   return {b,feet,low:Math.max(...feet.map(f=>f.y))}
+  }
+  const {b,feet}=at(time)
+  let hip=0
+  for(let k=-4;k<=4;k++)hip+=(on?at(time+k*50).low:floor(b+k*3))/9
+  const legs=feet.map(f=>({x:f.x,y:(on?f.y:hip)-f.lift-3,ok:on||Math.abs(f.y-hip)<3}))
+  const top=hip-38
+  legs.forEach((f,k)=>{
+   const c=k?'#ff892c':'#b8481f'
+   limb(b,top,f.x,f.y,20,-1,6,c)
+   rect(f.x-5,f.y-2,14,5,c)
+   if(on&&feet[k].lift<1)rect(f.x-6,f.y+3,16,2,'#59ffd2')
+   if(!f.ok&&feet[k].lift<3){line(f.x-3,f.y-5,f.x+7,f.y+5,2,'#fff');line(f.x+7,f.y-5,f.x-3,f.y+5,2,'#fff')}
+  })
+  chunk(b,top+5,40,28,'#ff892c','#ffc27d')
+  return on?'Each foot finds its step':legs.every(f=>f.ok)?'Fine while it’s flat':'Feet in the air or in the stone'
+ },
+ beat:t=>({say:t<700?'Walking on flat ground':t<3900?'Each leg bends until its foot rests on the step':'Flat again'})},
+'Procedural animation':{still:2650,
+ draw(on,time){
+  dusk([9,112,48],[306,112,50]);ground(0,112,320)
+  const drop=clamp((time-600)/500)**2,b=44+time*.045
+  const bump=x=>Math.abs(x-178)<40?28*Math.sqrt(1-((x-178)/40)**2):0
+  const floor=x=>112-(on?bump(x):0)
+  const rock=()=>{const y=112-150*(1-drop);for(let x=-40;x<40;x+=2){const h=Math.round(28*Math.sqrt(1-(x/40)**2));rect(178+x,y-h,2,h,'#7a6a96');rect(178+x,y-h,2,3,'#c9b9e6');if(x%14===0&&h>14)rect(178+x,y-h+9,4,3,'#554d69')}}
+  const crawler=()=>{
+   let body=0;for(let k=-4;k<=4;k++)body+=floor(b+k*8)/9
+   body-=24
+   ;[-36,-15,15,36].forEach((rest,k)=>{
+    const o=(k%2)*18,s=step(b+o,36,.35),x=s.x-o+rest,y=floor(x)-s.lift*9
+    if(on&&s.lift<.01)rect(x-4,floor(x),9,2,'#59ffd2')
+    limb(b+Math.sign(rest)*9,body,x,y-2,25,rest>0?1:-1,4,k%2?'#4fc7b0':'#7df6de')
+   })
+   disc(Math.round(b),Math.round(body),13,'#7df6de');disc(Math.round(b),Math.round(body)+4,9,'#4fc7b0');eyes(b+1,body-7);eyes(b+7,body-7)
+  }
+  if(on){rock();crawler()}else{crawler();rock()}
+  dust(150,111,(time-1100)/400);dust(206,111,(time-1100)/400)
+  const over=Math.abs(b-178)<72
+  return time<600?'Walking':time<1100?'A rock drops in':over?(on?'Finding its own footing':'Same steps, straight through'):b<178?'Walking on':'Past the rock'
+ },
+ beat:t=>({say:t<600?'A crawler out for a walk':t<1100?'A rock nobody planned for':t<1500?'What will its legs do?':t<4500?'The code picks a new spot for every foot':'Over it'})},
+'Ragdoll / active ragdoll':{still:2150,
+ draw(on,time){
+  dusk([9,62,30],[306,122,50])
+  for(const [a,b] of [[0,120],[120,150],[150,180],[180,210],[210,320]])ground(a,stairs(a),b-a)
+  const hit=time-1000
+  const x=78+Math.min(0,hit)*.07
+  chunk(x,62,26,26,'#ff892c','#ffc27d',hit>0?6*clamp(1-hit/500):0)
+  const u=smooth(clamp(hit/1000))
+  const pose=on?tumble[Math.min(379,Math.max(0,Math.floor(hit/18)))]:
+   standing.map(([px,py])=>{const a=u*Math.PI/2;return [102+52*u+px*Math.cos(a)-py*Math.sin(a),62-3*u+px*Math.sin(a)+py*Math.cos(a)]})
+  actor('body',pose[2][0],pose[2][1],()=>{
+   for(const [i,j,w,c] of [[1,5,4,'#3fa892'],[5,7,4,'#3fa892'],[2,3,5,'#3fa892'],[3,9,5,'#3fa892'],[1,2,10,'#7df6de'],[2,4,5,'#59d9c0'],[4,10,5,'#59d9c0'],[1,6,4,'#59d9c0'],[6,8,4,'#59d9c0']])line(...pose[i],...pose[j],w,c)
+   const [hx,hy]=pose[0];disc(Math.round(hx),Math.round(hy),7,'#7df6de')
+   if(!ghostColor){rect(hx,hy-3,3,4,'#351642');rect(hx+4,hy-3,3,4,'#351642')}
+  })
+  burst(94,44,hit/350)
+  return hit<0?'Standing':on?(hit<2400?'Tumbling':'Lying where it fell'):u<1?'Playing its one fall':'Lying on thin air'
+ },
+ beat:t=>({say:t<1000?'Standing at the top of the stairs':t<3400?'The body goes limp and bumps down step by step':'It ends up fitting the stairs'})},
+'Juice':{still:2360,
+ draw(on,time){
+  const picks=[[900,102],[2250,183],[3550,261]],last=picks.findLast(([at])=>time>=at),age=last?time-last[0]:9999
+  const kick=on&&age<220?1-age/220:0
+  ctx.save();if(!noted)ctx.translate(Math.round(3*kick*Math.sin(age/14)),Math.round(3*kick*Math.cos(age/11)))
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  for(const [at,cx] of picks){
+   const t=time-at,y=92
+   if(t<0){const w=Math.round(6*Math.abs(Math.cos(time/260)))+2;for(let j=-8;j<=8;j++){const h=Math.round(w*Math.sqrt(1-(j/8.5)**2));rect(cx-h,y+j,h*2+1,1,'#ffd34d');if(Math.abs(j)<5)rect(cx-h/2,y+j,h,1,'#fff3b1')}}
+   else if(on&&t<900){
+    const pop=t<120?t/120:1-clamp((t-120)/300)
+    if(t<420)disc(cx,y-Math.round(t/14),Math.round(6+9*pop),t<90?'#fff':'#ffd34d')
+    burst(cx,y,t/550,'#fff3b1',46,12);burst(cx,y,t/750,'#59ffd2',30,9)
+    if(t<260)ring(cx,y,10+t/7,'#fff')
+    write(cx,y-30-26*(1-(1-t/900)**2),'+1','#fff',18)
+   }
+  }
+  const x=36+.06*time,hop=on&&age<320?age/320:0
+  drawFox(x,108-3.9*hop*(1-hop)*4,false,time)
+  ctx.restore()
+  return age>900?'Running':on?'Pop! +1':'Coin gone'
+ },
+ beat:t=>({say:t<900?'Running to pick up coins':t<1800?'A pop, sparks, a bounce and a tiny shake':'Same coin. It only feels better'})},
 }
 
 // What explains a scene without sentences.
