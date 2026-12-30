@@ -34,6 +34,8 @@
 
 - One **Copy all prompts** button. Don't copy on every pick, because it would fill the clipboard history. (2026-12-30)
 
+- Ghosts, labels and the fuller term pages: “It looks good.” “That is beautiful.” Go on and animate the next nine. (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
