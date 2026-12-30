@@ -10,6 +10,8 @@ Open `index.html` directly in a browser. There is nothing to build. `terms.js` h
 
 Update `changed` at the top of `terms.js`: `new` for a term that just got its words or animation, `updated` for one that looks or reads differently now. The learner uses that list to check your work. Take a term off once they have said it looks good.
 
+Before you draw or write a term, follow “Explain first, then draw, then test it on someone new” in [docs/animation.md](docs/animation.md). A term isn't ready for the learner until `tools/check.js` passes.
+
 ## Where to look
 
 - [Project decisions](docs/map.md) records what the learner has decided or dropped.

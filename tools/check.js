@@ -1,6 +1,8 @@
 // Opens the real page in Chrome, hovers every tile and opens every term page.
+// Also tells you which changed terms nobody has watched yet, see docs/animation.md.
 // PLAYWRIGHT=/path/to/playwright-core node tools/check.js
 const {chromium}=require(process.env.PLAYWRIGHT||'playwright-core'),{pathToFileURL}=require('url'),path=require('path')
+const {unwatched}=require('./watched.js')
 const url=pathToFileURL(path.join(__dirname,'../index.html')).href,problems=[]
 async function part(browser,width,n,of){
  const page=await browser.newPage({viewport:{width,height:900}})
@@ -26,6 +28,6 @@ async function part(browser,width,n,of){
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  const parts=await Promise.all([...[0,1,2,3].map(n=>part(browser,1600,n,4)),part(browser,390,0,1)])
- await browser.close();console.log(parts[0].tiles,'tiles,',parts[0].pages,'pages with words,',problems.length,'problems');problems.forEach(p=>console.log(p))
+ await browser.close();problems.push(...unwatched());console.log(parts[0].tiles,'tiles,',parts[0].pages,'pages with words,',problems.length,'problems');problems.forEach(p=>console.log(p))
  process.exitCode=problems.length?1:0
 })()

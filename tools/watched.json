@@ -1,0 +1,14 @@
+{
+ "DDGI (Dynamic Diffuse Global Illumination)": {
+  "fingerprint": "b16708eade",
+  "steps": [
+   "The lamp only lights one wall",
+   "One ball looks around and remembers which side the colour came from",
+   "All the balls do the same",
+   "Spots on the floor and wall ask the nearest balls",
+   "The whole room glows",
+   "The lamp turns blue, and the glow follows a moment later"
+  ],
+  "told": "Retold every step from the pictures alone, and why: the balls record the colour that reaches them, surfaces near them copy it, so the light reaches places the lamp does not shine on. Unclear to them: whether the box on the tripod is a lamp, what the grey lines hit, and that the balls are invisible. Baked light, trace rays and the lamp on the wall were not explained in the text, and were reworded afterwards. The new wording was not tested again. The learner explained DDGI back correctly before that."
+ }
+}

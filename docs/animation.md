@@ -10,6 +10,19 @@ When a term is felt or heard, draw the thing that makes it: the controller in yo
 
 When the term is a fault, such as ghosting, With shows the fault and Without shows the clean picture. The sentence says that it is a fault, and the prompt fixes it.
 
+## Explain first, then draw, then test it on someone new
+
+The first DDGI animation showed the result and skipped the explaining. Nobody noticed, because whoever makes a scene already knows the answer.
+
+1. **Write the steps first.** Explain the term the way you would in a chat, before you draw. What goes wrong without it? What is the trick? How does the trick reach what you see? What happens when something changes? Leave out questions that don't fit the term. For DDGI: the lamp only lights one wall, one ball looks around and remembers, the floor asks the nearest balls, the room glows, the lamp changes and the glow follows.
+2. **Give every step its own moment.** Show one example of the trick before showing it everywhere. A step you can only find in the text is missing. If 4.8 seconds is too short, give the scene a longer `loop`.
+3. **Check that Without is true.** Draw what a game really looks like without the feature, not a broken picture.
+4. **Test it on someone new.** `tools/blind.js` makes pictures of the term page without its name or sentences. Give only the picture to a fresh Sonnet, and ask it to tell what happens and why, and what is unclear. Don't tell it the term or the steps. Then let it read the text file and name every sentence that uses something not explained.
+5. **Compare with your steps.** If it misses one, or gets the reason wrong, change the page and use another fresh helper. After two failed tries, stop and ask the learner.
+6. **Write down the result** in `tools/watched.json`, under the full name of the term: the `fingerprint` that `blind.js` prints, your `steps`, and what the helper `told` back, misses included. `tools/check.js` fails for a changed term without it, and again when the term changes afterwards.
+
+A helper knows more than the learner, so this only catches the bad ones. The real test is still the learner explaining it back.
+
 ## Start with the difference
 
 Before drawing, finish this sentence. “When ___ happens, watch ___ because ___.” For coyote time, when the fox presses jump in midair, watch its feet because a short grace period can still turn a fall into a jump.
