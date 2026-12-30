@@ -1,0 +1,143 @@
+// Everything that draws. The page sets ctx to a canvas, then calls a scene.
+let ctx
+const hitstopMs=65,landingTime=2600
+const pressFrame=4,graceFrames=6
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function landscape(){
+ const g=ctx.createLinearGradient(0,0,0,100)
+ ;['#393179','#92539e','#ff968e','#ffcc92'].forEach((c,i)=>g.addColorStop(i/3,c));rect(0,0,400,150,g)
+ for(let i=0;i<55;i++)rect(i*113%400,i*i*7%40,1,1,'#ffefe9aa')
+ for(let y=-19;y<=19;y++){let r=Math.round(Math.sqrt(380-y*y));rect(252-r,38+y,2*r,1,'#ffebae')}
+ for(let i=0;i<20;i++)rect(i*89%400,24+i*29%33,12+i%6*7,1+i%2,'#ffd7bc66')
+ for(let j=0;j<3;j++){
+ for(let x=0;x<400;x+=2){
+ let y=63+17*j+11*Math.sin(x*.044+j)+6*Math.sin(x*.08)+3*Math.sin(x*.21)
+ rect(x,y,2,150,['#955390','#613e80','#3a2a63'][j])
+ if(j===2&&x%8===0)pine(x,y,5+x*13%19,'#3a2a63')
+ }}
+}
+const fox=['...........o...o.','..........ooo.oo.','..........oooooo.','w........oooooko.','wwo....ooooooowwwk','.woooooooooowwww.','..roooooooooww...','....rroooooow....','......ko..ok.....','......k....k.....']
+function drawFox(x,y,air,ms){
+ const stride=air||Math.sin(ms/40)>0
+ fox.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')rect(x+(i-11)*2+(j>7&&stride?i<9?-3:3:0),y-20+j*2,2,2,{o:'#ff8737',r:'#c14324',w:'#fff4d6',k:'#221833'}[a])}))
+}
+function pine(x,y,h,c){rect(x,y-h,2,h,c);for(let k=1;k<4;k++)for(let r=0;r<h*.38;r++)rect(x-r*.55,y-h+k*h*.19+r,1+Math.floor(r*1.1),1,c)}
+function ground(x,y,w){
+ rect(x,y,w,150,'#211934')
+ for(let n=0;n<w;n+=5){
+  rect(x+n,y,5,7+n*17%11,'#4e3168')
+  rect(x+n,y,5,3+n*13%5,'#ad5483')
+  if(n%3===0)rect(x+n,y-3,1,3,'#ffad89')
+ }
+ rect(x,y,w,2,'#ffca91')
+}
+function flag(x,y){
+ rect(x,y-33,2,33,'#fff6da')
+ for(let k=0;k<16;k++)rect(x+2+k,y-33+Math.floor(k/3),1,12-Math.floor(k*.7),'#59ffd2')
+}
+function tag(x,y,label){
+ const w=label.length*6+14
+ rect(x-w/2,y,w,17,'#231735')
+ ctx.fillStyle='#ffedab';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(label,x,y+12)
+}
+const clamp=v=>Math.min(1,Math.max(0,v))
+// The action slows through the press, then pauses briefly on the outcome.
+function cameraScene(on,i,time){
+ const t=time/4800,hit=Math.max(0,1-(time-1800)/850)
+ const shake=i===3&&on&&time>=1800?hit*6:0
+ ctx.save()
+ if(i===3){ctx.translate(Math.round(Math.sin(time*.084)*shake)-8,Math.round(Math.cos(time*.062)*shake)-6)}
+ landscape();pine(22,111,50,'#2b1d49');pine(286,111,65,'#2b1d49');ground(0,111,340)
+ if(i===3){
+  const y=111-82*Math.max(0,1-(time/1800)**2)
+  rect(142,y-34,35,34,'#382541');rect(145,y-32,29,25,'#906685')
+  drawFox(95,111,false,0)
+  if(time>1800&&hit>0)for(let k=0;k<14;k++)rect(159+(k%2?1:-1)*(20+k*5*(1-hit)),107-k*9*hit*(1-hit),3,3,'#ffb16d')
+ }else{
+  const x=45+225*t
+  drawFox(x,111,false,time)
+  if(i===4&&on){
+   const g=ctx.createRadialGradient(160,71,35,160,71,170)
+   g.addColorStop(0,'#10082100');g.addColorStop(1,'#100821ef');rect(0,0,320,142,g)
+  }
+  if(i===5){
+   rect(0,0,320,142,'#170e4366')
+   const y=72+6*Math.sin(6.28*t)
+   if(on){
+    const glow=ctx.createRadialGradient(x+17,y,0,x+17,y,33)
+    glow.addColorStop(0,'#ffefac');glow.addColorStop(.4,'#ffac4077');glow.addColorStop(1,'#ff802000')
+    rect(0,0,320,142,glow)
+   }
+   rect(x+13,y-4,8,8,'#fffada')
+  }
+ }
+ ctx.restore()
+ return i===3?(shake?'Shaking':'Steady'):i===4?(on?'Dark edges':'Even exposure'):(on?'Light halo':'Sharp edges')
+}
+// The scrubber uses game frames. Slow down frames -3 through 9 and hold the final pose.
+const firstFrame=-21,lastFrame=50
+function frameTime(f){
+ if(f< -3)return (f-firstFrame)*40
+ if(f<10)return 720+(f+3)*160
+ return 2800+(f-10)*40
+}
+const frameTimes=Array.from({length:lastFrame-firstFrame+1},(_,i)=>frameTime(i+firstFrame))
+function gameFrame(ms){
+ return firstFrame+frameTimes.findLastIndex(start=>ms>=start)
+}
+function drawCoyote(on,time){
+ const f=gameFrame(time)
+ const pressed=f>=pressFrame,jump=pressed&&on&&pressFrame<graceFrames
+ const u=clamp((f-pressFrame)/34)
+ const drop=n=>.175*Math.max(0,n)**2
+ const x=Math.min(270,132+3*f)
+ const y=94+(jump?drop(pressFrame)*(1-u)-202*u*(1-u):drop(f))
+ const air=f>=0&&!(jump&&u===1)
+ const status=f<0?'Running':!pressed?'Off the edge':jump?(u===1?'Gap cleared':'Jump accepted'):(y>162?'Fell short':'Jump ignored')
+ ground(0,94,120);ground(215,94,105);flag(284,94)
+ if(y<164){
+  ctx.save();ctx.shadowColor='#321432';ctx.shadowOffsetY=1
+  drawFox(x,y,air,x<270?f*16:0)
+  ctx.restore()
+ }else{
+  // Keep the fall visible even after the fox leaves the canvas.
+  for(let n=0;n<2;n++)for(let k=-5;k<=5;k++)rect(187+k,123+8*n-Math.abs(k),1,3,'#ffd2af')
+ }
+ return status
+}
+function timedScene(on,index,time,preview=false){
+ if(index>=3)return cameraScene(on,index,time)
+ landscape()
+ const base=index===1?61:index===2?100:94
+ pine(9,base,48,"#29204d");pine(30,base,31,"#29204d");pine(310,index===1?114:base,50,"#29204d")
+ if(index===0)return drawCoyote(on,time)
+ const pressed=time>=1800
+ if(index===2){
+  ground(0,100,320)
+  const t=time<1200?(time-1200)*.35-60:(time-1800)/10
+  const pause=on?hitstopMs:0
+  const v=clamp((t-pause)/120),frozen=t>=0&&t<pause
+  const x=136+Math.min(0,t)*.2-v*21,target=148+98*v*(2-v)
+  rect(x-12,76,24,24,'#ff892c');rect(x+4,81,4,5,'#351642')
+  rect(target,73,27,27,'#7df6de');rect(target+5,79,4,5,'#351642')
+  if(t>=0&&t<12){
+   for(let i=0;i<8;i++)for(let r=7;r<17;r++)rect(148+r*Math.cos(i*.785),76+r*Math.sin(i*.785),2,2,'#fff3b1')
+  }
+  if(!preview&&(frozen||t>=0&&t<12))tag(148,35,frozen?'FROZEN':'HIT')
+  return !pressed?'Approaching':frozen?`Frozen · ${hitstopMs} ms`:v===1?'Same distance':'Moving'
+ }
+ // Simulated milliseconds relative to landing.
+ const t=time<1000?-160+(time-1000)*.4:time<landingTime?(time-landingTime)/10:(time-landingTime)*.4
+ ground(0,61,65);ground(65,114,255)
+ const x=Math.min(272,Math.max(28,160+t*.24))
+ const u=clamp(t/410)
+ const y=t<0?61+53*clamp(1+t/396)**2:114-(on?216*u*(1-u):0)
+ const air=t<0?t> -396:on&&u<1
+ const status=!pressed?'Dropping':!on?(t<0?'Input ignored':'Keeps running'):t<0?'Jump queued':u<1?'Jumps on landing':'Jump complete'
+ if(pressed&&time<3050&&!preview)tag(154,32,t<0?'JUMP −80 ms':'LAND 0 ms')
+ if(y<164){ctx.shadowColor="#321432";ctx.shadowOffsetY=1;drawFox(x,y,air,x<272?time:0);ctx.shadowOffsetY=0}
+ return status
+}
+
+// Newer scenes: name → {draw, beat, still}.
+const scenes={}

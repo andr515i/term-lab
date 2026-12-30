@@ -1,36 +1,86 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Term Lab • Game development</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#201e31;background:#f8f8fc;font:16px/1.5 system-ui}aside{width:292px;background:white;border-right:1px solid #dedde8;position:fixed;inset:0 auto 0 0;padding:24px 18px;display:flex;flex-direction:column}header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:850;font-size:23px;letter-spacing:-1px;margin-bottom:24px;justify-content:start}i{background:#6545db;color:white;padding:0 8px;border-radius:10px;font-style:normal}small,output{font:bold 12px monospace;letter-spacing:.06em;color:#6741cd}small{text-transform:uppercase}aside small{display:block;color:#716f83;margin:23px 10px 8px}button,input,select{font:inherit;color:inherit;accent-color:#6741da}button,select,input[type=search]{border:1px solid #dbdae5;background:white;border-radius:9px;padding:10px 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:43px}button:hover{background:#f1edff}nav{overflow:auto;scrollbar-width:thin}nav button{display:flex;width:100%;text-align:left;align-items:center;gap:12px;border:0;line-height:1.35;color:#555269}nav b{font:13px monospace;color:#8778bb}nav .current{background:#eee9ff;color:#5834c2}main{max-width:950px;margin:auto;padding:34px 46px 80px}article{margin-left:292px}h1{font-size:clamp(35px,4vw,54px);letter-spacing:-.05em;line-height:1.1;margin:11px 0}p{color:#58576b;margin:6px 0 19px}section{border:1px solid #dfdee9;border-radius:18px;background:white;overflow:hidden;box-shadow:0 5px 16px #22204407}canvas{width:100%;display:block;image-rendering:pixelated}.pad{padding:18px 22px}.primary{background:#6342d6;color:white;border-color:transparent}button:disabled{opacity:.55;cursor:default}.primary:hover{background:#5030bc}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}h3{margin:20px 0 4px;font-size:17px}.link{color:#623cce;background:none;padding:0;border:0}.mobile{display:none}#quiz{margin-top:14px;border-top:1px solid #e4e2eb;padding-top:12px}#quiz button{margin-right:6px}#quiz p{margin-bottom:10px}summary{cursor:pointer}details{margin-top:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:800px){aside{display:none;width:min(95%,360px);z-index:4;box-shadow:8px 0 50px #18143355}aside.open{display:flex}article{margin:0}.mobile{display:block}main{padding:16px}.pad{padding:12px}.grid{gap:12px}label{flex-wrap:wrap}.controls>*{flex:auto;padding:8px}header button{margin-left:auto}small{font-size:11px}.row{flex-wrap:wrap}}
-#pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#423557}
-figure{margin:0;min-width:0;background:#211b39;color:white}
-figcaption{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;font-size:14px;gap:6px}
-figcaption b{color:#ffd2af}figure+figure b{color:#89efd2}
+*{box-sizing:border-box}
+:root{--bg:#1c1636;--panel:#2a2150;--raised:#372c66;--line:#51438a;--ink:#f6f0ff;--soft:#c9bfe6;--night:#120d26;--h:300;--c:oklch(.83 .13 var(--h));--deep:color-mix(in oklab,var(--c) 24%,var(--panel))}
+html{scroll-padding-top:12px}
+body{margin:0;color:var(--ink);background:var(--bg);font:17px/1.5 system-ui;color-scheme:dark}
+[data-cat]{--c:oklch(.83 .13 var(--h));--deep:color-mix(in oklab,var(--c) 24%,var(--panel))}
+aside{width:292px;background:#231b46;border-right:1px solid var(--line);position:fixed;inset:0 auto 0 0;padding:24px 18px;display:flex;flex-direction:column}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-weight:850;font-size:23px;letter-spacing:-1px;margin-bottom:24px;justify-content:start}
+i{background:#ff9a52;color:var(--night);padding:0 8px;border-radius:10px;font-style:normal}
+button,input,select,textarea{font:inherit;color:inherit;accent-color:#ff9a52}
+button,select,input[type=search]{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:10px 13px;font-size:15px;font-weight:600;cursor:pointer;min-height:43px}
+input::placeholder{color:var(--soft)}
+button:hover{background:var(--raised)}
+:focus-visible{outline:3px solid #59ffd2;outline-offset:2px}
+[hidden]{display:none!important}
+.primary,.primary:hover{background:#59ffd2;color:var(--night);border-color:transparent}
+nav{overflow:auto;scrollbar-width:thin;margin-top:10px}
+nav button{display:flex;width:100%;text-align:left;align-items:center;gap:12px;border:0;background:none;line-height:1.35;color:var(--soft);font-size:14px}
+nav b{font:13px monospace;color:var(--c)}
+nav .current{background:var(--deep);color:var(--ink)}
+nav details{border-bottom:1px solid #3a2f69;padding:9px 3px}
+nav summary{font-weight:650;font-size:14px;cursor:pointer}
+nav summary:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin:0 9px 0 4px}
+nav summary b{float:right}
+article{margin-left:292px}
+main{padding:30px clamp(16px,2.4vw,44px) 120px}
+h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.04em;line-height:1.1;margin:14px 0}
+.mobile{display:none}
+/* Tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:22px}
+#catalog h1{font-size:clamp(24px,2.3vw,38px);margin:8px 0 0}
+#tiles h2{font-size:30px;letter-spacing:-.02em;margin:44px 0 16px;color:var(--c)}
+#tiles h2 small{font:600 15px system-ui;color:var(--soft);letter-spacing:0;margin-left:10px}
+.tile{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--deep);border:3px solid var(--deep);transition:border-color .12s}
+.tile:hover,.tile:focus-within,.tile.playing{border-color:var(--c)}
+.view{position:relative;background:var(--night)}
+canvas{width:100%;display:block;image-rendering:pixelated}
+.view .hint,.view .key,.view .say{position:absolute;pointer-events:none}
+.view .hint{right:12px;top:12px;background:#120d26d9;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:650}
+.playing .hint{display:none}
+.view .key{left:12px;top:12px;border:2px solid #fff8;border-radius:8px;background:#120d26d9;color:#fffb;font:700 14px monospace;padding:4px 12px}
+.view .key.down{background:#ffdf91;border-color:#fff;color:#331e24;transform:translateY(3px)}
+.view .say{left:0;right:0;bottom:0;margin:0;text-align:center;background:#120d26e0;padding:7px 12px;font-weight:650;font-size:16px}
+.tile:not(.playing) :is(.say,.key){display:none}
+.words{padding:16px 18px 18px;flex:1}
+.tile h3{margin:0 0 6px;padding-right:88px}
+.open{background:none!important;border:0;padding:0;min-height:0;text-align:left;font-size:23px;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:var(--c)}
+.open:after{content:'';position:absolute;inset:0}
+.tile .open:focus-visible{outline:0}.tile:has(.open:focus-visible){outline:3px solid #59ffd2}
+.words p{margin:0;font-size:18px;line-height:1.42;color:var(--ink)}
+.pick{position:absolute;right:14px;z-index:1;min-height:36px;padding:5px 13px;border-radius:99px;background:var(--night);border-color:var(--c);color:var(--c)}
+.pick[aria-pressed=true]{background:#59ffd2;border-color:#59ffd2;color:var(--night)}
+.words .pick{margin-top:-3px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.chip{display:flex;border-radius:99px;background:var(--deep);overflow:hidden}
+.chip button{border:0;background:none;min-height:38px;padding:6px 8px 6px 16px;font-size:15px}
+.chip .pick{position:static;border-radius:0;padding:6px 14px 6px 8px;color:var(--c);background:none}
+.chip .pick[aria-pressed=true]{background:#59ffd2;color:var(--night)}
+#tiles details{margin-top:18px}#tiles summary{cursor:pointer;color:var(--soft)}
+/* One term */
+#category{font-weight:700;color:var(--c)}
+#lesson .row{flex-wrap:wrap}#lesson .pick{position:static;min-height:43px}
+#category{margin-left:auto}
+#intro{background:var(--c);color:var(--night);border-radius:16px;padding:20px 26px;font-size:clamp(21px,2vw,30px);line-height:1.32;font-weight:700;margin:0 0 22px;text-wrap:balance}
+#intro.empty{background:var(--panel);color:var(--soft);font-weight:500}
+section{border:3px solid var(--deep);border-radius:18px;background:var(--panel);overflow:hidden}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--deep)}
+figure{margin:0;min-width:0;background:var(--night)}
+figcaption{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;font-size:16px;gap:6px}
+figcaption b{color:#ffb98a}figure+figure b{color:#89efd2}
 #bar{display:flex;align-items:center;gap:12px;padding:10px 14px}
-#toggle{min-width:74px}#bar input{min-width:35px;flex:1;cursor:pointer}#bar select{padding:7px}
-#cue{text-align:center;background:#332950;color:white;padding:10px;font-weight:600;font-size:14px}
-#info{margin-top:8px}#info p{margin-bottom:6px}
-@media(max-width:620px){#pair{grid-template-columns:1fr}figcaption{padding:6px 12px}#bar{gap:7px;padding:7px}#cue{font-size:13px;padding:6px}}
-main.wide{max-width:1450px;padding:24px 32px}
-nav details{margin:0;border-bottom:1px solid #eeedf4}
-nav summary{font-size:14px;font-weight:650;padding:13px 3px}
-nav summary b,.tile b{float:right}nav button{font-weight:500;min-height:36px;padding:7px 10px}
-nav button:first-of-type{color:#6342d6;font-size:13px}
-#home{margin:12px 0;background:#eeeaff;color:#5933c6;text-align:left}
-#catalog h1{font-size:36px}#catalog h2{font-size:21px;letter-spacing:-.03em;margin:20px 0 11px}
-#tiles>div{scroll-margin:20px}#tiles details{margin:10px 0 18px;font-size:14px;color:#686381}
-#tiles summary{margin-bottom:10px}.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
-.tiles button{text-align:left;overflow-wrap:anywhere}
-.tile{border-radius:14px;padding:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 3px 8px #35255608}
-.tile>*{width:100%}.tile strong{padding:12px 14px;font-size:17px;letter-spacing:-.025em}
-.tile b{color:#734bdd}.tile div{position:relative;background:#211934;border-bottom:1px solid #483764}
-.tile span{position:absolute;left:7px;top:6px;border-radius:4px;background:#1a102de8;color:#ffdbbe;font-size:11px;padding:2px 6px}
-.tile div+div span{color:#a5ffde}.tile p{padding:12px 14px;margin:0;font-size:14px;font-weight:450}
-.tile:hover{border-color:#795bde}#menu{margin-bottom:10px}#back{margin-right:auto}
-@media(min-width:801px) and (max-width:1080px),(max-width:740px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:800px){main.wide{padding:16px}#catalog h1{font-size:28px}}
-@media(max-width:540px){.tiles{grid-template-columns:1fr}}
-.frames:not([hidden]){display:grid;grid-template-columns:repeat(13,1fr);gap:2px;text-align:center;padding:12px 4% 10px;font:600 clamp(11px,1.3vw,14px)/26px monospace}
+#toggle{min-width:78px}#bar input{min-width:35px;flex:1;cursor:pointer}#bar select{padding:7px}
+#cue{text-align:center;background:var(--raised);padding:12px;font-weight:650;font-size:18px}
+#info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px;margin-top:22px}
+#info>div{background:var(--panel);border-radius:16px;padding:18px 22px;border-top:5px solid var(--c)}
+#info h3{margin:0 0 8px;font-size:20px;color:var(--c)}
+#info p{margin:0 0 12px}
+#info .prompt{background:var(--night);border-radius:10px;padding:14px 16px;font:15px/1.55 ui-monospace,monospace}
+.link{color:var(--c);background:none!important;padding:0;border:0;min-height:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-align:left}
+summary{cursor:pointer}#lesson>details{margin-top:24px;color:var(--soft)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.frames:not([hidden]){display:grid;grid-template-columns:repeat(13,1fr);gap:2px;text-align:center;padding:12px 4% 10px;font:600 clamp(11px,1.1vw,16px)/26px monospace}
 .frames span{background:#393250;color:#edeafa;position:relative}
 .frames .grace{background:#1c5054;color:#a6ffe6;box-shadow:inset 0 -3px #79e1bf}
 .frames .current{outline:2px solid white;z-index:1}
@@ -38,14 +88,31 @@ nav button:first-of-type{color:#6342d6;font-size:13px}
 .frames strong{grid-row:2;grid-column:var(--start)/span 3;font:600 12px/1.3 system-ui;padding-top:7px;position:relative}
 .frames strong:before{content:'';position:absolute;top:-2px;left:50%;height:7px;border-left:2px solid}
 .frames strong:last-child{color:#ffdf91}
-@media(min-width:801px) and (max-width:970px){.frames:not([hidden]){gap:1px;padding:10px 2%}.frames strong{font-size:11px}}
-@media(max-width:620px){.frames:not([hidden]){padding:7px 3%;line-height:21px}#cue{min-height:52px;display:grid;place-items:center}}
+/* Picks */
+#tray{position:fixed;left:292px;right:0;bottom:0;z-index:3;background:var(--night);border-top:3px solid #59ffd2;padding:12px clamp(16px,2.4vw,44px)}
+#tray .row{flex-wrap:wrap}#count{font-weight:750;font-size:18px;margin-right:auto}
+#basket{max-height:min(62vh,640px);overflow:auto;display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:20px;margin-bottom:12px}
+#basket ul{list-style:none;margin:0;padding:0}
+#basket li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+#basket li button:last-child{min-height:34px;padding:3px 11px}
+#text{width:100%;min-height:320px;height:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font:14px/1.5 ui-monospace,monospace;resize:vertical}
+@media(max-width:800px){
+ aside{display:none;width:min(95%,360px);z-index:4;box-shadow:8px 0 50px #0009}aside.open{display:flex}
+ article{margin:0}.mobile{display:block}main{padding-top:16px}header button{margin-left:auto}
+ #tray{left:0}#basket{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+ #pair{grid-template-columns:1fr}figcaption{padding:6px 12px}#bar{gap:7px;padding:7px}#bar>*{padding:8px}
+ #cue{font-size:15px;min-height:58px;display:grid;place-items:center;padding:6px}#intro{padding:15px 18px}
+ .frames:not([hidden]){padding:7px 3%;line-height:21px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <aside><header><i>⚗</i> Term Lab<button class=mobile id=closeNav>Close</button></header>
-<input type=search placeholder="Search terms or aliases…" aria-label="Search terms"><button id=home>▦　All terms</button><nav></nav></aside>
+<input type=search placeholder="Search terms or aliases…" aria-label="Search terms"><button id=home style="margin-top:10px">▦　All terms</button><nav></nav></aside>
 <article><main><button class=mobile id=menu>☰ Terms</button>
-<div id=catalog><div class=row><h1>Term Lab</h1><button id=motion>Pause all</button></div><div id=tiles></div></div>
-<div id=lesson hidden><div class=row><button id=back>▦ All terms</button><small id=category></small><select id=stage aria-label="My progress"><option>Unfamiliar</option><option>Understood</option><option>Recognised</option><option>Applied</option><option>Evaluated</option></select></div>
+<div id=catalog><h1>Hover to see it. Pick what you want. Copy it all.</h1><div id=tiles></div></div>
+<div id=lesson hidden><div class=row><button id=back>▦ All terms</button><span id=category></span><select id=stage aria-label="My progress"><option>Unfamiliar</option><option>Understood</option><option>Recognised</option><option>Applied</option><option>Evaluated</option></select><span id=pickHere></span></div>
 <h1></h1><p id=intro></p>
 <section>
 <div id=pair><figure><figcaption><b>Without</b><span></span></figcaption><canvas width=320 height=142></canvas></figure>
@@ -789,151 +856,226 @@ Production and quality
 - Bisecting regressions
 - Visual regression testing</pre></details>
 </div></main></article>
+<div id=tray hidden><div id=basket hidden><ul></ul><textarea id=text aria-label="Text to copy" spellcheck=false></textarea></div>
+<div class=row><span id=count role=status></span><button id=clear>Clear</button><button id=review aria-expanded=false>See the list</button><button id=copyAll class=primary>Copy all prompts</button></div></div>
+<script src=terms.js></script><script src=scenes.js></script>
 <script>
-const $=s=>document.querySelector(s),id=s=>$('#'+s),show=(s,v)=>id(s).style.display=v?'':'none'
-const hitstopMs=65,landingTime=2600
-const pressFrame=4,graceFrames=6
+const $=s=>document.querySelector(s),id=s=>$('#'+s)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const lessons=[
-['Coyote time',`Coyote time lets you jump just after leaving a ledge. Both foxes press jump on frame ${pressFrame}. Only the second gets ${graceFrames} frames of grace.`,'Use it when players keep missing jumps by a few pixels. Too much grace lets them launch from empty air.',`Allow a jump for ${graceFrames} frames after walking off a ledge at 60 fps. Consume the grace period on takeoff.`,'Jump buffering saves an early press before landing.'],
-['Jump buffering','Jump buffering saves an early press until you land. Both foxes press jump 80 ms before touching down. Only one remembers it for 100 ms.','Useful for chaining jumps. A long buffer can trigger a jump after you’ve changed your mind.','Queue jump presses for 100 ms and consume the queued press once on landing.','Coyote time forgives a late press after leaving the edge.'],
-['Hitstop','Hitstop briefly freezes both fighters on impact. Watch the moment they touch. Both targets travel the same distance.','Give heavy blows a distinct beat. Long pauses on every strike can make a fast combo feel sluggish.',`Freeze both fighters for ${hitstopMs} ms on heavy hits. Keep camera and input sampling active. Preserve knockback.`,'Hitstun limits how long the target can’t act. Knockback moves it away.']]
-lessons.push(
- ['Camera Shake','A short camera movement gives an impact weight. Watch the trees when the block lands.','Use a brief shake for heavy impacts. Sustained shake can obscure targets and cause discomfort.','Shake the view on landing, fade to zero over 150 ms and respect the camera motion setting.','Hitstop freezes the action. Camera shake moves the view.'],
- ['Vignette','A vignette darkens the edges of the image. Watch the fox move from the edge to the centre.','Draw attention inward. Strong vignettes can hide threats at the edge of the screen.','Darken the outer corners while preserving centre brightness and HUD readability.','Exposure changes brightness across the entire image.'],
- ['Bloom','Bloom spreads bright pixels into a soft halo. Watch the light above the fox.','Use it to suggest intense light. Too much can wash out detail.','Add a subtle warm halo to the light and keep its centre the same size.','A lens flare can produce streaks or reflections away from the light.'])
+// These six have hand-timed captions below. Newer scenes bring their own, in scenes.js.
+const timed=['Coyote time','Jump buffering','Hitstop','Screen shake','Vignette','Bloom']
 const norm=s=>s.toLowerCase().replace(/colour/g,'color').replace(/[^a-z0-9]/g,'')
 const entries=new Map(),alias={}
-for(const group of ['Variable rate shading|Variable rate shading (VRS)','Animation Canceling|Animation cancelling','Squash & Stretch|Squash and stretch','Camera Look-Ahead|Camera lead / look-ahead','Mipmapping|Mip mapping','RT Reflections|Ray-Traced Reflections','RT Shadows|Ray-Traced Shadows','Multi-Bounce Indirect Light|Multi-bounce GI','Voxel GI (VXGI)|Voxel GI','DDGI (Dynamic Diffuse Global Illumination)|DDGI (dynamic diffuse GI probes)','TAA (Temporal Anti-Aliasing)|TAA (temporal anti-aliasing)','Vignette|Vignetting','Metallic / Roughness Workflow|Roughness / metalness workflow','GGX / Microfacet BRDF|GGX / microfacet model','Thin-Film Iridescence|Thin-film interference','Normal Maps|Normal mapping','Risk vs reward|Risk/reward','Aerial Perspective|Atmospheric perspective','Cascaded Shadow Maps (CSM)|Cascaded shadow maps','Specular Anti-Aliasing|Specular anti aliasing','Ray-Traced Reflections|RT Reflections']){
+for(const group of ['Variable rate shading|Variable rate shading (VRS)','Animation Canceling|Animation cancelling','Squash & stretch|Squash and stretch','Camera look-ahead|Camera lead / look-ahead','Screen shake|Camera Shake|Screen shake / trauma','Camera damping / smoothing|Camera Lag / Smoothing','Mipmapping|Mip mapping','RT Reflections|Ray-Traced Reflections','RT Shadows|Ray-Traced Shadows','Multi-Bounce Indirect Light|Multi-bounce GI','Voxel GI (VXGI)|Voxel GI','DDGI (Dynamic Diffuse Global Illumination)|DDGI (dynamic diffuse GI probes)','TAA (Temporal Anti-Aliasing)|TAA (temporal anti-aliasing)','Vignette|Vignetting','Metallic / Roughness Workflow|Roughness / metalness workflow','GGX / Microfacet BRDF|GGX / microfacet model','Thin-Film Iridescence|Thin-film interference','Normal Maps|Normal mapping','Risk vs reward|Risk/reward','Aerial Perspective|Atmospheric perspective','Cascaded Shadow Maps (CSM)|Cascaded shadow maps','Specular Anti-Aliasing|Specular anti aliasing','Ray-Traced Reflections|RT Reflections']){
  for(const a of group.split('|'))alias[norm(a)]=norm(group.split('|')[0])
 }
+const keyOf=name=>alias[norm(name)]||norm(name)
+const spelling=new Map(Object.keys(words).map(name=>[keyOf(name),name]))
 function add(name,cat){
- const key=alias[norm(name)]||norm(name)
- if(!entries.has(key))entries.set(key,{name,cat,key,aliases:new Set()})
+ const key=keyOf(name)
+ if(!entries.has(key))entries.set(key,{name:spelling.get(key)||name,cat,key,aliases:new Set()})
  entries.get(key).aliases.add(name)
 }
-lessons.forEach(l=>add(l[0],lessons.indexOf(l)<3?'Game feel':'Camera'))
+timed.forEach((name,i)=>add(name,i<4?'Game feel':'Camera'))
 let cat
 for(let line of id('raw').textContent.split('\n')){
  line=line.trim();if(!line)continue
+ // This heading has a dash in the study list.
+ if(line==='- Systems correctness'){cat='Systems correctness';continue}
  if(line.startsWith('-')||line.startsWith('Variable rate shading ('))add(line.replace(/^- */,''),cat)
  else cat=line
 }
 for(const word of 'Hitstun|Knockback|Recovery frames|Active frames|Weight transfer|Stance phase|Foot sliding|Counter-rotation|Eye lead|Z-fighting|Cloth penetration|Skin weights|Groom LOD|Light falloff|Value grouping|Focal hierarchy|Ducking|Frame pacing|Jump cut-off|Input consumption'.split('|'))add(word,'Further study')
 const list=[...entries.values()],search=$('input'),nav=$('nav'),side=$('aside')
-let index=0,frame,time=0,playing=false,last=0,ctx
+let index=-1,frame,time=0,playing=false,last=0
 const mapping={'Game Feel':'Game feel','Camera':'Camera','Post-Processing & Camera':'Camera','Light':'Lighting','Shadows and darkness':'Shadows & Occlusion','Materials and surfaces':'Materials & Surfaces','Geometry and detail':'Geometry & Detail','Nature':'Foliage & Nature'}
+for(const entry of list)entry.cat=mapping[entry.cat]||entry.cat
+const find=name=>list.findIndex(e=>e.key===keyOf(name))
+for(const [name,text] of Object.entries(words))list[find(name)].words=text
+for(const [name,own] of Object.entries(scenes))list[find(name)].scene=own
+const animated=i=>i<timed.length||!!list[i].scene
 const groups=new Map()
 list.forEach((entry,i)=>{
- entry.cat=mapping[entry.cat]||entry.cat
  if(!groups.has(entry.cat))groups.set(entry.cat,[])
  groups.get(entry.cat).push(i)
 })
+// Neighbouring categories land far apart on the colour wheel.
+const hue=Object.fromEntries([...groups.keys()].map((name,i)=>[name,(55+i*137.5)%360]))
+function tint(el,cat){el.dataset.cat='';el.style.setProperty('--h',hue[cat]);return el}
 const slug=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')
-const matches=i=>norm([...list[i].aliases,list[i].cat].join(' ')).includes(norm(search.value))
-function button(text,fn){
- const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b
+const matches=i=>norm([...list[i].aliases,list[i].name,list[i].cat].join(' ')).includes(norm(search.value))
+function el(tag,className='',text=''){
+ const e=document.createElement(tag);e.className=className;e.textContent=text;return e
+}
+function button(text,fn,className=''){
+ const b=el('button',className,text);b.onclick=fn;return b
 }
 function renderNav(){
  nav.replaceChildren()
  for(const [name,ids] of groups){
   const found=ids.filter(matches)
   if(!found.length)continue
-  const group=document.createElement('details'),head=document.createElement('summary')
-  head.textContent=name;const count=document.createElement('b');count.textContent=found.length;head.append(count)
+  const group=tint(el('details'),name),head=el('summary','',name)
+  head.append(el('b','',found.length))
   group.append(head);group.open=!!search.value||found.includes(index)||index<0&&location.hash==='#tiles/'+slug(name)
   group.append(button('View category ↗',()=>navigate('tiles/'+slug(name))))
   for(const i of found){
-   const b=button(list[i].name,()=>openTerm(i))
-   const mark=document.createElement('b');mark.textContent=lessons[i]?'▶':'○';b.prepend(mark)
-   if(index===i)b.className='current'
+   const b=button(list[i].name,()=>openTerm(i),index===i?'current':'')
+   b.prepend(el('b','',animated(i)?'▶':list[i].words?'●':'○'))
    group.append(b)
   }
   nav.append(group)
  }
  if(!nav.childElementCount)nav.textContent='No matching terms'
 }
+
+// Tiles stay still until you point at one. Only one plays at a time.
 const tileRoot=id('tiles')
-let previews=[],previous=0,showStills=false
+let active,previous=0
+const stillFrames=[2920,3000,2200,1950,0,2200]
+const stillOf=i=>list[i].scene?list[i].scene.still:stillFrames[i]
 function buildTiles(){
- tileRoot.replaceChildren();previews=[]
+ rest();tileRoot.replaceChildren()
  for(const [name,ids] of groups){
   const found=ids.filter(matches)
   if(!found.length)continue
-  const block=document.createElement('div'),title=document.createElement('h2'),grid=document.createElement('div')
-  block.id='group-'+slug(name);grid.className='tiles';title.textContent=name
-  block.append(title,grid)
-  const pending=[]
-  for(const i of found){
-   if(!lessons[i]){pending.push(i);continue}
-   const card=button('',()=>openTerm(i));card.className='tile'
-   card.innerHTML='<strong>'+list[i].name+' <b>↗</b></strong>'
-   for(const on of [false,true]){
-    const view=document.createElement('div')
-    view.innerHTML='<canvas width=320 height=142></canvas><span>'+(on?'With':'Without')+'</span>'
-    card.append(view);previews.push({canvas:view.firstChild,i,on})
+  const block=tint(el('div'),name),title=el('h2','',name),grid=el('div','tiles'),chips=el('div','chips')
+  block.id='group-'+slug(name);title.append(el('small','',found.length+(found.length===1?' term':' terms')))
+  block.append(title,grid,chips)
+  for(const i of [...found.filter(animated),...found.filter(i=>!animated(i))]){
+   if(!list[i].words){
+    const chip=el('span','chip');chip.append(button(list[i].name,()=>openTerm(i)),pickButton(i,true));chips.append(chip);continue
    }
-   const desc=document.createElement('p');desc.textContent=lessons[i][1].split('.')[0]+'.';card.append(desc)
-   grid.append(card)
-  }
-  if(pending.length){
-   const backlog=document.createElement('details'),label=document.createElement('summary'),links=document.createElement('div')
-   links.className='tiles';label.textContent=pending.length+' terms awaiting animation'
-   backlog.open=!!search.value||!grid.childElementCount
-   for(const i of pending)links.append(button(list[i].name,()=>openTerm(i)))
-   backlog.append(label,links);block.append(backlog)
+   const card=el('div','tile'),text=el('div','words'),h=el('h3')
+   if(animated(i))card.append(tileView(card,i))
+   h.append(button(list[i].name,()=>openTerm(i),'open'))
+   text.append(pickButton(i),h,el('p','',list[i].words.is));card.append(text);grid.append(card)
   }
   tileRoot.append(block)
  }
  if(!tileRoot.childElementCount)tileRoot.textContent='No matching terms'
- paintTiles()
 }
-// Freeze each comparison where the difference is visible.
-const stillFrames=[2920,3000,2200,1950,0,2200]
-function paintTiles(){
- for(const {canvas,i,on} of previews){
-  const box=canvas.getBoundingClientRect()
-  if(box.bottom<0||box.top>innerHeight)continue
-  const ms=showStills?stillFrames[i]:time
-  ctx=canvas.getContext('2d');const status=scene(on,i,ms,true)
-  const showStatus=i===0?gameFrame(ms)>=pressFrame:i<3&&ms>=1800
-  const label=(on?'With':'Without')+(showStatus?' · '+status:'')
-  if(canvas.nextSibling.textContent!==label)canvas.nextSibling.textContent=label
- }
+function tileView(card,i){
+ const view=el('div','view'),canvas=el('canvas'),key=el('span','key'),say=el('p','say')
+ canvas.width=320;canvas.height=142
+ view.append(canvas,el('span','hint',matchMedia('(hover:none)').matches?'▶ Tap':'▶ Hover'),key,say)
+ const tile={card,canvas,key,say,i}
+ card.onpointerenter=e=>{if(e.pointerType==='mouse')wake(tile)}
+ card.onpointerleave=e=>{if(e.pointerType==='mouse')rest(tile)}
+ card.addEventListener('focusin',()=>wake(tile))
+ card.addEventListener('focusout',e=>{if(!card.contains(e.relatedTarget)&&!card.matches(':hover'))rest(tile)})
+ paint(tile,stillOf(i))
+ return view
+}
+function paint(tile,ms){
+ ctx=tile.canvas.getContext('2d');scene(true,tile.i,ms,true)
+ const beat=beatOf(tile.i,ms)
+ if(tile.say.textContent!==beat.say)tile.say.textContent=beat.say
+ tile.key.hidden=!beat.key;tile.key.textContent=beat.key||'';tile.key.classList.toggle('down',!!beat.down)
+}
+function wake(tile){
+ if(active===tile)return
+ rest();active=tile;time=0;previous=performance.now()
+ tile.card.classList.add('playing');paint(tile,0);frame=requestAnimationFrame(tileTick)
+}
+function rest(tile=active){
+ if(!tile||tile!==active)return
+ cancelAnimationFrame(frame);active=undefined
+ tile.card.classList.remove('playing');paint(tile,stillOf(tile.i))
 }
 function tileTick(now){
- if(now-previous>=40){
-  time=(time+Math.min(120,now-previous))%4800;previous=now;paintTiles()
- }
+ if(now-previous>=33){time=(time+Math.min(120,now-previous))%4800;previous=now;paint(active,time)}
  frame=requestAnimationFrame(tileTick)
 }
-function toggleTiles(){
- if(playing){stop();id('motion').textContent='Play all'}
- else{showStills=false;playing=true;previous=performance.now();frame=requestAnimationFrame(tileTick);id('motion').textContent='Pause all'}
+// What a tile says while it plays, for the six hand-timed scenes.
+function beatOf(i,ms){
+ if(list[i].scene)return list[i].scene.beat(ms)
+ const f=gameFrame(ms)
+ return [
+  {key:'JUMP',down:f>=pressFrame&&f<14,say:f<0?'Running to the ledge':f<pressFrame?'Off the ledge. Too late to jump?':f<38?`Jump pressed ${pressFrame} frames late. It still counts!`:'Made it across'},
+  {key:'JUMP',down:ms>=1800&&ms<2250,say:ms<1800?'Falling toward the ground':ms<landingTime?'Jump pressed too early. The game remembers it':'Touchdown, and the saved jump fires'},
+  {say:ms<1800?'Here comes the hit':ms<1800+hitstopMs*10?'Contact! Both freeze for a blink':'Then the hit carries on'},
+  {say:ms<1800?'A heavy block drops':ms<2650?'The whole view jolts':'And settles quickly'},
+  {say:'The corners go dark, so you look at the middle'},
+  {say:'Light spills out around the bright spot'}][i]
 }
-id('motion').onclick=toggleTiles
-addEventListener('scroll',()=>{if(index<0&&!playing)paintTiles()})
+function scene(on,i,ms,preview){
+ return list[i].scene?list[i].scene.draw(on,ms):timedScene(on,i,ms,preview)
+}
+
+// Picks: a list of terms to copy together, kept between visits.
+const store='term-lab:picks'
+let picks=[]
+try{picks=JSON.parse(localStorage[store]||'[]').filter(key=>entries.has(key))}catch{}
+const picked=i=>picks.includes(list[i].key)
+function pickButton(i,small){
+ const b=button('',()=>{
+  const key=list[i].key
+  picks=picked(i)?picks.filter(k=>k!==key):[...picks,key];savePicks()
+ },'pick')
+ b.dataset.pick=i;b.dataset.small=small?1:'';markPick(b);return b
+}
+function markPick(b){
+ const i=b.dataset.pick,on=picked(i)
+ b.textContent=b.dataset.small?(on?'✓':'+'):on?'✓ Picked':'+ Pick'
+ b.setAttribute('aria-pressed',on);b.setAttribute('aria-label','Pick '+list[i].name)
+}
+function savePicks(){
+ try{localStorage[store]=JSON.stringify(picks)}catch{}
+ document.querySelectorAll('[data-pick]').forEach(markPick);renderTray()
+}
+function renderTray(){
+ id('tray').hidden=!picks.length
+ if(!picks.length)showBasket(false)
+ id('count').textContent=picks.length+' picked'
+ id('copyAll').textContent='Copy all prompts'
+ $('#basket ul').replaceChildren(...picks.map(key=>{
+  const i=list.findIndex(e=>e.key===key),li=el('li')
+  const off=button('✕',()=>{picks=picks.filter(k=>k!==key);savePicks()});off.setAttribute('aria-label','Remove '+list[i].name)
+  li.append(button(list[i].name,()=>{showBasket(false);openTerm(i)},'link'),off);return li
+ }))
+ id('text').value=shoppingList(picks.map(key=>entries.get(key)))
+}
+function shoppingList(chosen){
+ return [`I want these ${chosen.length} things in my game. Make each one its own issue, then build them one at a time.`,
+  'If the game already has one, improve that instead of adding a second. The numbers are starting points, so put them where I can easily tune them.',
+  ...chosen.map((e,n)=>`## ${n+1}. ${e.name}\n`+(e.words?`What it is: ${e.words.is}\n${e.words.prompt}`:'No prompt written yet. Tell me what this would mean for this game, and check with me before building it.'))
+ ].join('\n\n')+'\n'
+}
+function showBasket(open){
+ id('basket').hidden=!open;id('review').setAttribute('aria-expanded',open);id('review').textContent=open?'Hide the list':'See the list'
+}
+async function copy(text,b){
+ const label=b.textContent
+ try{await navigator.clipboard.writeText(text)}
+ catch{
+  const box=el('textarea');box.value=text;document.body.append(box);box.select()
+  const ok=document.execCommand('copy');box.remove();b.focus()
+  if(!ok){b.textContent='Couldn’t copy';setTimeout(()=>b.textContent=label,1800);return}
+ }
+ b.textContent='Copied ✓';setTimeout(()=>b.textContent=label,1800)
+}
+id('review').onclick=()=>showBasket(id('basket').hidden)
+id('clear').onclick=()=>{if(confirm(`Remove all ${picks.length} picks?`)){picks=[];savePicks()}}
+id('copyAll').onclick=()=>copy(id('text').value,id('copyAll'))
+
 function navigate(hash){
  if(location.hash!=='#'+hash)history.pushState(null,'','#'+hash)
  route()
 }
 function openTerm(i){navigate('term/'+list[i].key)}
 function route(){
- if(location.hash.startsWith("#tiles/"))search.value=""
+ if(location.hash.startsWith('#tiles/'))search.value=''
  const [,key]=location.hash.split('/')
- const i=location.hash.startsWith('#term/')?list.findIndex(e=>e.key===key):-1
- stop();index=i;side.classList.remove('open')
+ const i=location.hash.startsWith('#term/')?find(key):-1
+ rest();stop();index=i;side.classList.remove('open')
  id('catalog').hidden=i>=0;id('lesson').hidden=i<0
- $('main').classList.toggle('wide',i<0)
  renderNav()
  nav.scrollTop=0
  if(i>=0){showTerm(i);nav.querySelector('.current')?.scrollIntoView({block:'nearest'});return}
- time=0;showStills=reduced.matches;buildTiles()
+ buildTiles()
  const dest=id('group-'+key)
- if(dest){dest.scrollIntoView();dest.querySelector('details')?.setAttribute('open','')}
- else scrollTo(0,0)
- paintTiles();id('motion').textContent='Play all'
- if(!reduced.matches)toggleTiles()
+ if(dest)dest.scrollIntoView();else scrollTo(0,0)
 }
 window.onpopstate=route
 search.oninput=()=>{renderNav();if(index<0){scrollTo(0,0);buildTiles()}}
@@ -941,164 +1083,37 @@ id('home').onclick=id('back').onclick=()=>{search.value='';navigate('tiles')}
 id('menu').onclick=()=>{side.classList.add('open');search.focus()}
 id('closeNav').onclick=()=>side.classList.remove('open')
 const panels=[...document.querySelectorAll('figure')],S=id('scrub')
+function box(title,...children){const d=el('div');d.append(el('h3','',title),...children);return d}
 function showTerm(i){
  scrollTo(0,0)
- const e=list[i],lesson=lessons[i]
+ const e=list[i],w=e.words
+ tint(id('lesson'),e.cat)
  $('#lesson h1').textContent=e.name;id('category').textContent=e.cat
- id('stage').value='Unfamiliar';try{id('stage').value=localStorage[e.key]||'Unfamiliar'}catch{}
- $('section').hidden=!lesson
+ id('pickHere').replaceChildren(pickButton(i))
+ id('stage').value='Unfamiliar'
+ // Merged terms may have progress saved under an older spelling.
+ try{id('stage').value=[e.key,...[...e.aliases].map(norm)].map(k=>localStorage[k]).find(Boolean)||'Unfamiliar'}catch{}
+ $('section').hidden=!animated(i)
  for(const strip of strips)strip.hidden=i!==0
  S.min=i===0?firstFrame:0
  S.max=i===0?lastFrame:4800
  S.step=i===0?1:10
  S.removeAttribute('aria-valuetext')
+ id('intro').className=w?'':'empty'
+ id('intro').textContent=w?w.is:'No description yet. You can still pick it for your list.'
  id('info').replaceChildren()
- if(!lesson){id('intro').textContent='Study backlog · No demo yet.';id('info').textContent=[...e.aliases].join(' • ');return}
- id('intro').textContent=lesson[1]
- id('info').innerHTML='<h3>When it helps</h3><p>'+lesson[2]+'</p><h3>Give this direction</h3><p>“'+lesson[3]+'”</p><h3>Compare with</h3><p>'+lesson[4]+'</p>'
- for(const name of i>=3?[['Hitstop'],['Bloom'],['Vignette']][i-3]:i===2?['Hitstun','Knockback']:[lessons[1-i][0],'Input buffering']){
- const btn=document.createElement('button');btn.textContent=name+' ↗';btn.onclick=()=>openTerm(list.findIndex(e=>e.key===norm(name)));id('info').append(btn,' ')
+ if(w){
+  const copyOne=button('Copy prompt',()=>copy(w.prompt,copyOne),'primary')
+  const versus=Object.entries(w.versus).map(([name,why])=>{
+   const p=el('p');p.append(button(name,()=>openTerm(find(name)),'link'),' '+why);return p
+  })
+  id('info').append(box('Prompt',el('p','prompt',w.prompt),copyOne),box('When to use it',el('p','',w.when)),box('Easy to mix up with',...versus))
  }
- time=reduced.matches?stillFrames[i]:0
+ if(!animated(i))return
+ time=reduced.matches?stillOf(i):0
  draw();if(!reduced.matches)play()
 }
 id('stage').onchange=()=>{try{localStorage[list[index].key]=id('stage').value}catch{alert('Progress only lasts until you leave this entry.')}}
-function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
-function landscape(){
- const g=ctx.createLinearGradient(0,0,0,100)
- ;['#393179','#92539e','#ff968e','#ffcc92'].forEach((c,i)=>g.addColorStop(i/3,c));rect(0,0,400,150,g)
- for(let i=0;i<55;i++)rect(i*113%400,i*i*7%40,1,1,'#ffefe9aa')
- for(let y=-19;y<=19;y++){let r=Math.round(Math.sqrt(380-y*y));rect(252-r,38+y,2*r,1,'#ffebae')}
- for(let i=0;i<20;i++)rect(i*89%400,24+i*29%33,12+i%6*7,1+i%2,'#ffd7bc66')
- for(let j=0;j<3;j++){
- for(let x=0;x<400;x+=2){
- let y=63+17*j+11*Math.sin(x*.044+j)+6*Math.sin(x*.08)+3*Math.sin(x*.21)
- rect(x,y,2,150,['#955390','#613e80','#3a2a63'][j])
- if(j===2&&x%8===0)pine(x,y,5+x*13%19,'#3a2a63')
- }}
-}
-const fox=['...........o...o.','..........ooo.oo.','..........oooooo.','w........oooooko.','wwo....ooooooowwwk','.woooooooooowwww.','..roooooooooww...','....rroooooow....','......ko..ok.....','......k....k.....']
-function drawFox(x,y,air,ms){
- const stride=air||Math.sin(ms/40)>0
- fox.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')rect(x+(i-11)*2+(j>7&&stride?i<9?-3:3:0),y-20+j*2,2,2,{o:'#ff8737',r:'#c14324',w:'#fff4d6',k:'#221833'}[a])}))
-}
-function pine(x,y,h,c){rect(x,y-h,2,h,c);for(let k=1;k<4;k++)for(let r=0;r<h*.38;r++)rect(x-r*.55,y-h+k*h*.19+r,1+Math.floor(r*1.1),1,c)}
-function ground(x,y,w){
- rect(x,y,w,150,'#211934')
- for(let n=0;n<w;n+=5){
-  rect(x+n,y,5,7+n*17%11,'#4e3168')
-  rect(x+n,y,5,3+n*13%5,'#ad5483')
-  if(n%3===0)rect(x+n,y-3,1,3,'#ffad89')
- }
- rect(x,y,w,2,'#ffca91')
-}
-function flag(x,y){
- rect(x,y-33,2,33,'#fff6da')
- for(let k=0;k<16;k++)rect(x+2+k,y-33+Math.floor(k/3),1,12-Math.floor(k*.7),'#59ffd2')
-}
-function tag(x,y,label){
- const w=label.length*6+14
- rect(x-w/2,y,w,17,'#231735')
- ctx.fillStyle='#ffedab';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(label,x,y+12)
-}
-const clamp=v=>Math.min(1,Math.max(0,v))
-// The action slows through the press, then pauses briefly on the outcome.
-function cameraScene(on,i,time){
- const t=time/4800,hit=Math.max(0,1-(time-1800)/850)
- const shake=i===3&&on&&time>=1800?hit*6:0
- ctx.save()
- if(i===3){ctx.translate(Math.sin(time*.084)*shake-8,Math.cos(time*.062)*shake-4);ctx.scale(1.05,1.06)}
- landscape();pine(22,111,50,'#2b1d49');pine(286,111,65,'#2b1d49');ground(0,111,320)
- if(i===3){
-  const y=111-82*Math.max(0,1-(time/1800)**2)
-  rect(142,y-34,35,34,'#382541');rect(145,y-32,29,25,'#906685')
-  drawFox(95,111,false,0)
-  if(time>1800&&hit>0)for(let k=0;k<14;k++)rect(159+(k%2?1:-1)*(20+k*5*(1-hit)),107-k*9*hit*(1-hit),3,3,'#ffb16d')
- }else{
-  const x=45+225*t
-  drawFox(x,111,false,time)
-  if(i===4&&on){
-   const g=ctx.createRadialGradient(160,71,35,160,71,170)
-   g.addColorStop(0,'#10082100');g.addColorStop(1,'#100821ef');rect(0,0,320,142,g)
-  }
-  if(i===5){
-   rect(0,0,320,142,'#170e4366')
-   const y=72+6*Math.sin(6.28*t)
-   if(on){
-    const glow=ctx.createRadialGradient(x+17,y,0,x+17,y,33)
-    glow.addColorStop(0,'#ffefac');glow.addColorStop(.4,'#ffac4077');glow.addColorStop(1,'#ff802000')
-    rect(0,0,320,142,glow)
-   }
-   rect(x+13,y-4,8,8,'#fffada')
-  }
- }
- ctx.restore()
- return i===3?(shake?'Shaking':'Steady'):i===4?(on?'Dark edges':'Even exposure'):(on?'Light halo':'Sharp edges')
-}
-// The scrubber uses game frames. Slow down frames -3 through 9 and hold the final pose.
-const firstFrame=-21,lastFrame=50
-function frameTime(f){
- if(f< -3)return (f-firstFrame)*40
- if(f<10)return 720+(f+3)*160
- return 2800+(f-10)*40
-}
-const frameTimes=Array.from({length:lastFrame-firstFrame+1},(_,i)=>frameTime(i+firstFrame))
-function gameFrame(ms){
- return firstFrame+frameTimes.findLastIndex(start=>ms>=start)
-}
-function drawCoyote(on,time){
- const f=gameFrame(time)
- const pressed=f>=pressFrame,jump=pressed&&on&&pressFrame<graceFrames
- const u=clamp((f-pressFrame)/34)
- const drop=n=>.175*Math.max(0,n)**2
- const x=Math.min(270,132+3*f)
- const y=94+(jump?drop(pressFrame)*(1-u)-202*u*(1-u):drop(f))
- const air=f>=0&&!(jump&&u===1)
- const status=f<0?'Running':!pressed?'Off the edge':jump?(u===1?'Gap cleared':'Jump accepted'):(y>162?'Fell short':'Jump ignored')
- ground(0,94,120);ground(215,94,105);flag(284,94)
- if(y<164){
-  ctx.save();ctx.shadowColor='#321432';ctx.shadowOffsetY=1
-  drawFox(x,y,air,x<270?f*16:0)
-  ctx.restore()
- }else{
-  // Keep the fall visible even after the fox leaves the canvas.
-  for(let n=0;n<2;n++)for(let k=-5;k<=5;k++)rect(187+k,123+8*n-Math.abs(k),1,3,'#ffd2af')
- }
- return status
-}
-function scene(on,index,time,preview=false){
- if(index>=3)return cameraScene(on,index,time)
- landscape()
- const base=index===1?61:index===2?100:94
- pine(9,base,48,"#29204d");pine(30,base,31,"#29204d");pine(310,index===1?114:base,50,"#29204d")
- if(index===0)return drawCoyote(on,time)
- const pressed=time>=1800
- if(index===2){
-  ground(0,100,320)
-  const t=time<1200?(time-1200)*.35-60:(time-1800)/10
-  const pause=on?hitstopMs:0
-  const v=clamp((t-pause)/120),frozen=t>=0&&t<pause
-  const x=136+Math.min(0,t)*.2-v*21,target=148+98*v*(2-v)
-  rect(x-12,76,24,24,'#ff892c');rect(x+4,81,4,5,'#351642')
-  rect(target,73,27,27,'#7df6de');rect(target+5,79,4,5,'#351642')
-  if(t>=0&&t<12){
-   for(let i=0;i<8;i++)for(let r=7;r<17;r++)rect(148+r*Math.cos(i*.785),76+r*Math.sin(i*.785),2,2,'#fff3b1')
-  }
-  if(!preview&&(frozen||t>=0&&t<12))tag(148,35,frozen?'FROZEN':'HIT')
-  return !pressed?'Approaching':frozen?`Frozen · ${hitstopMs} ms`:v===1?'Same distance':'Moving'
- }
- // Simulated milliseconds relative to landing.
- const t=time<1000?-160+(time-1000)*.4:time<landingTime?(time-landingTime)/10:(time-landingTime)*.4
- ground(0,61,65);ground(65,114,255)
- const x=Math.min(272,Math.max(28,160+t*.24))
- const u=clamp(t/410)
- const y=t<0?61+53*clamp(1+t/396)**2:114-(on?216*u*(1-u):0)
- const air=t<0?t> -396:on&&u<1
- const status=!pressed?'Dropping':!on?(t<0?'Input ignored':'Keeps running'):t<0?'Jump queued':u<1?'Jumps on landing':'Jump complete'
- if(pressed&&time<3050&&!preview)tag(154,32,t<0?'JUMP −80 ms':'LAND 0 ms')
- if(y<164){ctx.shadowColor="#321432";ctx.shadowOffsetY=1;drawFox(x,y,air,x<272?time:0);ctx.shadowOffsetY=0}
- return status
-}
 const strips=panels.map((panel,on)=>{
  const strip=document.createElement('div')
  strip.className='frames'
@@ -1134,12 +1149,13 @@ function draw(){
  S.value=index===0?gameFrame(time):time
  panels.forEach((panel,i)=>{
   ctx=panel.querySelector('canvas').getContext('2d')
-  const status=scene(i===1,index,time)
+  const status=scene(i===1,index,time,false)
   panel.querySelector('span').textContent=status
-  panel.querySelector('canvas').ariaLabel=(i?'With ':'Without ')+lessons[index][0]+': '+status
+  panel.querySelector('canvas').ariaLabel=(i?'With ':'Without ')+list[index].name+': '+status
  })
  const cue=id('cue')
- if(index===0)cue.textContent=coyoteCue(Number(S.value))
+ if(list[index].scene)cue.textContent=list[index].scene.beat(time).say
+ else if(index===0)cue.textContent=coyoteCue(Number(S.value))
  else if(index===1)cue.textContent=time<1000?'Both foxes drop to the lower path.':
   time<1800?'Both are still in the air.':time<landingTime?'Jump pressed 80 ms before landing.':'The saved press triggers a jump on landing.'
  else if(index===2){
@@ -1157,15 +1173,13 @@ function play(){playing=true;last=performance.now();id('toggle').textContent='Pa
 id('toggle').onclick=()=>playing?stop():play()
 id('replay').onclick=()=>{stop();time=0;draw();play()}
 reduced.onchange=()=>{
- if(!reduced.matches)return
- stop()
- if(index<0){time=0;showStills=true;paintTiles();id('motion').textContent='Play all'}
- else if(lessons[index]){time=stillFrames[index];draw()}
+ if(!reduced.matches||index<0||!animated(index))return
+ stop();time=stillOf(index);draw()
 }
 S.oninput=()=>{stop();time=index===0?frameTime(Number(S.value)):Number(S.value);draw()}
 document.onkeydown=e=>{
  if(e.key==='Escape')side.classList.remove('open')
- if(e.code==='Space'&&index>=0&&index<lessons.length&&!side.classList.contains('open')&&e.target===document.body){e.preventDefault();id('toggle').click()}
+ if(e.code==='Space'&&index>=0&&animated(index)&&!side.classList.contains('open')&&e.target===document.body){e.preventDefault();id('toggle').click()}
 }
-route()
+renderTray();route()
 </script></html>
