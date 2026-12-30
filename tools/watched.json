@@ -142,5 +142,16 @@
    "The dark middle is gone, in other colours too"
   ],
   "told": "The first viewer missed why 128 gives so little light, so a step was added. The second retold every step and why, but still called it half explained, because a chart was caught halfway through filling and did not match the next one. That is fixed. A third, stronger viewer retold it all. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
+ },
+ "MegaLights-style Stochastic Lighting": {
+  "fingerprint": "910af15b00",
+  "steps": [
+   "A spot sends a ray to every lamp, blocks make shadow",
+   "Dice draw two lamps, only those get a ray, then two others",
+   "24 lamps: 24 rays without, still two with",
+   "Every spot does this, so the picture is full of grain",
+   "Blending in the last pictures takes most of the grain away"
+  ],
+  "told": "The first viewer took the drawing of lamps for random blinking, so dice were added. The second retold every step and why: a random few is much less work, and averaging fills in what each one missed. Unclear to them: whether blending 16 pictures is really cheaper. The sentence now says every new picture still costs two rays per spot. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
  }
 }

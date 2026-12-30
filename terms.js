@@ -6,6 +6,7 @@ const changed={
  'LTC Area Lights':'updated',
  'Image-Based Lighting (IBL)':'updated',
  'Linear colour space':'updated',
+ 'MegaLights-style Stochastic Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -819,10 +820,10 @@ const words={
  prompt:'Add ReSTIR for direct light. Per pixel, draw 32 candidate lights and keep one with weighted reservoir sampling. Merge with last frame’s reservoir found through motion vectors, with its history capped at 20 times the current one. Then merge with 5 random neighbours within 30 pixels, and reject those whose normal differs by more than 25 degrees or depth by more than 10%. Trace one shadow ray, shade and denoise. Give each step its own switch.',
  versus:{'Many-Light Sampling':'lets every pixel choose alone.','Denoising (SVGF / a-trous)':'smooths the finished picture. ReSTIR makes better picks before there is a picture.'}},
 'MegaLights-style Stochastic Lighting':{
- is:'Trace a fixed number of rays, however many lamps there are, and let every lamp throw shadows.',
- why:'Normally each lamp with a shadow costs extra, so artists may only have a few. Turn it around: decide first how many rays you can afford, and spread them over the lamps by chance. More lamps then mean a little more noise, not more time. MegaLights is the name in Unreal Engine 5.',
+ is:'However many lamps there are, every spot on the screen only checks a few of them, drawn by chance.',
+ why:'To know if a lamp reaches a spot, the game sends a ray, a straight line from the spot to the lamp. If something is in the way, the spot is in shadow. Every lamp needs its own ray, so 24 lamps are 24 times the work.\nTurn it around: decide first how many rays you can afford, such as two. Every spot draws two lamps by chance and follows only those. Strong and near lamps are drawn more often. One picture gets grainy that way. But a game shows many pictures a second, and each one draws other lamps, so blending in the last ones, which are already done, makes it much smoother.\n“Stochastic” means by chance. MegaLights is the name in the game engine Unreal.',
  seen:['A fixed pocket money, however many shops there are','A poll that asks 1,000 people in a small or a big country'],
- when:'For scenes with a huge number of lamps on current consoles and PCs. Many lamps on one spot become blurry or noisy. Without ray tracing hardware, or with only a few lamps, use the usual shadows.',
+ when:'For scenes with a huge number of lamps on new consoles and PCs. If many lamps shine on the same spot, it can get blurry or grainy. With only a few lamps, use the usual shadows.',
  prompt:'Let every light in this scene cast shadows at a fixed cost. In Unreal 5.5 or later, turn on MegaLights in the project settings and on the post-process volume. In another engine, sample 4 lights per half-resolution pixel by estimated strength, trace one shadow ray for each, then denoise and upscale. Keep it under 3 ms. Build a test with 4, 40 and 400 lamps and write down the time for each.',
  versus:{'Clustered Forward / Deferred Lighting':'counts every nearby lamp, so more lamps cost more.','ReSTIR':'is another way to choose good lamps, by sharing between pixels.'}},
 'Physically Based Light Units (Lux, Lumens, Candela)':{

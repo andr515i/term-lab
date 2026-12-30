@@ -529,7 +529,7 @@ function fairLamps(chosen){
  for(const l of fair){line(l.x,0,l.x,l.y-3,1,'#2b2048');const r=l.power>.5?5:2;disc(Math.round(l.x),Math.round(l.y),r,rgb(l.color));if(r>2)disc(Math.round(l.x),Math.round(l.y),2,'#ffffff');if(chosen?.has(l))ring(l.x,l.y,r+4,'#ffffff',2,.35)}
 }
 const fairGround=(x,y)=>y>112?[190,150,160]:Math.abs((x+20)%80-40)<27&&y>74?(Math.floor(x/9)%2&&y<88?[235,225,240]:[150,100,140]):[96,84,130]
-// The light in the room with many lamps, worked out once for each number of lamps.
+// The room with many lamps: where they hang, how much each one gives every spot, and pictures added up from that. Worked out once.
 const megaLight={}
 // A tiny picture made by following rays: a mirror ball, an orange ball and a floor. Worked out once, with and without the rays that go on from there.
 const traced={}
@@ -2666,22 +2666,57 @@ const scenes={
   return !stage?'Every spot guesses alone':stage<4?'Good finds get passed on':'Still one ray, far less noise'
  },
  beat:t=>({say:t<1700?'Every small square tries one lamp at random. Most of them pick a bad one':t<3800?'Squares ask their neighbours: did you find a better lamp? Good ones spread':'Now nearly every square knows a good lamp, with still only one ray each'})},
-'MegaLights-style Stochastic Lighting':{plainFirst:true,still:3900,
+'MegaLights-style Stochastic Lighting':{plainFirst:true,still:13400,loop:15000,
  draw(on,time){
   if(noted)return
-  const count=time<1000?4:time<2700?12:24,boxes=[[58,34,74,50],[112,72,130,90],[168,30,186,48],[220,74,236,92],[272,34,288,50],[30,88,44,102]]
-  const lamps=Array.from({length:32},(_,k)=>[14+(k*97)%296,10+(k*61)%100,[[255,170,80],[90,190,255],[255,100,170],[120,255,160]][k%4]]).filter(([x,y])=>!boxes.some(([l,t,r,b])=>x>l-4&&x<r+4&&y>t-4&&y<b+4)).concat([[96,56,[255,170,80]],[204,58,[90,190,255]],[150,106,[255,100,170]],[250,16,[120,255,160]],[18,60,[255,170,80]],[142,14,[90,190,255]]]).slice(0,32)
-  const n=Math.min(count,lamps.length)
-  megaLight[n]??=(()=>{const out=[];for(let y=1;y<116;y+=2)for(let x=1;x<320;x+=2){const l=[.1,.09,.14];for(const [lx,ly,c] of lamps.slice(0,n)){const k=1.15*Math.sqrt(4/n)/(1+((x-lx)**2+(y-ly)**2)/420);if(k>.02&&clear(lx,ly,x,y,boxes))for(let q=0;q<3;q++)l[q]+=k*c[q]/255}out.push(l)}return out})()
-  const light=megaLight[n],shot=Math.floor(time/110)
-  squares(2,(x,y)=>{const l=light[(y>>1)*160+(x>>1)],g=on?1+(chance(x>>1,y>>1,shot)-.5)*(.06+n*.018):1,own=(Math.floor(x/16)+Math.floor(y/16))%2?[178,160,190]:[160,142,176];return own.map((v,c)=>Math.min(255,v*l[c]*g))},0,116)
+  const boxes=[[58,34,74,50],[112,76,130,94],[172,30,190,48],[220,74,236,92],[272,34,288,50],[30,88,44,102]],colors=[[255,170,80],[90,190,255],[255,100,170],[120,255,160]]
+  const lamps=megaLight.lamps??=[[84,24],[226,22],[92,96],[208,104]].concat(Array.from({length:200},(_,k)=>[14+(k*97)%293,20+(k*61)%89])).reduce((kept,[x,y])=>!boxes.some(([l,t,r,b])=>x>l-6&&x<r+6&&y>t-6&&y<b+6)&&Math.hypot(x-150,y-62)>17&&!kept.some(([p,q])=>Math.hypot(x-p,y-q)<19)?[...kept,[x,y]]:kept,[]).slice(0,24).map(([x,y],k)=>[x,y,colors[k%4]])
+  const crowded=time>=5700,n=crowded?24:4,here=[150,62]
+  // How much every lamp gives every spot, worked out once. After that a picture only adds some of them up.
+  const give=megaLight.give??=lamps.map(([lx,ly])=>{const out=new Float32Array(160*58);for(let y=0;y<58;y++)for(let x=0;x<160;x++){const px=x*2+1,py=y*2+1,k=1/(1+((px-lx)**2+(py-ly)**2)/420);out[y*160+x]=clear(lx,ly,px,py,boxes)?k:-k}return out})
+  const add=(sum,i,k,much)=>{for(let c=0;c<3;c++)sum[i*3+c]+=much*lamps[k][2][c]/255}
+  const whole=many=>megaLight['all '+many]??=(()=>{const sum=new Float32Array(160*58*3);for(let k=0;k<many;k++)for(let i=0;i<160*58;i++)if(give[k][i]>0)add(sum,i,k,give[k][i]);return sum})()
+  // One moment: every spot follows two rays, to lamps drawn by chance. Strong and near ones come up more often.
+  const moment=shot=>megaLight['shot '+shot]??=(()=>{const sum=new Float32Array(160*58*3);for(let i=0;i<160*58;i++){let total=0;for(let k=0;k<24;k++)total+=Math.abs(give[k][i]);for(let q=0;q<2;q++){let r=chance(i%160,i/160|0,shot*2+q)*total,k=0;while(k<23&&(r-=Math.abs(give[k][i]))>0)k++;if(give[k][i]>0)add(sum,i,k,total/2)}}return sum})()
+  const soften=shots=>megaLight['mix '+shots]??=(()=>{const sum=new Float32Array(160*58*3);for(let s=0;s<shots;s++){const m=moment(s);for(let i=0;i<sum.length;i++)sum[i]+=m[i]/shots}return sum})()
+  const fill=9000,shots=time<10900?1:Math.min(16,2**Math.floor((time-10900)/450+1)),dark=clamp((time-700)/300)*(1-clamp((time-fill)/500)),strong=crowded?.62:1.5
+  const sum=on&&crowded?soften(shots):whole(n)
+  squares(2,(x,y)=>{const i=(y>>1)*160+(x>>1),own=(Math.floor(x/16)+Math.floor(y/16))%2?[178,160,190]:[160,142,176];return own.map((v,c)=>Math.min(255,v*(.1+(1-dark)*strong*sum[i*3+c]+dark*.14)))},0,116)
   for(const [l,t,r,b] of boxes){rect(l,t,r-l,b-t,'#e6dcff');rect(l+2,t+2,r-l-4,b-t-4,'#a79fbd')}
-  for(const [x,y,c] of lamps.slice(0,n)){disc(x,y,3,rgb(c));rect(x-1,y-1,3,3,'#ffffff')}
-  const cost=on?46:Math.min(196,16+n*8)
-  rect(0,116,320,26,'#120d26');write(42,133,n+' LAMPS','#ffffff',12);write(100,133,'COST',on?'#59ffd2':'#ff9a52',11);rect(120,123,196,12,'#372c66');rect(120,123,cost,12,cost>90?'#ff5a5a':on?'#59ffd2':'#ff9a52');rect(210,120,2,18,'#ffffff')
-  return on?'More lamps, same cost':cost>90?'Way over the limit':'Every lamp costs extra'
+  lamps.slice(0,n).forEach(([x,y,c])=>{disc(x,y,4,rgb(c));rect(x-1,y-1,3,3,'#ffffff')})
+  // A ray to a lamp. A block in between stops it: this spot is in that lamp's shadow.
+  const reach=([sx,sy],k,u,w)=>{const [lx,ly,c]=lamps[k];let stop=1;for(let v=.02;v<1;v+=.02)if(!clear(sx,sy,sx+(lx-sx)*v,sy+(ly-sy)*v,boxes)){stop=v;break}
+   const x=sx+(lx-sx)*Math.min(u,stop),y=sy+(ly-sy)*Math.min(u,stop);line(sx,sy,x,y,w,stop<1?'#8577b8':rgb(c));if(stop<1&&u>=stop&&w>1)for(const s of [1,-1])line(x-4,y-4*s,x+4,y+4*s,2,'#ff5a5a')}
+  let rays=on&&time>=1600?2:n
+  if(time>=700&&time<fill){
+   if(on&&time>=1600){
+    // Draw two lamps by chance, follow only those, then draw again.
+    const from=crowded?5800:1600,every=crowded?1100:1700,turn=Math.max(0,Math.floor((time-from)/every)),t=time-from-turn*every,picks=(crowded?[[0,7],[14,3],[9,20]]:[[0,2],[1,3],[0,1]])[Math.min(2,turn)]
+    if(t<520){
+     // Two dice roll and stop on two lamps.
+     const roll=Math.floor(time/90);for(let q=0;q<2;q++){const x=here[0]-20+q*22,y=here[1]-22+3*((roll+q)%2);rect(x-1,y-1,20,20,'#120d26');rect(x,y,18,18,'#fff6da');for(const [a,b] of [[0,0],[-5,-5],[5,5],[5,-5],[-5,5]].slice(roll%2,2+Math.floor(chance(roll,q)*4)))rect(x+8+a,y+8+b,3,3,'#231735')}
+     for(let q=0;q<2;q++){const [x,y]=lamps[t>360?picks[q]:Math.floor(chance(Math.floor(time/120),q)*n)];ring(x,y,9,'#ffffff',2,.2)}
+    }
+    else for(const k of picks){ring(lamps[k][0],lamps[k][1],9,'#ffffff',2,.2);reach(here,k,clamp((t-540)/200),3)}
+   }else{
+    const from=crowded?5900:800,gap=crowded?70:120;rays=0
+    for(let k=0;k<n;k++)if(time>from+k*gap){rays++;reach(here,k,clamp((time-from-k*gap)/300),n>4?2:3)}
+   }
+   disc(...here,5,'#120d26');disc(...here,4,'#ffffff')
+  }else if(time>=fill&&time<10900){
+   // Every other spot does the same thing.
+   for(let j=0;j<3;j++)for(let i=0;i<8;i++){const s=[22+i*40,22+j*36];if(boxes.some(([l,t,r,b])=>s[0]>l-3&&s[0]<r+3&&s[1]>t-3&&s[1]<b+3))continue
+    if(on)for(let q=0;q<2;q++){const near=lamps.map((l,k)=>[Math.hypot(l[0]-s[0],l[1]-s[1]),k]).sort((a,b)=>a[0]-b[0]);reach(s,near[Math.floor(chance(i,j,Math.floor(time/300)*2+q)*4)][1],1,1)}
+    else {ctx.save();ctx.globalAlpha=.4;for(let k=0;k<24;k++)reach(s,k,1,1);ctx.restore()}disc(...s,2,'#ffffff')}
+  }
+  rect(0,116,320,26,'#120d26');write(66,133,'RAYS PER SPOT',rays>4?'#ff7a5c':on&&time>=1600?'#59ffd2':'#ffffff',11);write(126,133,String(rays),'#ffffff',13)
+  for(let k=0;k<rays;k++)rect(142+k*7,123,5,12,rays>4?'#ff5a5a':on&&time>=1600?'#59ffd2':'#ff9a52')
+  if(on&&time>=1600&&time<fill)write(256,133,'DICE PICK 2 LAMPS','#fff6da',10)
+  if(on&&time>=10900)write(246,133,'BLEND LAST '+shots,'#ffffff',10)
+  if(!on||time<1600)return !crowded?'One spot asks every lamp':time<fill?'24 lamps, 24 rays for one spot':'Right, but far too much work'
+  return time<5700?'Draw two lamps, follow only those':time<fill?'24 lamps, still two rays':time<10900?'Every spot guesses: full of grain':'Blend the last pictures: the grain goes'
  },
- beat:t=>({say:t<1000?'A room from above. Four lamps, and each one throws shadows':t<2700?'Twelve lamps. The white line is all the time you have':'24 lamps. Trace a fixed number of rays, whatever the number of lamps, and the cost stays put. You pay with a little more grain'})},
+ beat:t=>({say:t<1600?'To light one spot, the game sends a ray to every lamp. A block in the way means shadow':t<5700?'Now draw two lamps by chance and follow only those. The next picture draws two others':t<9000?'With 24 lamps the old way needs 24 rays for one spot. By chance it still takes two':t<10900?'Every spot does this. With so few rays the picture is full of grain':'Blend in the last pictures, which are already paid for, and most of the grain goes. Every new picture still costs two rays per spot, not 24'})},
 'Physically Based Light Units (Lux, Lumens, Candela)':{plainFirst:true,still:3600,
  draw(on,time){
   if(noted)return
