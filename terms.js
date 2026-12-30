@@ -19,8 +19,10 @@ const changed={
  'Halation':'new',
  'TAAU / temporal upscaling':'new',
  'MSAA / FXAA / SMAA':'new',
+ 'Ghosting':'new',
  'Disocclusion':'new',
  'Denoising (SVGF / a-trous)':'new',
+ 'Specular aliasing':'new',
  'Anisotropic filtering':'new',
  'Blue noise / dithering':'new',
 }
@@ -499,6 +501,13 @@ const words={
  when:'FXAA is cheapest but softens text and texture. SMAA stays sharper. MSAA gives the cleanest outlines, but costs more and misses details inside a surface. None of them stops shimmer in motion very well.',
  prompt:'Add an anti-aliasing setting with Off, FXAA, SMAA and MSAA 4×. Run FXAA or SMAA after tone mapping and before the HUD. Offer MSAA only if the renderer is forward. Default to SMAA, and show the frame time of each one in debug mode.',
  versus:{'TAA (Temporal Anti-Aliasing)':'also uses earlier frames, which stops shimmer but can leave trails.'}},
+'Ghosting':{
+ is:'A fault where faint copies of a moving thing hang behind it.',
+ why:'To save work, many effects reuse earlier frames. When something moves and the game doesn’t throw the old picture away, you see where it used to be.',
+ seen:['Moving your mouse quickly on a slow screen','Text showing through from the other side of thin paper'],
+ when:'You don’t add it, you hunt it down. Look behind fast things on a plain background, and around rain, sparks and glass.',
+ prompt:'Find and fix ghosting. Check that every moving object writes motion vectors, including skinned, instanced and particle ones. In TAA, limit the old colour to the range of its 3×3 neighbours, and use 10% new colour per frame, rising to 30% on fast pixels. Test with a bright object crossing a dark wall.',
+ versus:{'Motion Blur':'is a smooth smear added on purpose.','Disocclusion':'is the moment that often causes it.'}},
 'Disocclusion':{
  is:'Something moves aside, and the game has to draw a spot it has never seen before.',
  why:'Effects that reuse earlier frames need something to reuse. A spot that was hidden a moment ago has no past, so the game must notice that and start over there, or it shows the old thing that stood in front.',
@@ -513,6 +522,13 @@ const words={
  when:'Needed for almost any real-time ray tracing. It can smear small shadows, and lag behind when lights change quickly.',
  prompt:'Denoise the ray-traced lighting with SVGF. Blend over time using motion vectors, estimate how noisy each pixel is, then run 5 à-trous passes with steps of 1, 2, 4, 8 and 16 pixels, guided by depth, normal and brightness. Filter light without the surface colour, and multiply the colour back in afterwards. Add a view of each pass.',
  versus:{'Blue noise / dithering':'spreads the noise so it is easier to remove. Denoising removes it.'}},
+'Specular aliasing':{
+ is:'A fault where shiny, bumpy surfaces sparkle with tiny dots that flash as you move.',
+ why:'Each tiny bump reflects light in its own direction. When many bumps share one pixel, the game picks just one of them, and a small move picks another. One frame it catches the light, the next it doesn’t.',
+ seen:['Sun glittering on small waves','Fresh snow that sparkles as you walk'],
+ when:'Look for it on wet roads, metal and rough stone, a bit away from the camera. Real glitter is meant to sparkle, so leave that alone.',
+ prompt:'Fix specular aliasing. When building mipmaps for normal maps, measure how much the normals vary and make the surface rougher by that amount. Also add roughness from how fast the normal changes across the screen, capped at 0.2. Test on wet stone with a slow camera move.',
+ versus:{'Image stability':'is the wider goal. This is one of the things that ruins it.','Temporal stability / flicker':'covers flicker of every kind, also when nothing moves.'}},
 'Anisotropic filtering':{
  is:'Floors and roads stay sharp far into the distance, instead of turning into a blur.',
  why:'A floor seen at a low angle is squashed, so one pixel covers a long, thin strip of it. The simple way takes a square patch instead, which mixes in too much from the sides. This takes several samples along the strip.',

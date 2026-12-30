@@ -1421,6 +1421,16 @@ const scenes={
   return on?'Three ways to smooth the steps':'Edges look like stairs'
  },
  beat:()=>({say:'Very close up. MSAA fixes the outline only, FXAA softens everything, SMAA smooths the steps and stays sharper'})},
+'Ghosting':{plainFirst:true,still:2350,
+ draw(on,time){
+  if(noted)return
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const at=ms=>-40+(ms%1600)*.26,x=at(time)
+  if(on){ctx.save();for(let k=4;k>0;k--){ctx.globalAlpha=.8*.68**k;scaled(x-k*46,108,2,()=>paintFox(0,0,false,time-k*120))}ctx.restore()}
+  scaled(x,108,2,()=>paintFox(0,0,false,time))
+  return on?'Old copies trail behind':'One clean fox'
+ },
+ beat:()=>({say:'This is a fault. Faint copies of the fox from earlier frames hang behind it'})},
 'Disocclusion':{plainFirst:true,still:2400,
  draw(on,time){
   if(noted)return
@@ -1471,6 +1481,23 @@ const scenes={
   return passes?(passes<4?'Cleaned '+passes+(passes>1?' times':' time'):'Smooth, and the edges are still sharp'):'Speckled'
  },
  beat:t=>({say:t<1600?'Only a few rays of light per spot, so the picture is full of specks':t<2950?'Each pass mixes a spot with neighbours on the same object, further and further out':'The specks are gone, and the ball and box keep their edges'})},
+'Specular aliasing':{plainFirst:true,still:2300,
+ draw(on,time){
+  if(noted)return
+  dusk([14,116,54],[300,116,50]);rect(0,0,320,142,'#120d2677');ground(0,116,320);rect(126,104,68,14,'#372c66');rect(126,104,68,3,'#8577b8')
+  const R=46,turn=time*.0011
+  squares(2,(x,y)=>{
+   const nx=(x-160)/R,ny=(y-60)/R,d=nx*nx+ny*ny;if(d>1)return
+   const nz=Math.sqrt(1-d),a=Math.atan2(nx,nz)+turn,b=Math.asin(ny)
+   // A surface full of tiny bumps. Each one tips the light a different way.
+   const u=Math.floor(a*26),v=Math.floor(b*26),tx=(chance(u&1023,v+99,1)-.5)*1.3,ty=(chance(u&1023,v+99,2)-.5)*1.3
+   const face=(p,q,r)=>{const l=Math.hypot(p,q,r);return Math.max(0,(-.42*p-.52*q+.74*r)/l)}
+   const shine=on?face(nx+tx,ny+ty,nz)**90*1.6:face(nx,ny,nz)**14*.75,body=.3+.7*Math.max(0,-.4*nx-.6*ny+.6*nz)
+   return blend([214*body,134*body,58*body],[255,250,225],clamp(shine))
+  },12,108)
+  return on?'Specks flicker and crawl':'One calm highlight'
+ },
+ beat:()=>({say:'This is a fault. The ball turns slowly, and tiny bright dots flash on and off instead of one soft shine'})},
 'Anisotropic filtering':{plainFirst:true,still:2500,
  draw(on,time){
   if(noted)return
