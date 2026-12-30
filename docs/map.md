@@ -58,6 +58,8 @@
 
 - New animations and explanations have to follow this standard: “it's happened once, it will happen again. So we need to make sure that it doesn't happen again.” (2026-12-30)
 
+- “i want to instead host this on github pages.” (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
