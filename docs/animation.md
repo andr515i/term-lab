@@ -6,6 +6,8 @@ Guide for [the Coyote time comparison](https://github.com/andr515i/term-lab/issu
 
 On a tile, one watch should be enough. Put the key on the character at the moment it is pressed. Yellow means pressed, mint means the game is holding on to it, and a grey crossed-out key was ignored. Where timing is the point, add the frame counter with one-word marks. Save sentences for the term page. When the rule changes where something ends up, show a pale ghost doing what would have happened without it, with a trail. When the rule changes how the picture looks, switch it on partway and label it Without, then With.
 
+When a term is felt or heard, draw the thing that makes it: the controller in your hands, its trigger, or a speaker. Put it beside the event that sets it off, and let both react at the same instant. (A guess, not tried yet.)
+
 ## Start with the difference
 
 Before drawing, finish this sentence. “When ___ happens, watch ___ because ___.” For coyote time, when the fox presses jump in midair, watch its feet because a short grace period can still turn a fall into a jump.

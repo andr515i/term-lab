@@ -276,6 +276,21 @@ const tumble=(()=>{
  }
  return poses
 })()
+// Things you feel or hear are shown on the thing that makes them: the controller in your hands, or a speaker.
+// buzz runs from 0 to 1. heavy lights the big motor in the left grip, otherwise the small one on the right.
+function gamepad(x,y,buzz,ms,heavy){
+ x+=Math.round(buzz*7*Math.sin(ms/13));y+=Math.round(buzz*3*Math.cos(ms/17))
+ const body='#e6dcff',dark='#372c66'
+ disc(x-29,y+13,15,body);disc(x+29,y+13,15,body);rect(x-38,y-16,77,30,body);rect(x-34,y-19,69,4,body)
+ rect(x-34,y-24,18,5,'#a79fbd');rect(x+17,y-24,18,5,'#a79fbd')
+ rect(x-31,y-7,13,5,dark);rect(x-27,y-11,5,13,dark)
+ for(const [a,b] of [[25,-11],[25,-1],[20,-6],[30,-6]])rect(x+a-2,y+b-1,5,5,a===25?'#ff9a52':'#3fa892')
+ disc(x-12,y+6,7,dark);disc(x+12,y+6,7,dark);disc(x-12,y+5,4,'#8577b8');disc(x+12,y+5,4,'#8577b8')
+ if(buzz<.05)return
+ const side=heavy?-1:1
+ disc(x+side*31,y+16,Math.round(5+5*buzz),'#ff6b3d');disc(x+side*31,y+16,Math.round(2+3*buzz),'#fff3b1')
+ for(const s of heavy?[-1,1]:[1])for(let k=0;k<1+Math.round(buzz*2);k++)for(let j=-3;j<=3;j++)rect(x+s*(53+k*8-Math.abs(j)),y+4+j*(4+k),3,4,'#ffdf91')
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -786,6 +801,82 @@ const scenes={
   return age>900?'Running':on?'Pop! +1':'Coin gone'
  },
  beat:t=>({say:t<900?'Running to pick up coins':t<1800?'A pop, sparks, a bounce and a tiny shake':'Same coin. It only feels better'})},
+'Feedback layering (sound + visual + haptic)':{still:2230,
+ draw(on,time){
+  dusk([9,108,48]);ground(0,108,320)
+  const hits=[900,2150,3400],last=hits.findLast(at=>time>=at),age=last===undefined?9999:time-last,next=hits.find(at=>time<at)??9999
+  const wind=clamp(1-(next-time)/350),go=age<450?1-smooth(age/450):0,force=age<500?1-age/500:0
+  const x=62-12*wind+18*go
+  dummy(94+Math.round(9*force),108);chunk(x,108,32,32,'#ff892c','#ffc27d',-8*wind+8*go)
+  burst(93,90,age/450,'#fff3b1',30)
+  rect(158,0,162,142,'#17102e')
+  const live=[true,on,on]
+  live.forEach((lit,k)=>{if(lit&&force>0)rect(162,4+k*46,154,42,`rgba(255,223,145,${(.5*force).toFixed(2)})`)})
+  const tint=k=>live[k]?'#fff6da':'#554d69'
+  // See: an eye with a flash.
+  for(let k=-14;k<=14;k++){const h=Math.round(9*(1-(k/15)**2));rect(196+k,25-h,1,h*2,tint(0))}
+  disc(196,25,5,'#120d26');burst(262,25,age/450,'#fff3b1',12,8);if(age>=450)rect(260,23,4,4,'#554d69')
+  // Hear: a speaker with sound waves.
+  rect(182,65,9,12,tint(1));for(let k=0;k<11;k++)rect(191+k,65-k,1,12+k*2,tint(1))
+  if(on&&force>0)for(let k=0;k<4;k++){const r=8+k*11+age/40;for(let a=-.6;a<=.6;a+=.12)rect(204+r*Math.cos(a),71+r*Math.sin(a),3,3,'#59ffd2')}
+  else rect(222,70,76,2,'#554d69')
+  // Feel: the controller, small.
+  const buzz=on?force:0,gx=196+Math.round(5*buzz*Math.sin(time/13)),pad=tint(2)
+  disc(gx-13,121,7,pad);disc(gx+13,121,7,pad);rect(gx-17,109,35,13,pad);rect(gx-13,113,7,3,'#120d26');rect(gx-11,111,3,7,'#120d26');rect(gx+9,113,4,4,'#120d26')
+  for(let k=0;k<38;k++)rect(222+k*2,117+Math.round(14*buzz*Math.sin(k*1.9+time/20)*Math.sin(k/38*3.14)),2,on&&buzz>0?4:2,on&&buzz>0?'#ff9a52':'#554d69')
+  return force>0?(on?'See it, hear it, feel it':'Only seen'):'Waiting'
+ },
+ beat:t=>({say:t<900?'Eyes, ears and hands are waiting':t<1500?'One hit reaches all three at the same instant':'You believe a hit that every sense agrees on'})},
+'Haptics / rumble':{still:3560,
+ draw(on,time){
+  dusk([9,108,48]);ground(0,108,320)
+  // Heavy, light, heavy.
+  const lands=[[900,1],[2250,0],[3500,1]]
+  let age=9999,heavy=1
+  for(const [at,big] of lands)if(time>=at){age=time-at;heavy=big}
+  const next=lands.find(([at])=>time<at),coming=next&&next[0]-time<600?1-(next[0]-time)/600:0
+  const drop=(big,y)=>big?chunk(82,y,50,44,'#7d8bb8','#b8c6ee'):(rect(74,y-14,16,14,'#ffd34d'),rect(74,y-14,16,3,'#fff3b1'))
+  if(coming)drop(next[1],108-130*(1-coming*coming))
+  else if(age<750)drop(heavy,108)
+  if(heavy){dust(56,107,age/450);dust(108,107,age/450)}else dust(82,107,age/300)
+  rect(164,0,156,142,'#17102e')
+  const length=heavy?750:380,buzz=on?(heavy?1:.4)*clamp(1-age/length):0
+  gamepad(242,66,buzz,time,heavy)
+  return buzz>.05?(heavy?'Strong shake':'Light tap'):age<length?'Nothing in your hands':'Still'
+ },
+ beat:t=>({say:t<900?'Something heavy is falling':t<2000?'A heavy landing shakes the controller hard':t<2900?'A small one is only a tap':'Your hands know how big it was'})},
+'Adaptive triggers':{still:3500,
+ draw(on,time){
+  dusk([300,120,50]);rect(164,0,156,142,'#170e4399');rect(0,0,164,142,'#17102e')
+  // Two shots. The finger pushes equally hard in both.
+  const second=time>=1600,t=time-(second?1900:200),hold=second?2100:1100,fired=t-hold
+  const pull=on?1-(1-clamp(t/(second?1900:1000)))**2:clamp(t/130),p=fired<0?clamp(pull):1-clamp(fired/120)
+  const draw=fired<0?(on?p:clamp(t/(second?1900:1000))):0
+  // The shell, then the trigger swinging into it, with a spring between them.
+  const a=.62-.8*p,px=70,py=30,tx=px+66*Math.sin(a),ty=py+66*Math.cos(a),mx=px+44*Math.sin(a),my=py+44*Math.cos(a)
+  rect(0,18,58,106,'#e6dcff');rect(0,18,58,5,'#fff');rect(52,18,26,16,'#e6dcff')
+  const force=on&&fired<0?p:0,hot=force>.66?'#ff6b3d':force>.33?'#ff9a52':force>0?'#ffdf91':'#8577b8'
+  for(let k=0;k<=24;k++)rect(58+(mx-60)*k/24,my+(k%4<2?-1:1)*(k%2?3:7),on?4:2,on?4:2,on?hot:'#554d69')
+  line(px,py,tx,ty,10,'#8577b8');line(px+2,py,tx+2,ty,4,'#c9bfe6');disc(px,py,6,'#554d69')
+  const shake=force>.6?Math.round(Math.sin(time/16)*1.5):0
+  const fx=fired<0&&t>0?mx+13+shake:mx+30
+  line(fx,my,154,my+(154-fx)*.17,18,'#ffb98a');disc(Math.round(fx),Math.round(my),9,'#ffb98a');rect(fx-5,my-7,8,6,'#ffe0c8')
+  // How hard the trigger pushes back.
+  for(let k=0;k<3;k++){
+   const lit=force>k*.3+.04,x=84+k*19
+   for(let j=0;j<8;j++)rect(x+j,118-(8-j),2,(8-j)*2,lit?hot:'#372c66')
+   rect(x-6,115,7,6,lit?hot:'#372c66')
+  }
+  // The bow it controls.
+  const bx=258,by=72,pullx=bx-10-38*draw
+  for(let k=-10;k<=10;k++)rect(bx+16-k*k*(.2+.08*draw),by+k*(4.6-.5*draw),5,6,'#c97b43')
+  const end=[bx-6-8*draw,42-5*draw]
+  line(end[0],by-end[1],pullx,by,1.5,'#fff6da');line(end[0],by+end[1],pullx,by,1.5,'#fff6da')
+  const fly=fired>0?fired*.5:0,ax=pullx+fly
+  if(t>0&&ax<330||t<=0){line(ax,by,ax+54,by,3,'#fff6da');for(let k=0;k<6;k++)rect(ax+54+k,by-6+k,2,12-k*2,'#59ffd2');rect(ax,by-4,8,8,'#ff9a52')}
+  return t<=0?'Ready':fired<0?(on?'Pushes back harder and harder':'Goes in with no effort'):'Let go'
+ },
+ beat:t=>({say:t<1600?'The trigger on the controller draws the bow':t<4000?'The further you draw, the harder the trigger pushes back':'Let go, and the push is gone'})},
 }
 
 // What explains a scene without sentences.

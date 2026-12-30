@@ -977,7 +977,7 @@ function tileView(card,i){
  return view
 }
 // These only make sense next to the plain picture, so a tile starts without them and then switches.
-const appears=new Set(['Vignette','Bloom','Squash & stretch','Juice'].map(find))
+const appears=new Set(['Vignette','Bloom','Squash & stretch','Juice','Feedback layering (sound + visual + haptic)','Haptics / rumble','Adaptive triggers'].map(find))
 function paint(tile,ms){
  const on=!appears.has(tile.i)||ms>=1600
  ctx=tile.canvas.getContext('2d');scene(on,tile.i,ms,true)
