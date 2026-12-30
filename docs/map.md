@@ -48,6 +48,10 @@
 
 - “all the camera concepts seem good.” The first nine Lighting terms: “also looks good.” Put everything on the main branch, “so that we get everything up to date.” (2026-12-30)
 
+- The other 39 Lighting terms: “we can use this as is. I think you can merge them.” They are in on trust, not checked by the learner: “we have moved way past where I can confidently say when something is wrong or bad. So I need to trust you on these.” (2026-12-30)
+
+- “I guess I just need to work out what each of them does so that I actually know them.” Some terms are still unclear, such as DDGI. (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
