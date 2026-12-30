@@ -3,6 +3,7 @@
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Caustics':'updated',
+ 'LTC Area Lights':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -739,10 +740,10 @@ const words={
  prompt:'Add a physically based sky. Use precomputed atmospheric scattering with Rayleigh, Mie and ozone, stored in small lookup tables. The only main input is the direction of the sun. Sun at noon: 100,000 lux, sun disc 0.53 degrees wide, coloured by the same atmosphere. Feed the sky into the sky light and the fog. Add sliders for haze and sun height, and use auto exposure.',
  versus:{'Time-of-Day Lighting':'moves the sun. This works out what colour the sky gets.','Aerial Perspective':'is the same air, seen in front of faraway hills.'}},
 'LTC Area Lights':{
- is:'A quick piece of maths that shows the true shape of a glowing panel in shiny and dull surfaces.',
- why:'Games like to pretend a lamp is a tiny dot, because that is easy to work out. But a screen should shine in a wet floor as a rectangle, not a dot. LTC bends the hard sum into one with a ready answer, so you get the shape without noise. The letters stand for “linearly transformed cosines”.',
+ is:'A quick way to give a wide lamp, such as a screen or a neon tube, a reflection with its real shape.',
+ why:'Games like to pretend a lamp is one tiny dot, because that is easy to work out. A dot leaves a small round reflection in the floor, even when the lamp is a wide screen.\nA wide lamp is really a lot of dots side by side. Working out the light of a thousand dots gives the right reflection, but it is too slow.\nThink of a tiled floor: you don’t count the tiles, you measure the sides and multiply. LTC does that with light. It takes the four corners of the lamp, and one sum gives the reflection of the whole panel, sharp on a wet floor and blurry on a rough one.\nThe letters stand for “linearly transformed cosines”, the maths behind that sum.',
  seen:['The long shine of a shop window on a wet street','A TV mirrored in a polished table'],
- when:'Use it for screens, neon tubes and windows near smooth floors. It only does the light, not the soft shadow, so you need something else for that. Each one costs more than a simple lamp.',
+ when:'Use it for screens, neon tubes and windows near smooth floors. It only does the light, not the shadows, so you need something else for those. Each one costs more than a simple lamp.',
  prompt:'Add rectangular area lights with linearly transformed cosines. Use the published 64×64 lookup tables for GGX (matrix and magnitude). Per pixel, transform the four corners, clip them to the horizon and integrate the polygon edges, once for the soft part and once for the shine. Support one-sided and two-sided panels. Combine with ray-traced or PCSS shadows if we have them, and build a test floor with roughness from 0 to 1.',
  versus:{'Point / Spot / Rect / Area Lights':'are the lamps themselves. LTC is one way to work out the area ones.','GGX / Microfacet BRDF':'describes how shiny surfaces reflect. LTC copies that for whole panels.'}},
 'IES Light Profiles':{

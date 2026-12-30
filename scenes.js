@@ -2397,26 +2397,52 @@ const scenes={
   return !on?'The sky stays blue, even at sunset':high>.55?'High sun: a short way through the air':high>.12?'Lower: a longer way, and it gets warmer':'Very low: only orange and red get through'
  },
  beat:t=>({say:t<1520||t>4080?'High up, sunlight takes a short road through the air. The air scatters blue, so the sky is blue':'Low down, the road is long. The blue gets lost on the way, and orange is left'})},
-'LTC Area Lights':{plainFirst:true,still:3400,
+'LTC Area Lights':{plainFirst:true,still:8600,loop:14400,
  draw(on,time){
   if(noted)return
-  const sway=16*Math.sin(time/4800*6.283),at=n=>54+n*106+sway,half=24,top=26,low=58,horizon=66,rough=[.05,.35,.9]
-  rect(0,0,320,horizon,'#1f1838');for(let k=0;k<3;k++)write([54,160,266][k],138,['WET','SMOOTH','ROUGH'][k],on?'#59ffd2':'#ff9a52',11)
-  for(let n=0;n<3;n++){rect(at(n)-half-3,top-3,half*2+6,low-top+6,'#0b0818');rect(at(n)-half,top,half*2,low-top,'#ffeccb')}
-  const s=(v,w)=>.5+.5*Math.tanh(v/w)
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),left=100,right=220,top=12,low=42,horizon=58,mid=[160,27]
+  const rough=between(9700,11200)*(1-between(13200,14000)),tidy=(v,w)=>.5+.5*Math.tanh(v/w)
+  // With: first a few dots, then a thousand, then only the four corners.
+  const dots=Array.from({length:15},(_,k)=>[left+12+k%5*24,top+5+Math.floor(k/5)*10]),born=k=>1600+k*200,crowd=on?between(5000,5500):0,wipe=on?between(6500,6800):0,shape=on?between(8000,8500):0
+  const lone=on?1-between(1600,1800):1,landed=dots.map((_,k)=>on?clamp((time-born(k)-260)/120)*(1-crowd):0)
+  const spot=(x,m,px,py,wx,wy)=>Math.exp(-(((x-px)/wx)**2+((m-py)/wy)**2))
   squares(2,(x,y)=>{
-   const n=x<107?0:x<213?1:2,lx=at(n),r=rough[n],d=y-horizon,mirror=horizon-d
-   if(Math.abs(x-107)<2||Math.abs(x-213)<2)return [18,13,38]
-   let k
-   // The lamp's own shape, mirrored in the floor. The rougher the floor, the softer and longer it gets.
-   if(on){const w=1.5+r*14*(1+d/60),v=2+r*34;k=s(x-lx+half,w)*s(lx+half-x,w)*s(low-mirror+r*d*.5,v)*s(mirror-top+r*46,v)*(1.05-r*.4)}
-   // A single point in the middle of the lamp instead.
-   else{const w=5+r*24;k=Math.exp(-(((x-lx)/w)**2+((mirror-(top+low)/2)/(w*1.7))**2))*(1.05-r*.4)}
-   const own=blend([44,34,70],[66,50,88],d/70),l=.35/(1+((x-lx)/120)**2);return own.map((v,c)=>Math.min(255,v*(.7+l)+k*[255,232,196][c]*.92))
-  },horizon,126)
-  return on?'The floor shows the shape of the lamp':'A big lamp, but only a round dot'
+   const d=y-horizon
+   if(d<0)return blend([38,29,66],[50,38,82],y/horizon)
+   // Look at the floor, see what is above it. The rougher the floor, the softer and longer the shine.
+   const m=horizon-d,w=1.2+rough*15,v=1.2+rough*17
+   const panel=tidy(x-left,w)*tidy(right-x,w)*tidy(low-m+rough*8,v)*tidy(m-top+rough*16,v)*(1-rough*.3)
+   let k=lone*spot(x,m,...mid,8+rough*14,8+rough*14)*(1.1-rough*.45)
+   if(on)k+=landed.reduce((s,l,n)=>l?s+l*spot(x,m,...dots[n],8,4.5)*.75:s,0)+panel*(crowd*(1-wipe)+shape)
+   const grain=1+(chance(x|0,y|0)-.5)*(.12+rough*.7),own=blend([40,30,66],[70,52,96],d/84);return own.map((c,n)=>Math.min(255,c*grain+k*[255,226,176][n]*.9*(rough?.6+.4*grain:1)))
+  })
+  rect(0,horizon-1,320,2,'#120d26')
+  // The lamp is always the same wide panel. Without only counts its middle.
+  const dim=.75*between(700,1000)*(on?1-between(8000,8400):1)
+  rect(left-3,top-3,right-left+6,low-top+6,'#0b0818');rect(left,top,right-left,low-top,rgb(blend([255,236,200],[112,92,104],dim)))
+  scaled(52,86,2,()=>paintFox(0,0,false,0))
+  const drop=(x,y,u)=>{if(u>0&&u<1)disc(Math.round(x),Math.round(y+(2*horizon-2*y)*u),3,'#fff6da')}
+  if(lone&&time>700){disc(...mid,5,'#fff6da');if(time<1600||!on)for(let y=mid[1]+8;y<2*horizon-mid[1]-9;y+=6)rect(159,y,2,3,'#fff6da');ring(...mid,9,'#ff9a52',2,.4)}
+  if(on){
+   dots.forEach(([x,y],k)=>{const u=(time-born(k))/300;if(u>0&&crowd<1&&wipe<1){disc(x,y,3,'#fff6da');drop(x,y,u)}})
+   if(crowd&&wipe<1){ctx.save();ctx.globalAlpha=1-wipe;for(let y=top+2;y<low;y+=3)for(let x=left+2;x<right;x+=3)if(chance(x,y)<crowd)rect(x,y,2,2,'#fff6da');ctx.restore()}
+   if(time>6900&&time<9700){
+    const c=[[left,top],[right,top],[right,low],[left,low]],go=clamp((time-7200)/800)
+    c.forEach(([x,y],k)=>{
+     const [a,b]=c[(k+1)%4],f=v=>2*horizon-v
+     // The same four corners, seen in the floor.
+     line(x,y,x+(a-x)*go,y+(b-y)*go,2,'#59ffd2');if(time<9000)line(x,f(y),x+(a-x)*go,f(y)+(f(b)-f(y))*go,2,'#59ffd2')
+     disc(x,y,time<7300?6:4,'#59ffd2');if(time<9000)disc(x,f(y),4,'#59ffd2')
+    })
+   }
+  }
+  const n=dots.filter((_,k)=>time>born(k)).length,label=time<700?'':!on||time<=1600?'LAMP = 1 DOT':time<5000?'LAMP = '+n+(n>1?' DOTS':' DOT'):time<6900?'MANY DOTS: SLOW':time<8000?'MEASURE 4 CORNERS':'4 CORNERS, 1 SUM'
+  if(label){rect(92,122,136,17,'#120d26');write(160,134,label,on&&time>=6900?'#59ffd2':on&&time>=1800&&time<5000?'#fff6da':'#ff9a52',11)}
+  if(time>9600){rect(236,122,80,17,'#120d26');write(276,134,rough>.5?'ROUGH FLOOR':'WET FLOOR','#fff6da',10)}
+  if(!on||time<1600)return time<700?'A wide lamp above a wet floor':time<9700?'It counts as one dot, so the shine is round':rough>.5?'Still round on a rough floor':'Still round'
+  return time<5000?'Every dot adds its own shine':time<6900?'Many dots give the right shape, slowly':time<9700?'Measure the corners, don’t count the dots':rough>.5?'A rough floor makes it soft':'A wet floor makes it sharp'
  },
- beat:()=>({say:'The lamp is a wide panel. Its shine in the floor should be wide too, sharp where it is wet and soft where it is rough'})},
+ beat:t=>({say:t<1600?'The lamp is a wide panel, but the game counts it as one dot in the middle. So its shine is a small round spot':t<5000?'A panel is really a lot of dots side by side. Each one leaves its own shine, and together they get wide':t<6900?'Counting hundreds of dots gives the right shape, but it is much too slow':t<9700?'LTC measures the four corners instead, the way you measure a floor instead of counting its tiles. One sum gives the same wide shine':t<10450||t>13600?'On a wet floor the shine is sharp':'On a rough floor the same shine turns soft and blurry'})},
 'IES Light Profiles':{plainFirst:true,still:3000,
  draw(on,time){
   if(noted)return

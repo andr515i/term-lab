@@ -109,5 +109,16 @@
    "Without, the light goes straight through the same waves"
   ],
   "told": "Two viewers retold every step and why: curved water bends the light, and where it gathers the floor gets bright. Unclear to them: how the slanted floor fits the side view, and why water bends light at all. The drawing was made lighter to run afterwards."
+ },
+ "LTC Area Lights": {
+  "fingerprint": "a190030d6f",
+  "steps": [
+   "The game counts a wide lamp as one dot, so the shine is round",
+   "Every dot on the lamp leaves its own shine, together they are wide",
+   "Many dots are right but slow",
+   "The four corners give the same shape in one sum",
+   "Sharp on a wet floor, soft on a rough one"
+  ],
+  "told": "STILL A MISS. Two viewers retold every step, but both called it half explained: they did not see how four corners can be enough. The tiled floor comparison (measure the sides, don’t count the tiles) was added after that. A third, stronger viewer retold it without that complaint. The learner has to judge this one."
  }
 }
