@@ -4,7 +4,7 @@
 
 A personal game development glossary. Make each term easier to learn by showing the same example with and without the feature. Keep the input fixed and make its effect easy to see.
 
-The current app is a standalone `index.html`. Open it directly in a browser. The original study list, aliases and local progress belong to the learner.
+Open `index.html` directly in a browser. There is nothing to build. `terms.js` holds the words and prompts, `scenes.js` holds the animations, and `index.html` holds the study list, the look and the page itself. The original study list, aliases and local progress belong to the learner.
 
 ## Where to look
 

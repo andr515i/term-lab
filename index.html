@@ -55,6 +55,7 @@ canvas{width:100%;display:block;image-rendering:pixelated}
 .words .pick{margin-top:-3px}
 .view+.words{background:var(--c)}.view+.words :is(p,.open){color:var(--night)}.view+.words p{font-weight:600}
 .view+.words .pick:not([aria-pressed=true]){border-color:var(--night)}
+.texts{margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}.tiles:empty,.chips:empty{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .chip{display:flex;border-radius:99px;background:var(--deep);overflow:hidden}
 .chip button{border:0;background:none;min-height:38px;padding:6px 8px 6px 16px;font-size:15px}
@@ -941,9 +942,9 @@ function buildTiles(){
  for(const [name,ids] of groups){
   const found=ids.filter(matches)
   if(!found.length)continue
-  const block=tint(el('div'),name),title=el('h2','',name),grid=el('div','tiles'),chips=el('div','chips')
+  const block=tint(el('div'),name),title=el('h2','',name),grid=el('div','tiles'),texts=el('div','tiles texts'),chips=el('div','chips')
   block.id='group-'+slug(name);title.append(el('small','',found.length+(found.length===1?' term':' terms')))
-  block.append(title,grid,chips)
+  block.append(title,grid,texts,chips)
   for(const i of [...found.filter(animated),...found.filter(i=>!animated(i))]){
    if(!list[i].words){
     const chip=el('span','chip');chip.append(button(list[i].name,()=>openTerm(i)),pickButton(i,true));chips.append(chip);continue
@@ -951,7 +952,7 @@ function buildTiles(){
    const card=el('div','tile'),text=el('div','words'),h=el('h3')
    if(animated(i))card.append(tileView(card,i))
    h.append(button(list[i].name,()=>openTerm(i),'open'))
-   text.append(pickButton(i),h,el('p','',list[i].words.is));card.append(text);grid.append(card)
+   text.append(pickButton(i),h,el('p','',list[i].words.is));card.append(text);(animated(i)?grid:texts).append(card)
   }
   tileRoot.append(block)
  }
