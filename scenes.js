@@ -190,6 +190,8 @@ function dust(x,y,age){
  if(age<0||age>1)return
  for(let k=0;k<8;k++)rect(x+(k%2?1:-1)*(8+k*4*age),y-3-(k%4)*5*age,3,3,'#ffd2af')
 }
+// How fast the fox is going, above its head.
+function meter(x,y,amount){rect(x-20,y-10,40,8,'#120d26');rect(x-18,y-8,36*amount,4,'#59ffd2')}
 const dummy=(x,y)=>{rect(x,y-27,27,27,'#7df6de');eyes(x+5,y-21)}
 const scenes={
 'Air control':{still:2300,
@@ -299,6 +301,131 @@ const scenes={
   return time<600?'Standing':time<1300?(on?'Winding up':'Standing'):u<1?'In the air':on&&after<1100?'Settling':'Landed'
  },
  beat:t=>({say:t<600?'About to jump':t<1300?'Crouch first: anticipation':t<2600?'Stretch into the jump':t<3700?'Squash, then wobble to a stop: follow-through':'Now it feels alive'})},
+'Variable jump height':{still:2750,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  rect(87,102,8,6,'#211934');rect(87,102,8,2,'#ffca91')
+  rect(184,82,10,26,'#211934');rect(184,82,10,2,'#ffca91')
+  const hop=on?clamp((time-700)/700):clamp((time-700)/1300),jump=clamp((time-2200)/1300)
+  const y=108-(on?96:232)*hop*(1-hop)-232*jump*(1-jump)
+  drawFox(30+time*.055,y,y<108,time)
+  return time<700?'Running':time<2200?(on?'Small hop':'Full jump'):jump<1?'Full jump':'Running'
+ },
+ beat:t=>({say:t<700?'A small rock, then a tall one':t<2200?'A quick tap gives a small hop':t<3500?'Holding the button gives the full jump':'One button, two sizes of jump'})},
+'Apex hang / gravity modulation':{still:2150,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const u=clamp((time-700)/2000),hang=clamp((time-1500)/900),drop=clamp((time-2400)/420)
+  let h=4*u*(1-u)
+  if(on&&time>1500)h=(.96+.16*hang*(1-hang))*(1-drop*drop)
+  const x=55+time*.05,y=108-60*h
+  if(on&&hang>0&&hang<1)for(let k=0;k<4;k++)rect(x-18+k*9,y+4,5,2,'#59ffd2')
+  drawFox(x,y,h>0,h>0?0:time)
+  return h===0?'Running':time<1500?'Rising':on?(hang<1?'Hanging':'Dropping fast'):u<.5?'Rising':'Falling'
+ },
+ beat:t=>({say:t<700?'About to jump':t<1500?'Up, as usual':t<2400?'Gravity eases off at the top':t<2820?'Then pulls harder on the way down':'A floaty top and a snappy landing'})},
+'Corner correction':{still:1560,
+ draw(on,time){
+  dusk([9,108,48],[290,74,40]);ground(0,108,204);ground(204,74,116)
+  rect(110,38,50,20,'#4e3168');rect(110,38,50,2,'#ffca91');rect(110,55,50,3,'#211934')
+  const rise=clamp((time-1175)/225),up=clamp((time-1400)/600),over=clamp((time-2000)/700),back=clamp((time-1400)/400)
+  let x=Math.min(176,60+time*.116),y=108-30*rise
+  if(on&&up>0){x=176+8*clamp((time-1400)/180);y=78-42*(1-(1-up)**2)}
+  if(on&&over>0){x=184+62*over;y=36+38*over*over}
+  if(on&&over===1)x=Math.min(292,246+(time-2700)*.055)
+  if(!on&&back>0)y=78+30*back*back
+  if(on)rect(154,56,6,3,'#59ffd2')
+  const air=on?rise>0&&over<1:rise>0&&back<1
+  drawFox(x,y,air,air||!on&&rise===1||x===292?0:time)
+  if(time>=1400&&time<1750)for(let k=0;k<5;k++)rect(151+k*4,61+k%2*4,3,3,on?'#59ffd2':'#fff3b1')
+  return rise===0?'Running':time<1400?'Jumping':on?(time<1580?'Nudged aside':over<1?'Still rising':'Made it'):back<1?'Bumped its head':'Back on the ground'
+ },
+ beat:t=>({say:t<1400?'Jumping up beside a ledge':t<1580?'The fox clips the corner, and the game nudges it aside':t<2700?'The jump carries on':'Made it up'})},
+'Slope handling':{still:2350,
+ draw(on,time){
+  dusk([9,70,40],[300,110,50])
+  const height=x=>70+40*clamp((x-90)/110)
+  for(let x=0;x<320;x+=2){
+   const y=Math.round(height(x))
+   rect(x,y,2,150,'#211934');rect(x,y,2,7+Math.floor(x/5)*85%11,'#4e3168');rect(x,y,2,4,'#ad5483');rect(x,y,2,2,'#ffca91')
+  }
+  const x=30+time*.055
+  let y=height(x)
+  if(!on)for(const [from,to,lift] of [[90,140,17],[140,178,12],[178,206,8]])if(x>from&&x<to){
+   const v=(x-from)/(to-from);y=height(from)+(height(to)-height(from))*v-4*lift*v*(1-v)
+  }
+  const air=y<height(x)-1
+  drawFox(x,y,air,air?0:time)
+  return x<90?'Running':x<200?(on?'Sticks to the slope':air?'Bouncing':'Touching down'):'Running'
+ },
+ beat:t=>({say:t<1100?'A slope ahead':t<3150?'Feet stay on the ground all the way down':'No bouncing'})},
+'Acceleration curves':{still:1750,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const t=Math.max(0,time-800),ramp=1100
+  const speed=on?clamp(t/ramp):+(t>0)
+  const x=Math.min(290,50+.095*(on?t<ramp?t*t/2/ramp:t-ramp/2:t))
+  meter(x,65,x===290?0:speed)
+  drawFox(x,108,false,t>0&&x<290?time*(on?.6+.4*speed:1):0)
+  if(on&&t>0&&t<ramp)for(let k=0;k<3;k++)rect(x-26-k*6,105-(time/60+k*3)%7,3,3,'#ffd2af')
+  return t===0?'Standing':speed<1?'Speeding up':x<290?'Full speed':'Arrived'
+ },
+ beat:t=>({say:t<800?'Standing still':t<1900?'Speed builds up. The bar shows how fast':'Full speed'})},
+'Deceleration / friction curves':{still:2150,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const t=Math.max(0,time-1700),stop=1100,v=on?clamp(t/stop):+(t>0)
+  const x=20+.095*Math.min(time,1700)+(on?.095*stop*(v-v*v/2):0)
+  meter(x,65,1-v)
+  drawFox(x,108,false,t===0?time:0)
+  if(on&&v>0&&v<1)for(let k=0;k<4;k++)rect(x+16+k*5,105-(k*5+time/50)%9,3,3,'#ffd2af')
+  return t===0?'Full speed':v<1?'Sliding to a stop':'Stopped'
+ },
+ beat:t=>({say:t<1700?'Running at full speed':t<2800?'Let go, and the speed drains away':'Stopped'})},
+'Momentum preservation':{still:2050,
+ draw(on,time){
+  dusk([9,98,48],[306,98,50]);ground(0,98,122);ground(232,98,90)
+  const u=Math.max(0,(time-1200)/1400),fast=time<1200||on
+  let x=time<1200?112-(1200-time)*.107:112+(on?140:70)*u,y=98-190*u*(1-u)
+  if(on&&u>=1){x=Math.min(290,252+(time-2600)*.1);y=98}
+  if(fast&&x<290)for(let k=0;k<3;k++)rect(x-46-k*3,y-15+k*5,18,2,'#fff3b1')
+  if(y<164)drawFox(x,y,u>0&&(u<1||!on),u>0&&u<1||x===290?0:time)
+  return u===0?'Sprinting':u<1?(on?'Keeps its speed':'Speed cut'):on?'Gap cleared':'Fell short'
+ },
+ beat:t=>({say:t<1200?'Going faster than normal':t<2600?'The extra speed carries into the jump':'Far enough to clear the gap'})},
+'Squash & stretch':{still:2800,
+ draw(on,time){
+  dusk([9,108,48],[300,108,50]);ground(0,108,320)
+  const v=time%800/800,speed=Math.abs(1-2*v),lift=220*v*(1-v)
+  // Stretch grows with speed, then flips to a squash right at the floor.
+  const s=!on?0:speed<.86?.3*speed*speed:.22-.6*(speed-.86)/.14
+  const h=Math.round(30*(1+s)),w=Math.round(30/(1+s)),x=95+time*.038
+  for(let j=0;j<h;j++){
+   const half=Math.round(w/2*Math.sqrt(1-((j+.5)/h*2-1)**2))
+   rect(x-half,108-lift-h+j,half*2,1,j<h*.3?'#ffc27d':j<h*.75?'#ff892c':'#c14324')
+  }
+  eyes(x+w*.05,108-lift-h*.65);eyes(x+w*.28,108-lift-h*.65)
+  if(v<.2&&time>800)dust(x,107,v*5)
+  return speed>.88?(on?'Squash':'Landing'):on&&speed>.45?'Stretch':'In the air'
+ },
+ beat:()=>({say:'Long when it moves fast, flat when it lands'})},
+'Camera look-ahead':{still:2300,
+ draw(on,time){
+  dusk([9,108,48],[60,108,30]);ground(0,108,320);flag(268,108)
+  const t=clamp((time-600)/2700),x=62+158*t,moving=t>0&&t<1
+  drawFox(x,108,false,moving?time:0)
+  const lead=on?36*clamp((time-600)/800)**2*(3-2*clamp((time-600)/800)):0
+  const left=Math.min(200,Math.max(0,x-60+lead))
+  actor('camera',left,34,()=>{
+   if(!ghostColor){rect(0,0,left,142,'#120d2699');rect(left+120,0,320,142,'#120d2699');rect(left,0,120,34,'#120d2699');rect(left,122,120,20,'#120d2699')}
+   const c='#59ffd2'
+   for(const [px,sx] of [[left,1],[left+120,-1]])for(const [py,sy] of [[34,1],[122,-1]]){
+    rect(sx>0?px:px-18,sy>0?py:py-3,18,3,c);rect(sx>0?px:px-3,sy>0?py:py-18,3,18,c)
+   }
+  })
+  return t===0?'Standing':x+76+lead>268?'Flag in view':'Running'
+ },
+ beat:t=>({say:t<600?'The bright box is what the player sees':t<1400?'The camera slides ahead of the fox':'So the flag comes into view sooner'})},
 }
 
 // What explains a scene without sentences.
@@ -316,5 +443,10 @@ const signals={
 'Impact frame':{first:-3,safe:[0,1],marks:[[0,'Hit']],frame:ms=>Math.floor((ms-1800)/210)},
 'Air control':{key:(ms,on)=>ms>1935&&ms<3200&&['◀',on?'down':'lost']},
 'Fast fall':{key:(ms,on)=>ms>1900&&ms<2400&&['▼',on?'down':'lost']},
+'Variable jump height':{key:ms=>ms>700&&ms<950?['TAP','down']:ms>2200&&ms<3000&&['HOLD','down']},
+'Corner correction':{key:ms=>ms>1175&&ms<1400&&['JUMP','down']},
+'Momentum preservation':{key:ms=>ms>1200&&ms<1600&&['JUMP','down']},
+'Acceleration curves':{key:ms=>ms>800&&ms<3400&&['▶','down']},
+'Deceleration / friction curves':{key:ms=>ms<1700&&['▶','down']},
 'Ledge forgiveness':{key:ms=>ms>900&&ms<1300&&['JUMP','down']},
 }

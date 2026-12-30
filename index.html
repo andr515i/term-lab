@@ -976,8 +976,8 @@ function tileView(card,i){
  paint(tile,stillOf(i))
  return view
 }
-// These two only make sense next to the plain picture, so a tile starts without them and then switches.
-const appears=new Set([4,5])
+// These only make sense next to the plain picture, so a tile starts without them and then switches.
+const appears=new Set(['Vignette','Bloom','Squash & stretch'].map(find))
 function paint(tile,ms){
  const on=!appears.has(tile.i)||ms>=1600
  ctx=tile.canvas.getContext('2d');scene(on,tile.i,ms,true)
