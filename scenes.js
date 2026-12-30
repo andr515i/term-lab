@@ -139,5 +139,123 @@ function timedScene(on,index,time,preview=false){
  return status
 }
 
-// Newer scenes: name → {draw, beat, still}.
-const scenes={}
+// More scenes. Each one draws the same moment with and without the rule.
+// draw(on, time) paints and returns a short status. beat(time) is the caption and key press for the With side.
+// time runs from 0 to 4800, then loops. still is the moment to show when nothing is moving.
+const eyes=(x,y)=>rect(x,y,4,5,'#351642')
+function dusk(...trees){landscape();for(const [x,y,h] of trees)pine(x,y,h,'#29204d')}
+function dust(x,y,age){
+ if(age<0||age>1)return
+ for(let k=0;k<8;k++)rect(x+(k%2?1:-1)*(8+k*4*age),y-3-(k%4)*5*age,3,3,'#ffd2af')
+}
+const dummy=(x,y)=>{rect(x,y-27,27,27,'#7df6de');eyes(x+5,y-21)}
+const scenes={
+'Air control':{still:2300,
+ draw(on,time){
+  dusk([9,100,48],[30,100,31],[312,100,20])
+  ground(0,100,80);ground(166,100,48)
+  const u=Math.max(0,(time-900)/2300),s=(u-.45)/.55
+  const far=60+190*u
+  const x=u===0?Math.min(60,20+time*.05):on&&s>0?(s<1?145.5+104.5*s-59.5*s*s:190.5):far
+  const y=on&&u>=1?100:100-248*u*(1-u)
+  if(on&&s>0&&s<1)for(let k=0;k<3;k++)rect(x+20+k*6,y-12+k%2*4,4,2,'#59ffd2')
+  if(y<164)drawFox(x,y,u>0&&(u<1||!on),u?0:time)
+  return u===0?'Running':u<.45?'Jumping':on?(s<1?'Steering back':'Landed'):(u<1?'Can’t steer':'Overshot')
+ },
+ beat:t=>({key:'◀ LEFT',down:t>1935&&t<3200,say:t<1935?'This jump is going too far':t<3200?'Hold left in mid-air to steer back':'Landed on the platform'})},
+'Fast fall':{still:2130,
+ draw(on,time){
+  dusk([9,105,48],[290,105,50]);ground(0,105,320)
+  const top=1900,fall=on?380:1300
+  const up=clamp((time-700)/(top-700)),down=clamp((time-top)/fall)
+  const y=105-68*(1-(1-up)**2)+68*down*down
+  const x=70+time*.03
+  if(on&&down>0&&down<1)for(let k=-1;k<2;k++)rect(x-4+k*9,y-44,2,18,'#fff3b1')
+  drawFox(x,y,up>0&&down<1,up===0||down===1?time:0)
+  dust(x,104,(time-top-fall)/400)
+  return up===0?'Running':down===0?'Rising':down<1?(on?'Dropping fast':'Floating down'):'On the ground'
+ },
+ beat:t=>({key:'▼ DOWN',down:t>1900&&t<2400,say:t<1900?'Up into a jump':t<2280?'Hold down to drop fast':'Back on the ground sooner'})},
+'Ledge forgiveness':{still:2480,
+ draw(on,time){
+  dusk([9,104,48],[30,104,31],[300,84,50])
+  ground(0,104,92);ground(190,84,130)
+  const u=clamp((time-900)/1600),after=Math.max(0,time-2500),lift=clamp(after/350)
+  let x=70+106*u,y=104-14*u-180*u*(1-u)
+  if(u===0)x=Math.min(70,25+time*.05)
+  if(after&&on){y=90-6*lift;x=176+after*.045}
+  if(after&&!on)y=90+(after/90)**2
+  if(on)rect(188,84,3,8,'#59ffd2')
+  if(y<164)drawFox(x,y,u>0&&(on?lift<1:true),u===0||lift===1&&on?time:0)
+  if(on&&after&&lift<1)for(let k=0;k<3;k++)rect(x-10+k*9,y+3,2,5,'#59ffd2')
+  return u===0?'Running':u<1?'Jumping':on?(lift<1?'Lifted 6 px':'Made it'):'Hit the wall'
+ },
+ beat:t=>({key:'JUMP',down:t>900&&t<1250,say:t<2150?'A jump toward the higher ledge':t<2500?'Feet arrive 6 pixels too low':t<3100?'Close enough. The game lifts the fox up':'Made it'})},
+'Step-up / step offset':{still:2350,
+ draw(on,time){
+  dusk([9,114,48],[300,90,46])
+  const steps=[[0,114],[110,106],[165,98],[220,90]]
+  steps.forEach(([x,y],i)=>ground(x,y,(steps[i+1]?.[0]??320)-x))
+  let x=30+time*.053
+  if(!on)x=Math.min(x,96)
+  let y=114
+  for(const [edge] of steps.slice(1))y-=8*clamp((x+16-edge)/10)
+  const stuck=!on&&x===96
+  drawFox(x,y,false,stuck?0:time)
+  if(stuck)for(let k=0;k<3;k++)rect(113+k*4,92-k*5,3,3,'#ffd2af')
+  return stuck?'Stuck':y<114?'Stepping up':'Running'
+ },
+ beat:t=>({say:t<1200?'Low steps ahead':t<3400?'Walks straight up. No jump needed':'At the top'})},
+'Impact frame':{still:1900,
+ draw(on,time){
+  const hit=time-1800,flash=on&&hit>=0&&hit<420,ink='#1b1030'
+  const v=clamp((hit-420)/1300),x=136+Math.min(0,hit)*.06-v*21,target=148+98*v*(2-v)
+  if(flash){
+   rect(0,0,320,142,'#fff0a8')
+   ctx.fillStyle='#ff6b3d'
+   for(let k=0;k<18;k++){
+    const a=k*Math.PI/9
+    ctx.beginPath();ctx.moveTo(148+26*Math.cos(a),80+26*Math.sin(a))
+    ctx.lineTo(148+320*Math.cos(a-.07),80+320*Math.sin(a-.07));ctx.lineTo(148+320*Math.cos(a+.07),80+320*Math.sin(a+.07));ctx.fill()
+   }
+   rect(0,100,320,42,ink);rect(x-12,76,24,24,ink);rect(target,73,27,27,ink)
+   return 'Impact frame'
+  }
+  dusk([9,100,48],[300,100,50]);ground(0,100,320)
+  rect(x-12,76,24,24,'#ff892c');eyes(x+4,81);dummy(target,100)
+  if(hit>=0&&hit<420)for(let k=0;k<8;k++)rect(148+12*Math.cos(k*.785),76+12*Math.sin(k*.785),3,3,'#fff3b1')
+  return hit<0?'Approaching':v<1?'Hit':'Settled'
+ },
+ beat:t=>({say:t<1800?'Here comes a heavy hit':t<2220?'The picture flips for 2 frames (slowed down)':'Then back to normal'})},
+'Input buffering':{still:1950,
+ draw(on,time){
+  dusk([9,105,48],[300,105,50]);ground(0,105,320)
+  const busy=clamp((time-600)/1800),pressed=time>=1700,go=on?clamp((time-2400)/420):0
+  const x=95+150*(1-(1-go)**2)
+  dummy(125,105)
+  if(go>0&&go<1)for(let k=1;k<5;k++)rect(x-24-k*16*(1-go),88+k%3*5,14,2,'#fff3b1')
+  drawFox(x,105,go>0&&go<1,0)
+  if(busy>0&&busy<.45)for(let k=0;k<12;k++){const a=-1.3+k*.2;rect(100+30*Math.cos(a),92+26*Math.sin(a),4,4,'#fff3b1')}
+  if(busy>0&&busy<1){rect(62,52,72,10,'#120d26');rect(64,54,68*busy,6,'#ff9a52')}
+  if(on&&pressed&&go===0){rect(140,48,40,18,'#ffdf91');ctx.fillStyle='#331e24';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('DASH',160,61)}
+  return busy===0?'Ready':busy<1?(pressed?(on?'Dash saved':'Dash ignored'):'Busy attacking'):on?'Dash':'Nothing happens'
+ },
+ beat:t=>({key:'DASH',down:t>=1700&&t<2100,say:t<600?'Time to attack':t<1700?'Busy attacking (orange bar)':t<2400?'Dash pressed too early. The game saves it':'Attack over. The saved dash fires'})},
+'Animation principles (anticipation, follow-through, overshoot)':{still:1500,
+ draw(on,time){
+  dusk([9,110,48],[300,110,50]);ground(0,110,320)
+  const u=clamp((time-1300)/1300),after=time-2600
+  let w=28
+  if(on){
+   if(time>600&&time<=1300)w+=14*Math.sin(clamp((time-600)/350)*Math.PI/2)
+   else if(u>0&&u<1)w-=9*Math.abs(1-2*u)
+   else if(after>=0)w+=16*Math.exp(-after/320)*Math.cos(after/130)
+  }
+  w=Math.round(w);const h=Math.round(784/w),x=85+130*u,y=110-240*u*(1-u)
+  rect(x-w/2,y-h,w,h,'#ff892c');rect(x-w/2,y-h,w,3,'#ffc27d')
+  eyes(x+w/2-15,y-h*.72);eyes(x+w/2-7,y-h*.72)
+  dust(x,109,after/400)
+  return time<600?'Standing':time<1300?(on?'Winding up':'Standing'):u<1?'In the air':on&&after<1100?'Settling':'Landed'
+ },
+ beat:t=>({say:t<600?'About to jump':t<1300?'Crouch first: anticipation':t<2600?'Stretch into the jump':t<3700?'Squash, then wobble to a stop: follow-through':'Now it feels alive'})},
+}
