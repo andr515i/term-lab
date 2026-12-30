@@ -1159,7 +1159,7 @@ function showTerm(i){
   })
   const seen=el('ul');seen.append(...w.seen.map(text=>el('li','',text)))
   const prompt=box('Prompt',el('p','prompt',w.prompt),copyOne);prompt.className='wide'
-  id('info').append(box('The idea',el('p','',w.why)),box('When to use it',el('p','',w.when)),box('Seen elsewhere',seen),box('Easy to mix up with',...versus),prompt)
+  id('info').append(box('The idea',...w.why.split('\n').map(text=>el('p','',text))),box('When to use it',el('p','',w.when)),box('Seen elsewhere',seen),box('Easy to mix up with',...versus),prompt)
  }
  if(!animated(i))return
  time=reduced.matches?stillOf(i):0
