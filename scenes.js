@@ -511,6 +511,10 @@ function ball(cx,cy,r,shade){
 }
 // One slice of a shadow that lies flat on the ground.
 const disc2=(x,y,r,color,flat)=>{for(let j=-r*flat;j<=r*flat;j++){const h=r*Math.sqrt(Math.max(0,1-(j/(r*flat))**2));rect(x-h,y+j,h*2,1,color)}}
+// A film lamp on a stand, pointing left (-1) or right (1).
+function filmLamp(x,y,way,live){
+ line(x,y+8,x-9,138,2,'#4b3b72');line(x,y+8,x+9,138,2,'#4b3b72');rect(x-8,y-9,16,18,'#2b2048');for(let j=0;j<8;j++)rect(way>0?x+8+j:x-9-j,y-9-j*.6,1,18+j*1.2,'#3a2c60');rect(way>0?x+13:x-15,y-10,3,20,live||'#4b3b72')
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2311,6 +2315,120 @@ const scenes={
   return on?'The floor shows the shape of the lamp':'A big lamp, but only a round dot'
  },
  beat:()=>({say:'The lamp is a wide panel. Its shine in the floor should be wide too, sharp where it is wet and soft where it is rough'})},
+'IES Light Profiles':{plainFirst:true,still:3000,
+ draw(on,time){
+  if(noted)return
+  const plain=a=>smooth(clamp((1.15-Math.abs(a))/.35)),bell=(a,at,w)=>Math.exp(-(((Math.abs(a)-at)/w)**2))
+  // How strongly each lamp shines in each direction. Zero is straight down, 3.14 is straight up.
+  const lamps=[a=>1.05*bell(a,0,.24)+.34*bell(a,.5,.1),a=>bell(a,0,.4)+.95*bell(a,3.14,.42),a=>.95*bell(a,.8,.2)+.28*bell(a,0,.34)]
+  const spots=[[54,30],[160,50],[266,30]],at=n=>on?lamps[n]:plain
+  lightUp(()=>{rect(0,0,320,106,'#b9a4b8');for(let j=0;j<11;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
+   let k=.09;spots.forEach(([lx,ly],n)=>{const dx=x-lx,dy=y-ly,d=Math.hypot(dx,dy);if(Math.abs(dx)<53)k+=at(n)(Math.atan2(dx,dy))*1.5/(1+(d/34)**2)*clamp((53-Math.abs(dx))/8)});return [k*1.1,k*.9,k*.62]
+  })
+  rect(0,106,320,36,'#120d26')
+  spots.forEach(([lx,ly],n)=>{
+   rect(lx-5,ly-6,11,10,'#2b2048');rect(lx-3,ly+3,7,2,'#fff6d0');if(on&&n===1)rect(lx-3,ly-8,7,2,'#fff6d0')
+   // The same strength drawn as a curve around the lamp.
+   const cy=n===1?125:113,f=at(n);for(let k=0;k<126;k++){const a=k/20-3.14,r=25*f(a);if(r>1)rect(lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),2,2,on?'#59ffd2':'#ff9a52')}
+   rect(lx-1,cy-1,3,3,'#ffffff')
+   const a=1.5*Math.sin(time/700),r=25*f(a);line(lx,cy,lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),1,'#fff6da')
+  })
+  return on?'Each lamp has its own pattern':'Three different lamps, one same cone'
+ },
+ beat:()=>({say:'The curve below each lamp says how strongly it shines in every direction. Real lamps are measured, and the wall shows it'})},
+'Practical Lights':{plainFirst:true,still:4000,
+ draw(on,time){
+  if(noted)return
+  const at=[1700,2500,3300].map(t=>on?smooth(clamp((time-t)/250)):0),flick=1+.12*Math.sin(time/90)*Math.sin(time/370),bulbs=Array.from({length:9},(_,k)=>[150+k*18,16+9*Math.sin(k/8*3.14)])
+  const paint=()=>{
+   rect(0,0,320,142,'#9a86b0');for(let x=0;x<320;x+=24)rect(x,0,2,110,'#8b78a2');rect(0,110,320,32,'#7a5564');rect(0,108,320,3,'#cba58c')
+   rect(20,84,44,4,'#6b4a5a');rect(24,88,4,22,'#6b4a5a');rect(56,88,4,22,'#6b4a5a');rect(226,86,72,24,'#4a3552');rect(238,48,48,34,'#1c1430');rect(258,82,8,4,'#1c1430')
+   rect(100,96,96,16,'#a8506c');rect(94,82,10,30,'#c4607c');rect(192,82,10,30,'#c4607c');scaled(146,98,1.5,()=>paintFox(0,0,false,0));rect(40,64,4,20,'#5b4a30')
+  }
+  lightUp(paint,(x,y)=>{
+   if(!on)return [.72,.72,.74]
+   const l=[.13,.13,.24],a=at[0]*1.25/(1+((x-42)**2+(y-62)**2)/2600),b=at[1]*1.05*flick/(1+((x-250)**2+(y-66)**2)/3000);let c=0;if(at[2])for(const [bx,by] of bulbs)c+=at[2]*.1/(1+((x-bx)**2+(y-by)**2)/900)
+   return [l[0]+a+b*.35+c*1.1,l[1]+a*.68+b*.7+c*.75,l[2]+a*.32+b*1.15+c*.5]
+  })
+  for(let j=0;j<16;j++)rect(42-7-j*.5,48+j,14+j,1,at[0]>.5?'#ffe2a0':'#b8a890')
+  rect(241,51,42,28,at[1]>.5?rgb([90*flick,170*flick,235*flick]):'#3a3052');if(at[1]>.5){rect(241,68,42,11,'#58c48a');rect(258+8*Math.sin(time/300),60,8,10,'#ffdf5a')}
+  bulbs.forEach(([x,y],k)=>{if(k)line(bulbs[k-1][0],bulbs[k-1][1],x,y,1,'#2b2048');disc(Math.round(x),Math.round(y+3),2,at[2]>.5?['#ffd27a','#ff9a8a','#9affc8'][k%3]:'#6a5a80')})
+  return !on?'Bright, but no lamp is on':at[2]>.5?'Every light is in the picture':at[1]>.5?'TV on':at[0]>.5?'Table lamp on':'All off'
+ },
+ beat:t=>({say:t<1800?'An evening room, before anything is switched on':t<2600?'The table lamp is part of the room, and really lights it':t<3400?'The TV adds its blue flicker':'The string of bulbs warms up the sofa. You can see where all the light comes from'})},
+'Motivated Lighting':{plainFirst:true,still:2800,
+ draw(on,time){
+  if(noted)return
+  const box=[70,14,182,104],view=(x,y)=>x>=70&&x<252&&y>=14&&y<118,side=on?-1:1
+  lightUp(()=>{rect(0,0,320,142,'#a692b8');for(let x=4;x<320;x+=26)rect(x,0,2,110,'#9682aa');rect(0,110,320,32,'#7c6078');scaled(178,114,2,()=>paintFox(0,0,false,0))},(x,y)=>{
+   if(!view(x,y))return [.22,.2,.3]
+   const from=on?98:300,k=1.5/(1+((x-from)**2+(y-50)**2)/6500);return on?[.1+k*.42,.12+k*.62,.2+k*1.1]:[.12+k*1.05,.1+k*.62,.12+k*.26]
+  })
+  // The window with the moon is in the picture. It tells you where light should come from.
+  rect(82,24,40,48,'#d6cce8');rect(85,27,34,42,'#1c2c66');disc(103,42,8,'#eef4ff');rect(101,27,2,42,'#d6cce8');rect(85,47,34,2,'#d6cce8')
+  // The fox gets a bright side and a dark side.
+  glaze(()=>scaled(178,114,2,()=>paintFox(0,0,false,0)),(x,y)=>{const s=clamp(.5+side*(x-174)/70);return on?[.16+s*.6,.2+s*.82,.36+s*1.25]:[.16+s*1.2,.14+s*.78,.18+s*.36]})
+  ctx.save();ctx.globalAlpha=.4;for(let k=0;k<50;k++)rect(on?170+k*1.2:178-k*1.2,113+k*.09,2,4-k*.05,'#120d26');ctx.restore()
+  const lx=on?32:290,c=on?'#a8d0ff':'#ffb45a',u=time/800%1;filmLamp(lx,44,on?1:-1,c)
+  for(let k=0;k<3;k++){const v=(u+k/3)%1;ray(lx-side*(20+v*40),44+k*6+v*14,lx-side*(34+v*40),44+k*6+v*20,1,c,2)}
+  corners(...box);write(161,134,'THE SHOT',on?'#59ffd2':'#ff9a52',10)
+  return on?'Lamp and moon agree':'Orange light from the wrong side'
+ },
+ beat:()=>({say:'The film lamp stands outside the shot. Put it on the side of the window and give it the colour of the moon, and you believe the moon is doing it'})},
+'Bounce Card / Fill Light':{plainFirst:true,still:2900,
+ draw(on,time){
+  if(noted)return
+  const come=on?smooth(clamp((time-1650)/500)):0,gold=on?smooth(clamp((time-3300)/250)):0,x=Math.round(345-78*come),tone=blend([1,1,1],[1.25,.86,.42],gold)
+  for(let y=0;y<142;y+=2)rect(0,y,320,2,rgb(blend([30,26,48],[52,46,74],y/142)))
+  filmLamp(18,34,1,'#fff3d0')
+  litFox((n,c)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15,b=facingLight(n,[.9,.1,.5])*.62*come;return c.map((v,i)=>Math.min(255,v*(.055+k*[1,.95,.85][i]+b*tone[i])))})
+  // The card: a plain board that catches the lamp and sends it back.
+  if(come)for(let y=0;y<92;y++){const s=y*.12;rect(x+s,30+y,14,1,rgb(blend([244,244,248],[255,196,84],gold)));rect(x+s+14,30+y,3,1,'#6a5a90')}
+  if(come===1)for(let k=0;k<3;k++){const u=(time/900+k/3)%1;if(u<.55)ray(44+u*330,22+k*7+u*40,60+u*330,24+k*7+u*40,1,'#fff3d0',2);else{const v=(u-.55)/.45;ray(258-v*26,56+k*20,244-v*26,57+k*20,1,rgb(tone.map(q=>q*225)),2)}}
+  return !come?'One side of the face is black':come<1?'A white card slides in':gold>.5?'A gold card gives a warm fill':'The card fills in the dark side'
+ },
+ beat:t=>({say:t<1700?'One lamp from the left. The other side is lost in the dark':t<3425?'A white card catches the light that would fly past, and sends it back softly':'A gold card does the same, and warms it up'})},
+'Light Portals':{plainFirst:true,still:3000,
+ draw(on,time){
+  if(noted)return
+  const n=Math.floor(time/420),u=clamp((time%420)/240),win=[92,26,58],px=214,py=112
+  for(let y=0;y<142;y+=2)rect(0,y,96,2,rgb(blend([120,180,240],[206,230,250],y/142)))
+  // The room. How grainy it is depends on how many rays found the window.
+  layer(0,()=>develop(()=>{rect(96,0,224,142,'#baaace');for(let x=110;x<320;x+=26)rect(x,0,2,112,'#a898be');rect(96,112,224,30,'#be8c88');scaled(268,114,2,()=>paintFox(0,0,false,0))},(from,to)=>{
+   for(let y=0;y<142;y++)for(let x=96;x<320;x++){
+    const i=(y*320+x)*4,k=(.2+1.15/(1+(Math.hypot(x-96,y-44)/74)**2))*(y>112?.8:1),luck=chance(x>>1,y>>1,Math.floor(time/105)),l=on?k*(.94+luck*.12):luck<.22?k*2.7+.1:.1
+    for(let c=0;c<3;c++)to[i+c]=from[i+c]*l;to[i+3]=255
+   }
+  }))
+  rect(88,0,8,win[1],'#3a2c60');rect(88,win[2]+8,8,90,'#3a2c60');rect(90,win[1],4,40,'#dff0ff')
+  for(let k=0;k<11;k++){
+   let tx,ty,hit
+   if(on){tx=70;ty=win[1]+5+(k+chance(k,n))*3;hit=true}
+   else{const a=-3.1+(k+chance(k,n))*.275,dx=Math.cos(a),dy=Math.sin(a),r=Math.min(dx<0?(px-96)/-dx:(318-px)/dx,(py-2)/-dy);tx=px+r*dx;ty=py+r*dy;hit=dx<0&&tx<97&&ty>win[1]&&ty<win[1]+40}
+   line(px,py,px+(tx-px)*u,py+(ty-py)*u,hit?2:1,hit?'#ffdf5a':'#ff8a5c');if(!hit&&u===1)rect(tx-3,ty-3,6,6,'#ff8a5c')
+  }
+  disc(px,py,4,'#ffffff');if(on){corners(82,win[1]-5,20,50);rect(14,37,60,17,'#120d26');write(44,49,'AIM HERE','#59ffd2',10)}
+  return on?'Every ray goes to the window':'Most rays hit a wall and find nothing'
+ },
+ beat:()=>({say:'Daylight only comes in through the window. Rays sent in all directions mostly miss it, and that leaves specks. The portal tells them where to look'})},
+'Light Leaking Prevention':{plainFirst:true,still:2700,
+ draw(on,time){
+  if(noted)return
+  const wall=[150,158],points=[22,70,118,190,238,286],x=Math.round(178+22*Math.sin(time/700))
+  // The light is only saved at a few points. Between two points it gets mixed, straight through the wall.
+  const saved=k=>k<3?1:.2,light=px=>{let k=points.findLastIndex(p=>p<=px);if(k<0)return 1;if(k>4)return .2;const u=(px-points[k])/(points[k+1]-points[k]);if(on&&k===2)return px<wall[0]?1:.2;return saved(k)+(saved(k+1)-saved(k))*u}
+  lightUp(()=>{for(let y=0;y<112;y+=2)rect(0,y,152,2,rgb(blend([140,196,250],[226,238,250],y/112)));rect(152,0,170,112,'#cbb8d8');for(let i=160;i<320;i+=26)rect(i,0,2,112,'#b8a4c8');rect(0,112,320,30,'#d0a890');dummy(276,114);scaled(236,114,1.5,()=>paintFox(0,0,false,0))},(px,py)=>{
+   if(px<wall[0]&&py<112)return [1,1,1];const k=light(px)*(px>wall[1]?1.3:1);return k>.25?[k*1.05,k*.9,k*.62]:[k,k*.94,k*1.15]
+  })
+  rect(wall[0],0,8,142,'#3a2c60');disc(40,26,13,'#fff6c8')
+  points.forEach((p,k)=>probe(p,66,6,k<3?[255,226,150]:[70,58,88]))
+  // The place being lit asks the points on both sides of it.
+  const y=100;disc(x,y,4,'#ffffff');line(x,y,190,74,2,'#c9bfe6')
+  if(on){line(x,y,160,y-(x-160)*26/Math.max(1,x-118)*1.0,2,'#ff6b6b');const cy=y-(x-158)*26/(x-118);for(let k=-6;k<=6;k++){rect(154+k-1,cy+k-1,3,3,'#ff6b6b');rect(154+k-1,cy-k-1,3,3,'#ff6b6b')}}
+  else line(x,y,118,74,2,'#ffdf5a')
+  return on?'A wall in between, so it doesn’t count':'Sunlight seeps through the wall'
+ },
+ beat:()=>({say:'Each spot mixes the saved light of the balls around it. The ball outside must not count, because there is a wall in between'})},
 }
 
 // What explains a scene without sentences.

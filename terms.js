@@ -22,6 +22,12 @@ const changed={
 'HDRI Environment Lighting':'new',
 'Physical Sun & Sky':'new',
 'LTC Area Lights':'new',
+'IES Light Profiles':'new',
+'Practical Lights':'new',
+'Motivated Lighting':'new',
+'Bounce Card / Fill Light':'new',
+'Light Portals':'new',
+'Light Leaking Prevention':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -764,4 +770,46 @@ const words={
  when:'Use it for screens, neon tubes and windows near smooth floors. It only does the light, not the soft shadow, so you need something else for that. Each one costs more than a simple lamp.',
  prompt:'Add rectangular area lights with linearly transformed cosines. Use the published 64×64 lookup tables for GGX (matrix and magnitude). Per pixel, transform the four corners, clip them to the horizon and integrate the polygon edges, once for the soft part and once for the shine. Support one-sided and two-sided panels. Combine with ray-traced or PCSS shadows if we have them, and build a test floor with roughness from 0 to 1.',
  versus:{'Point / Spot / Rect / Area Lights':'are the lamps themselves. LTC is one way to work out the area ones.','GGX / Microfacet BRDF':'describes how shiny surfaces reflect. LTC copies that for whole panels.'}},
+'IES Light Profiles':{
+ is:'A small file, measured from a real lamp, that says how strongly it shines in each direction.',
+ why:'No real lamp makes a perfect cone. The glass, the bulb and the shade throw bright streaks and dark bands on the wall. Lamp makers measure this and give the file away. Load it, and your lamp makes the same pattern.',
+ seen:['The fan of light above and below a wall lamp in a hotel corridor','The bright and dark rings a cheap torch draws on a wall'],
+ when:'It adds a lot to lamps close to a wall, in houses, streets and tunnels. In the middle of an open room you hardly see it. It says nothing about colour or soft shadows.',
+ prompt:'Support IES light profiles on point and spot lights. Parse .ies files (LM-63), turn each into a 256-wide texture by vertical angle, plus horizontal angle if the lamp isn’t round, normalise it so the peak is 1, and multiply the light with it. Offer the candela value from the file as the strength. Include three samples: narrow downlight, up-and-down wall light, street lamp. Draw the curve in the inspector.',
+ versus:{'Light Functions / Gobos / Cookies':'can be any picture you like. IES is measured from a real lamp.','Point / Spot / Rect / Area Lights':'are the basic shapes. A profile makes them uneven.'}},
+'Practical Lights':{
+ is:'Lamps you can see in the picture, such as a table lamp or a TV, that really light the scene.',
+ why:'If a room is bright but no lamp is on, it feels like a studio. A lamp in the picture gives light and a reason for it at once. The word comes from film, where it means a lamp on the set that works.',
+ seen:['Fairy lights over a sofa','Films where the whole kitchen is lit by the open fridge'],
+ when:'Start with these indoors and at night, and place them where people would have put them. Often they are too weak alone, so add a hidden lamp in the same colour beside them.',
+ prompt:'Light this room with practical lights. Give every lamp model a glowing surface and a real light of the same colour: table lamp 2,700 K and 450 lumens, TV 7,500 K and flickering between 80% and 120%, string lights as one long area light. Make them prefabs with one on/off switch that controls both. Then turn off every light that has no visible source, and tell me where it got too dark.',
+ versus:{'Motivated Lighting':'uses hidden lamps that pretend to be the ones you see.','Emissive Lighting':'makes the bulb look bright. A practical light also lights the room.'}},
+'Motivated Lighting':{
+ is:'Every light has a reason you can see, even if the real lamp is hidden outside the picture.',
+ why:'Moonlight through a window is too weak to film by. So a big blue lamp stands outside the shot, on the same side as the window. You see the window, you see blue light from that side, and you believe it.',
+ seen:['Night scenes in films, much brighter than a real night','A theatre lamp that comes on when an actor lights a candle'],
+ when:'Use it for any scene that should feel real. Ask of each light: where would this come from? For a dream, a menu or a boss fight, you can break the rule on purpose.',
+ prompt:'Go through the lights in this scene and give each one a reason. List each light with the visible source it belongs to: window, lamp, fire or sky. Move and colour it to match: same side, within 30 degrees of the direction, within 500 K of the colour. Turn off lights without a source, and make a before and after picture from the player’s camera.',
+ versus:{'Practical Lights':'are lamps in the picture that do the lighting themselves.','Three-Point Lighting':'is a fixed set-up that doesn’t care what is in the room.'}},
+'Bounce Card / Fill Light':{
+ is:'A pale board, or a weak lamp, that puts a little light into the dark side.',
+ why:'One strong lamp leaves the other side black, and you lose half the face. A white board on that side catches light that would have flown past, and sends it back softly. The shadow stays a shadow, but you can see into it.',
+ seen:['Photographers holding a big silver or gold disc','Faces that glow from below when someone reads a book in the sun'],
+ when:'Use it for portraits and dialogue. Keep it clearly weaker than the main lamp, or the face goes flat. For drama and horror, leave it out.',
+ prompt:'Add a fill light to the character shot. Use a large soft area light, 1.5 × 1 m, on the dark side at chest height, at 25% of the main light’s strength, with no shadow and no shine. Take its colour from the ground or the nearest wall. Add a slider for the ratio between main and fill from 1:1 to 16:1, and let me switch it off to compare.',
+ versus:{'Three-Point Lighting':'uses a fill as its second lamp.','Color Bleeding':'does the same without anyone planning it.'}},
+'Light Portals':{
+ is:'A frame around a window that tells the renderer: daylight comes in here, look this way.',
+ why:'Light is found by sending out rays. In a closed room nearly all of them hit a wall, and only a few happen to find the window. That leaves specks. A portal gives away where the window is, so no rays are wasted.',
+ seen:['A sign that says “Exit this way”','Turning your head to the window to see if it rains, instead of looking all around'],
+ when:'Use them when baking or rendering rooms lit by the sky through small openings. Outdoors, or in rooms with a glass wall, they don’t help. Newer renderers can often find the openings by themselves.',
+ prompt:'Add light portals to this interior before baking. Put a rectangle in each window and open door, exactly as big as the opening, facing into the room. In a path tracer, sample the sky through these rectangles and combine it with normal sampling using multiple importance sampling. Compare noise at the same render time with and without, and list any window that has no portal.',
+ versus:{'Next-event estimation':'aims rays at lamps. A portal does it for the sky behind a window.','Point / Spot / Rect / Area Lights':'make light. A portal makes none, it only points to it.'}},
+'Light Leaking Prevention':{
+ is:'Stops light from getting through walls and floors where it shouldn’t.',
+ why:'Light is often saved at only a few points, and everything in between is mixed. If one point is outside in the sun and the next is in a dark room, the mix runs right through the wall. So before mixing, check if something stands in between.',
+ seen:['Light under a closed door','Hearing the neighbours through a thin wall'],
+ when:'Look for it wherever a dark room touches a bright outside. Thicker walls and closed corners help first. The check costs a little, and a too strict one leaves dark spots at the edges.',
+ prompt:'Find and fix light leaks in this level. Build a test: sun outside, all indoor lights off, and measure what still gets in. Then fix in this order: walls at least 0.2 m thick, no gaps where walls and floor meet, probes moved out of walls, and a visibility test per probe with stored distance (Chebyshev, as in DDGI). Add a debug view that shows rejected probes in red.',
+ versus:{'Shadow Bias / Slope Bias':'can cause a similar bright gap, at the foot of a shadow.','Skylight Occlusion':'darkens rooms by checking the sky. This checks for walls between points.'}},
 }
