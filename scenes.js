@@ -2703,21 +2703,56 @@ const scenes={
   return on?'Three questions, three numbers':'“5” of what?'
  },
  beat:()=>({say:'Lumen: all the light a lamp gives. Candela: how strong it is in one direction, so a narrow beam has more. Lux: how much lands on something, so less when it is far away'})},
-'Linear colour space':{plainFirst:true,still:2800,
- draw(on,time){
+'Linear colour space':{plainFirst:true,still:10600,loop:16200,
+ draw(on,ms){
   if(noted)return
-  const sway=20*Math.sin(time/4800*6.283),lamps=[[118-sway,[1,.62,.3]],[202+sway,[.45,.7,1]]]
-  develop(()=>{rect(0,0,320,142,'#c8c0cc');for(let x=8;x<320;x+=26)rect(x,0,2,104,'#aca4b4');rect(0,104,320,20,'#a8948e');scaled(164,108,2,()=>paintFox(0,0,false,0))},eachPixel((r,g,b,to,i,x,y)=>{
-   const l=[.02,.02,.03];for(const [lx,c] of lamps){const k=.8/(1+(((x-lx)/58)**2+((y-40)/52)**2)**1.4);for(let n=0;n<3;n++)l[n]+=k*c[n]}
-   ;[r,g,b].forEach((v,n)=>to[i+n]=on?toScreen(toLight(v)*l[n]):v*l[n])
-  }))
-  for(const [x,c] of lamps){rect(x-1,0,2,8,'#120d26');disc(Math.round(x),10,5,rgb(c.map(v=>v*255)));disc(Math.round(x),10,2,'#ffffff')}
-  // Red mixed into green, step by step.
-  rect(0,122,320,20,'#120d26');write(48,136,'RED + GREEN','#a79fbd',9)
-  for(let x=0;x<220;x+=2){const u=x/219;rect(90+x,126,2,12,rgb(on?[toScreen(1-u),toScreen(u),0]:[255*(1-u),255*u,0]))}
-  return on?'Light fades softly, colours mix bright':'Hard falloff, and the mix turns muddy'
+  // First what a screen makes of a number, then the mix itself.
+  const time=ms<1600?ms:Math.max(1600,ms-3000)
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),jars=[74,180,286],red=[255,0,0],green=[0,255,0]
+  // Two ways to mix: with the numbers on the screen, or with the light they stand for.
+  const numbers=(a,b,u)=>blend(a,b,u),light=(a,b,u)=>blend(a.map(toLight),b.map(toLight),u).map(toScreen)
+  const fade=(a,b,y,h,fixed)=>{for(let x=0;x<320;x+=2){const u=smooth(clamp((x-92)/176));rect(x,y,2,h,rgb((Math.abs(x-180)<fixed*182?light:numbers)(a,b,u)))}}
+  const more=time>9200
+  if(more){
+   // The same mix in other colours.
+   [[red,green],[[255,0,200],[0,255,120]],[[255,120,0],[0,110,255]]].forEach(([a,b],k)=>fade(a,b,k*48,47,on?1:0));return on?'Every mix stays bright':'Every mix gets a dark band'
+  }
+  rect(0,0,320,142,'#17112e');fade(red,green,0,50,on?between(6700,7900):0)
+  ring(180,25,13,'#ffffff',2,.16);if(time<1600)write(180,30,'?','#ffffff',15)
+  if(time<1600)return 'Why is the middle so dark?'
+  const dot=(x,y,c)=>{disc(Math.round(x),Math.round(y),4,c?'#120d26':'#3a2c60');disc(Math.round(x),Math.round(y),3,c||'#17112e')},place=(j,k)=>[jars[j]-24+k%5*12,76+Math.floor(k/5)*13]
+  const R='#ff4b3e',G='#4bea5a',fill=()=>time>1600
+  if(ms>=1600&&ms<4600){
+   write(160,66,'WHAT THE SCREEN MAKES OF A NUMBER','#a79fbd',9)
+   ;[[50,'128',2],[160,'188',5],[270,'255',10]].forEach(([x,name,lit],n)=>{
+    if(ms<1650+n*550)return
+    write(x,82,name,'#ffffff',14);line(x,85,x,91,1,'#8577b8');rect(x-33,93,66,34,'#2b2048');rect(x-31,95,62,30,'#17112e')
+    for(let k=0;k<10;k++)dot(x-24+k%5*12,104+Math.floor(k/5)*13,k<lit?'#ffedab':undefined)
+   })
+   if(ms>3200)write(50,138,'HALF OF 255','#ff9a52',9),write(160,138,'HALF THE LIGHT','#59ffd2',9)
+   return 'Half the number gives far less than half the light'
+  }
+  line(180,40,180,62,1,'#8577b8');write(20,85,'LIGHT','#a79fbd',9);write(20,119,'NUMBER','#a79fbd',9)
+  for(const j of [0,1,2]){rect(jars[j]-33,65,66,34,'#2b2048');rect(jars[j]-31,67,62,30,'#17112e');for(let k=0;k<10;k++)dot(...place(j,k),j!==1&&fill(k)&&(j?G:R))}
+  write(jars[0],120,'255',R,15);write(jars[2],120,'255',G,15)
+  const pair=(n,u=1,v=1)=>{write(jars[0]+(jars[1]-20-jars[0])*u,120,n,R,15);write(jars[2]+(jars[1]+20-jars[2])*v,120,n,G,15)}
+  if(!on){
+   // Half of the number. But that number stands for far less than half of the light.
+   if(time>2900){const u=between(3000,4200);pair('128',u,u)}
+   if(time>4500)for(let k=0;k<4;k++)if(time>4500+k*250)dot(...place(1,k),k<2?R:G)
+   if(time>5600)write(180,138,'ONLY 4 OF 10','#ff9a52',10);if(time>2900)for(const j of [0,2])write(jars[j]-6,138,'HALVE THE NUMBER','#ff9a52',8)
+   return time<2900?'Full red: number 255, 10 dots of light':time<4500?'Take half of each number':'Half the number is not half the light'
+  }
+  // Half of the light first, and the number that belongs to it last.
+  for(let k=0;k<5;k++)for(const j of [0,2]){
+   const u=smooth(clamp((time-3000-k*180)/800));if(u<=0)continue
+   const [x,y]=place(j,k),[a,b]=place(1,j?k+5:k);dot(x+(a-x)*u,y+(b-y)*u-14*Math.sin(Math.PI*u),j?G:R)
+  }
+  if(time>2900)for(const j of [0,2])write(jars[j]-6,138,'HALVE THE LIGHT','#59ffd2',8)
+  if(time>5000)pair('188');if(time>4700)write(180,138,'10 OF 10','#59ffd2',10)
+  return time<2900?'Full red: number 255, 10 dots of light':time<4700?'Take half of the light':time<6700?'Then look up its number: 188':'No more dark middle'
  },
- beat:()=>({say:'Screen numbers are not amounts of light. Do the sums with real light and convert at the end. Look at the dark corners, and at the middle of the bar'})},
+ beat:t=>({say:t<1600?'Red fades into green. Why is there a dark band in the middle?':t<4600?'A screen makes 10 dots of light for the number 255, but only 2 for 128. For half the light it needs 188':t<7700?'The middle needs half of both. Without halves the numbers, With halves the light':t<9700?'Half the numbers leaves 4 dots of light. Half the light keeps all 10, and their number is 188':t<12200?'Mix the light, then turn it into a number, and the middle is as bright as the sides':'The same goes for every colour, and for lamps, blur and see-through things'})},
 'Ray tracing (hardware ray queries)':{plainFirst:true,still:4200,
  draw(on,time){
   if(noted)return

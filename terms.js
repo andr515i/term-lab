@@ -5,6 +5,7 @@ const changed={
  'Caustics':'updated',
  'LTC Area Lights':'updated',
  'Image-Based Lighting (IBL)':'updated',
+ 'Linear colour space':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -832,10 +833,10 @@ const words={
  prompt:'Switch our lights to physical units. Sun in lux, point and spot lights in lumens or candela, area lights in lumens or nits. Convert with candela = lumens / 4π for a point light. Presets: candle 12 lm, bulb 800 lm, street lamp 10,000 lm, noon sun 100,000 lx, full moon 0.25 lx. Pre-multiply by exposure so numbers stay in range, and set the camera exposure in EV100.',
  versus:{'EV100 Exposure':'is the camera’s side: how much of that light it lets in.','Kelvin Color Temperature':'gives the colour of the light, not how much there is.'}},
 'Linear colour space':{
- is:'Do all sums with real amounts of light, and turn them into screen numbers only at the very end.',
- why:'The number 128 looks half as bright as 255, but it stands for only about a fifth of the light. Screens store it like that because our eyes notice dark steps better. Add or mix those numbers directly and the answer is wrong: colours get muddy and light falls off too hard.',
+ is:'Mix colours and light with real amounts of light, not with the numbers the screen uses.',
+ why:'A screen gets a number for every colour, from 0 to 255. Half the number is not half the light: 128 gives only about a fifth of the light of 255. The numbers are spread like that because our eyes see small steps better in the dark.\nSo when a game mixes red and green by halving their numbers, it loses more than half of the light, and the middle turns dark. The right way has three steps: turn the numbers into light, mix the light, and look up the number for the answer. Half the light is number 188.',
  seen:['Two lamps give twice the light, but it doesn’t look twice as bright','Adding prices in two currencies without changing the money first'],
- when:'Always, for anything with lighting, see-through things or blur. The usual mistake is a texture marked wrong: colour pictures must be converted, but normal maps and roughness must not. Changing it late means doing all the lights again.',
+ when:'Always, for anything with lamps, see-through things or soft edges. Games also use pictures to store other facts, such as how rough a stone is in every spot. Don’t convert those, only pictures with colours. Changing it late means setting all the lamps again.',
  prompt:'Move this project to a linear workflow. Read colour textures as sRGB so they are converted when sampled. Read normal, roughness, metalness and mask textures as plain data. Light and blend into a 16-bit float target, and convert to sRGB once, after tone mapping. Check it with a test image: a 50/50 mix of black and white should come out as 188, not 128. List every texture whose setting you changed.',
  versus:{'HDR Rendering':'is about keeping values brighter than white. Linear is about the sums being right.','Tone Mapping':'comes at the end, and squeezes the light into what a screen can show.'}},
 'Ray tracing (hardware ray queries)':{

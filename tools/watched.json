@@ -131,5 +131,16 @@
    "Another place, another picture, other light"
   ],
   "told": "Two viewers retold it and why: the surroundings light the fox from every side, and when they change the fox changes. Unclear to them: why the background shrinks into a ball, and that purple and green hardly showed on the fox. The fox was relit after that, so its back is purple. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
+ },
+ "Linear colour space": {
+  "fingerprint": "f088a190c1",
+  "steps": [
+   "A fade from red to green has a dark middle",
+   "The screen makes 2 dots of light from 128, 5 from 188, 10 from 255",
+   "Without halves the numbers and keeps 4 of 10 dots",
+   "With halves the light, keeps 10 of 10, and looks up the number 188",
+   "The dark middle is gone, in other colours too"
+  ],
+  "told": "The first viewer missed why 128 gives so little light, so a step was added. The second retold every step and why, but still called it half explained, because a chart was caught halfway through filling and did not match the next one. That is fixed. A third, stronger viewer retold it all. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
  }
 }
