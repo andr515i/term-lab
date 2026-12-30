@@ -37,3 +37,11 @@ Keep the With and Without views synchronized. For a subtle surface effect, show 
 - Pause just before, at and just after the event. Check the boundary on both sides. Verify the numbers against the example and the suggested implementation.
 - Check the small catalog tile, a narrow phone and a desktop. Try the controls by keyboard and with reduced motion. Check that the labels still fit and the subject stays visible.
 - Check that the input timing distinguishes neighboring terms. For coyote time the press is **after leaving**. For jump buffering it is **before landing**.
+
+## Checking your work
+
+- `tools/sheet.sh` draws scenes at several moments, without and with. Look at the picture before showing the learner. Without names it draws everything in `changed`.
+- `tools/check.js` hovers every tile and opens every term page in Chrome, at desktop and phone width. It runs its parts side by side.
+- On a tile, keep the top right corner clear for the hover label, the top left for With or Without, and the bottom for the frame counter when a term has one.
+- Effects on the finished picture go through `develop` in `scenes.js`. Make them stronger than a real game would, so they show on a small tile. The prompt keeps normal values.
+- When an effect has no visible event of its own, set `plainFirst`, so the tile starts without it.

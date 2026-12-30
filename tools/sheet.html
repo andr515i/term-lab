@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><title>Scenes at several moments</title>
+<!-- Every scene named in ?n= (start of the name, split by |), drawn at the moments in ?t=, without on top and with below. -->
+<body style="margin:0;background:#000;color:#fff;font:14px sans-serif"><script src="../terms.js"></script><script src="../scenes.js"></script><script>
+const q=new URLSearchParams(location.search),times=(q.get('t')||'900,1900,2800,3900').split(',').map(Number)
+const add=(tag,parent,css='')=>{const e=document.createElement(tag);e.style=css;parent.append(e);return e}
+for(const start of (q.get('n')||Object.keys(changed).join('|')).split('|').filter(Boolean)){
+ const name=Object.keys(scenes).find(k=>k.startsWith(start))
+ add('div',document.body).textContent=name||'No scene starts with '+start
+ if(name)for(const on of [false,true]){
+  const row=add('div',document.body,'display:flex;gap:4px;margin-bottom:4px')
+  for(const ms of times){
+   const box=add('div',row),c=add('canvas',box,'width:384px;display:block;image-rendering:pixelated');c.width=320;c.height=142
+   ctx=c.getContext('2d');const status=on?drawWithGhost(name,scenes[name].draw,ms):scenes[name].draw(false,ms)
+   add('div',box).textContent=ms+(on?' WITH ':' ')+status
+  }
+ }
+}
+</script>
