@@ -4,7 +4,7 @@ Guide for [the Coyote time comparison](https://github.com/andr515i/term-lab/issu
 
 ## Explain it without sentences
 
-On a tile, one watch should be enough. Put the key on the character at the moment it is pressed. Yellow means pressed, mint means the game is holding on to it, and a grey crossed-out key was ignored. Where timing is the point, add the frame counter with one-word marks. Save sentences for the term page.
+On a tile, one watch should be enough. Put the key on the character at the moment it is pressed. Yellow means pressed, mint means the game is holding on to it, and a grey crossed-out key was ignored. Where timing is the point, add the frame counter with one-word marks. Save sentences for the term page. When the rule changes where something ends up, show a pale ghost doing what would have happened without it, with a trail. When the rule changes how the picture looks, switch it on partway and label it Without, then With.
 
 ## Start with the difference
 

@@ -26,6 +26,14 @@
 
 - Picking terms and copying the list: “Yeah, I think this is good.” (2026-12-30)
 
+- “make it like a ghost fox instead. And sort of show the like the path he would have taken.” “we should do this for all of these”, “where it makes sense.” (2026-12-30)
+
+- For effects such as Vignette, start without and switch to with, and show “something to see that it's now on.” (2026-12-30)
+
+- A term page says “when you would use it, why, like what's the idea behind it, and then where you would see it”, with everyday scenarios. Stay between “a little bit too much” and “a little bit too little.” (2026-12-30)
+
+- One **Copy all prompts** button. Don't copy on every pick, because it would fill the clipboard history. (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
