@@ -44,6 +44,8 @@
 
 - After trying the first nine Camera terms: “Make the rest.” (2026-12-30)
 
+- The rest of Camera, while still looking through it: “so far it all looks good.” Go on with the next category. Changes to Camera come after. (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
