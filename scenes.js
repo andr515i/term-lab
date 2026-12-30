@@ -1374,6 +1374,28 @@ const scenes={
   return on?'Red glow around bright light':'Clean, hard edges'
  },
  beat:()=>({say:'Look where bright meets dark. A red glow creeps out over the edge'})},
+'Image stability':{plainFirst:true,still:2400,
+ draw(on,time){
+  const cam=time*.011
+  const world=(x,y)=>{
+   x+=cam
+   const near=(v,w)=>Math.abs(v)<w
+   for(let k=0;k<4;k++)if(near(y-(30+k*9+(((x%150)-75)/75)**2*9-9),.5))return [18,12,38]
+   const t=((x+75)%150)-75,wide=4+(y-18)*.16
+   if(y>18&&y<104&&(near(Math.abs(t)-wide,.8)||near(((y-18)%17)-8.5-t/wide*8.5,.6)||near(((y-18)%17)-8.5+t/wide*8.5,.6))&&Math.abs(t)<wide+1)return [18,12,38]
+   if(y>84&&y<112&&(near((x%4.6)-2.3,.75)||near(y-90,.8)||near(y-104,.8)))return [255,240,214]
+   return y>106?[70,44,96]:blend([88,66,150],[255,176,150],clamp(y/104))
+  }
+  squares(2,(x,y)=>{
+   if(!on)return world(x,y)
+   const c=[0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++)world(x-.75+i*.5,y-.75+j*.5).forEach((v,k)=>c[k]+=v/16)
+   return c
+  })
+  if(noted)return
+  rect(0,112,320,30,'#211934');rect(0,112,320,2,'#ffca91');paintFox(170,112,false,time)
+  return on?'Thin lines hold together':'Thin lines break up and crawl'
+ },
+ beat:()=>({say:'The camera drifts slowly. Look at the wires and the fence: do they hold still, or do they crawl?'})},
 'TAAU / temporal upscaling':{plainFirst:true,still:3900,
  draw(on,time){
   if(noted)return
@@ -1523,6 +1545,22 @@ const scenes={
   return on?'Planks are sharp all the way':'Planks melt into a blur'
  },
  beat:()=>({say:'Look at the floor far away. The planks either melt together, or stay clear all the way back'})},
+'Temporal stability / flicker':{plainFirst:true,still:2400,
+ draw(on,time){
+  if(noted)return
+  const tick=ms=>Math.floor(ms/130),blotch=(gx,gy,n)=>chance(gx,gy,n+500)-.5
+  develop(()=>{room();paintFox(66,108,false,0)},eachPixel((r,g,b,to,i,x,y)=>{
+   const n=tick(time),gx=x/26,gy=y/26,a=Math.floor(gx),c=Math.floor(gy),u=smooth(gx-a),v=smooth(gy-c)
+   const near=on||y>108&&y<110?0:(blotch(a,c,n)*(1-u)+blotch(a+1,c,n)*u)*(1-v)+(blotch(a,c+1,n)*(1-u)+blotch(a+1,c+1,n)*u)*v
+   const k=(.62+.6*Math.exp(-((x-240)**2+(y-48)**2)/5200))*(1+near*.62);to[i]=r*k;to[i+1]=g*k;to[i+2]=b*k*.95
+  }))
+  // One spot on the wall, and how bright it has been over the last moments.
+  corners(126,40,18,18);line(144,52,160,114,1,'#59ffd2');rect(110,114,100,24,'#120d26')
+  let was
+  for(let k=0;k<=46;k++){const n=tick(time-(46-k)*40),y=126-(on?0:blotch(5,2,n)*17);if(k)line(112+k*2,was,114+k*2,y,2,on?'#59ffd2':'#ff9a52');was=y}
+  return on?'Nothing moves, nothing changes':'Nothing moves, but the light won’t sit still'
+ },
+ beat:()=>({say:'Nothing in this room moves. The line shows how bright one spot on the wall is over time'})},
 'Blue noise / dithering':{plainFirst:true,still:2500,
  draw(on,time){
   if(noted)return

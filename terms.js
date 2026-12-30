@@ -17,6 +17,7 @@ const changed={
  'Focal Length / Sensor Size':'new',
  'White Balance':'new',
  'Halation':'new',
+ 'Image stability':'new',
  'TAAU / temporal upscaling':'new',
  'MSAA / FXAA / SMAA':'new',
  'Ghosting':'new',
@@ -24,6 +25,7 @@ const changed={
  'Denoising (SVGF / a-trous)':'new',
  'Specular aliasing':'new',
  'Anisotropic filtering':'new',
+ 'Temporal stability / flicker':'new',
  'Blue noise / dithering':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
@@ -487,6 +489,13 @@ const words={
  when:'Good for warm, nostalgic night scenes. Keep it small, or bright things look as if they are on fire.',
  prompt:'Add halation before tone mapping. Take pixels brighter than 2.0 in HDR, blur them by 1% of the screen width, tint them red-orange (1.0, 0.25, 0.08), and add them at 10% strength, mostly where the picture is dark. Add a setting to turn it off.',
  versus:{'Bloom':'spreads the light in its own colour, and further. Halation is red and stays close to the edge.'}},
+'Image stability':{
+ is:'Thin things such as wires and fences stay whole and calm when the camera moves.',
+ why:'A wire can be thinner than one pixel. The game then either hits it or misses it, and that changes with every small camera move, so the wire breaks up and crawls. You notice crawling much more than a little softness.',
+ seen:['A striped shirt that shimmers on TV','Two layers of net curtain making moving waves'],
+ when:'Check it while moving, never in a screenshot. Fences, wires, leaves and stairs far away are where it goes wrong first.',
+ prompt:'Improve image stability. Record a slow, repeatable camera move past fences, wires and foliage. Then turn on TAA, use mipmaps on every texture, and swap thin geometry for simpler models when it gets thinner than 1 pixel. Play the same move before and after, and show me both.',
+ versus:{'Temporal stability / flicker':'is about flickering when nothing moves at all.','TAA (Temporal Anti-Aliasing)':'is the most common way to get it.'}},
 'TAAU / temporal upscaling':{
  is:'The game draws small pictures and combines several of them into one big, sharp one.',
  why:'Drawing every pixel in every frame is expensive, and most of the picture was there a moment ago anyway. If each small frame looks at slightly different spots, a few together hold as much detail as one big frame.',
@@ -536,6 +545,13 @@ const words={
  when:'Nearly free on modern graphics cards, so turn it on. It matters most on floors, roads and long walls. On pixel art seen straight on, it does nothing.',
  prompt:'Turn on anisotropic filtering at 8× for ground, road and wall textures, with mipmaps on all of them. Add a setting with 1×, 4×, 8× and 16×. Leave it off for the HUD and pixel-art sprites.',
  versus:{'Mipmapping':'picks a smaller copy of a texture for things far away. Anisotropic filtering corrects the blur that causes at low angles.'}},
+'Temporal stability / flicker':{
+ is:'When nothing in the scene moves, nothing on the screen should change either.',
+ why:'Many effects guess a little differently on every frame. Each picture looks fine alone, but played in a row the light seems to boil. Eyes are drawn to change, so even a weak flicker pulls attention to the wrong place.',
+ seen:['A fluorescent tube that is about to die','Old films where the brightness jumps about'],
+ when:'Check it by standing still in a dim room and watching the walls. Smoothing over too many frames fixes flicker, but makes the light slow to react.',
+ prompt:'Measure and fix flicker. Freeze the scene and camera, record 60 frames, and make a picture showing how much each pixel changes. Then blend the noisy effects (global illumination, ambient occlusion, reflections, soft shadows) with their last 16 frames. The average change should stay under 1% of full brightness.',
+ versus:{'Image stability':'is about thin details breaking up while the camera moves.','Ghosting':'is the opposite problem: holding on to old frames for too long.'}},
 'Blue noise / dithering':{
  is:'Tiny, evenly spread dots hide the visible steps between similar colours.',
  why:'With too few shades, a smooth sky breaks into bands with clear edges. Mixing dots of the two nearest shades fools your eye into seeing one in between. Blue noise places the dots without clumps or patterns, so you don’t notice them.',
