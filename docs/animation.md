@@ -8,7 +8,7 @@ On a tile, one watch should be enough. Put the key on the character at the momen
 
 When a term is felt or heard, draw the thing that makes it: the controller in your hands, its trigger, or a speaker. Put it beside the event that sets it off, and let both react at the same instant. (A guess, not tried yet.)
 
-When the term is a fault, such as ghosting, With shows the fault and Without shows the clean picture. The sentence says that it is a fault, and the prompt fixes it. (A guess, not tried yet.)
+When the term is a fault, such as ghosting, With shows the fault and Without shows the clean picture. The sentence says that it is a fault, and the prompt fixes it.
 
 ## Start with the difference
 
