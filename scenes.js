@@ -2101,7 +2101,7 @@ const scenes={
   })
   return !on?'No light bounces off the red wall':melt>.5?'Blended together: soft red light':'Round stickers catch the light'
  },
- beat:t=>({say:t<3600?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
+ beat:t=>({say:t<3610?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
 'Voxel GI (VXGI)':{plainFirst:true,still:2400,
  draw(on,time){
   if(noted)return
@@ -2149,7 +2149,7 @@ const scenes={
   write(left+w/2,15,'WHAT YOU SEE','#59ffd2',10)
   return !on?'The pink sign lights nothing':seen>.5?'The sign lights the fox':'The sign is out of view, so its light is gone'
  },
- beat:t=>({say:t<3120?'Only what is on the screen counts. The sign is on it, so its light falls on the fox':'Turn the camera away. The sign is still there, but its light disappears'})},
+ beat:t=>({say:t<3100?'Only what is on the screen counts. The sign is on it, so its light falls on the fox':'Turn the camera away. The sign is still there, but its light disappears'})},
 'Lumen-style Hybrid GI':{plainFirst:true,still:4100,
  draw(on,time){
   if(noted)return
@@ -2176,7 +2176,7 @@ const scenes={
   ray(150,90,120,86,go[0],'#59ffd2',3);if(on){ray(192,90,262,80,go[1],'#ffdf5a',3);ray(170,74,150,4,go[2],'#ffffff',3)}
   else ray(192,90,234,84,1,'#a79fbd',2)
   for(const [n,x,label] of [[0,54,'1 SCREEN'],[1,160,'2 ROUGH COPY'],[2,270,'3 SKY']])write(x,139,label,steps[n]?['#59ffd2','#ffdf5a','#ffffff'][n]:'#8577b8',10)
-  return !on?'Outside the screen it finds nothing':steps[2]?'Light found from everywhere':steps[1]?'Then a rough copy of the world':'First, look on the screen'
+  return !on?'Outside the screen it finds nothing':time>=2800?'At last, the sky':time>=1800?'Then a rough copy of the world':'First, look on the screen'
  },
  beat:t=>({say:t<1800?'First it looks for light on the screen itself. That is cheap and sharp':t<2800?'If the ray leaves the screen, it looks in a rough copy of the world':'If nothing is hit, it takes the colour of the sky'})},
 'Multi-Bounce Indirect Light':{plainFirst:true,still:4200,
@@ -2236,7 +2236,7 @@ const scenes={
   }
   return !on?(x>edge?'Bright as day, deep in a cave':'Out in the open'):x<edge-10?'Sees the whole sky':x<176?'The roof hides some of the sky':'Hardly any sky left, so it is dark'
  },
- beat:t=>({say:t<1560?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
+ beat:t=>({say:t<1360?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
 'Bent Normals':{plainFirst:true,still:3300,
  draw(on,time){
   if(noted)return
@@ -2258,7 +2258,7 @@ const scenes={
 'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:3900,
  draw(on,time){
   if(noted)return
-  const stage=on?time<2600?1:2:0,count=[1,4,9][stage]
+  const stage=on?time<1600?0:time<2600?1:2:0,count=[1,4,9][stage]
   // The light around, squeezed into 1, 4 or 9 numbers for each colour.
   const lamps=[[[-.8,-.45,.4],[1.5,.5,.18]],[[.85,-.2,.48],[.2,.5,1.6]],[[.05,.95,.3],[.3,1,.35]]],basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785]
   const parts=[0,1,2].map(c=>Array.from({length:9},(_,i)=>lamps.reduce((s,[d,l])=>s+basis(d.map(v=>v/Math.hypot(...d)))[i]*l[c],0)*keep[i]/3.1))
@@ -2393,7 +2393,7 @@ const scenes={
   bulbs.forEach(([x,y],k)=>{if(k)line(bulbs[k-1][0],bulbs[k-1][1],x,y,1,'#2b2048');disc(Math.round(x),Math.round(y+3),2,at[2]>.5?['#ffd27a','#ff9a8a','#9affc8'][k%3]:'#6a5a80')})
   return !on?'Bright, but no lamp is on':at[2]>.5?'Every light is in the picture':at[1]>.5?'TV on':at[0]>.5?'Table lamp on':'All off'
  },
- beat:t=>({say:t<1800?'An evening room, before anything is switched on':t<2600?'The table lamp is part of the room, and really lights it':t<3400?'The TV adds its blue flicker':'The string of bulbs warms up the sofa. You can see where all the light comes from'})},
+ beat:t=>({say:t<1825?'An evening room, before anything is switched on':t<2625?'The table lamp is part of the room, and really lights it':t<3425?'The TV adds its blue flicker':'The string of bulbs warms up the sofa. You can see where all the light comes from'})},
 'Motivated Lighting':{plainFirst:true,still:2800,
  draw(on,time){
   if(noted)return
@@ -2425,7 +2425,7 @@ const scenes={
   if(come===1)for(let k=0;k<3;k++){const u=(time/900+k/3)%1;if(u<.55)ray(44+u*330,22+k*7+u*40,60+u*330,24+k*7+u*40,1,'#fff3d0',2);else{const v=(u-.55)/.45;ray(258-v*26,56+k*20,244-v*26,57+k*20,1,rgb(tone.map(q=>q*225)),2)}}
   return !come?'One side of the face is black':come<1?'A white card slides in':gold>.5?'A gold card gives a warm fill':'The card fills in the dark side'
  },
- beat:t=>({say:t<1700?'One lamp from the left. The other side is lost in the dark':t<3425?'A white card catches the light that would fly past, and sends it back softly':'A gold card does the same, and warms it up'})},
+ beat:t=>({say:t<1650?'One lamp from the left. The other side is lost in the dark':t<3425?'A white card catches the light that would fly past, and sends it back softly':'A gold card does the same, and warms it up'})},
 'Light Portals':{plainFirst:true,still:3000,
  draw(on,time){
   if(noted)return
