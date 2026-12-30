@@ -949,6 +949,7 @@ function renderNav(){
 const tileRoot=id('tiles')
 let active,previous=0,filter=''
 const stillFrames=[2920,3000,2200,1950,2400,2200]
+const loopOf=i=>list[i].scene?.loop||4800
 const stillOf=i=>list[i].scene?list[i].scene.still:stillFrames[i]
 function buildTiles(){
  rest();tileRoot.replaceChildren();renderFilters()
@@ -1036,7 +1037,7 @@ function rest(tile=active){
  tile.card.classList.remove('playing');paint(tile,stillOf(tile.i))
 }
 function tileTick(now){
- if(now-previous>=33){time=(time+Math.min(120,now-previous))%4800;previous=now;paint(active,time)}
+ if(now-previous>=33){time=(time+Math.min(120,now-previous))%loopOf(active.i);previous=now;paint(active,time)}
  frame=requestAnimationFrame(tileTick)
 }
 function scene(on,i,ms,preview){
@@ -1145,7 +1146,7 @@ function showTerm(i){
   if(view.strip)view.panel.append(view.strip)
  }
  S.min=i===0?firstFrame:0
- S.max=i===0?lastFrame:4800
+ S.max=i===0?lastFrame:loopOf(i)
  S.step=i===0?1:10
  S.removeAttribute('aria-valuetext')
  id('intro').className=w?'':'empty'
@@ -1199,7 +1200,7 @@ function draw(){
 }
 function stop(){playing=false;cancelAnimationFrame(frame);id('toggle').textContent='Play'}
 function tick(now){
- time=(time+Math.min(100,Math.max(0,now-last))*Number(id('speed').value))%4800
+ time=(time+Math.min(100,Math.max(0,now-last))*Number(id('speed').value))%loopOf(index)
  last=now;draw();frame=requestAnimationFrame(tick)
 }
 function play(){playing=true;last=performance.now();id('toggle').textContent='Pause';frame=requestAnimationFrame(tick)}

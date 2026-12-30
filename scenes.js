@@ -23,7 +23,7 @@ const trails=new Map()
 function trail(name,draw){
  if(!trails.has(name)){
   const points=[]
-  for(let ms=0;ms<4800;ms+=80){
+  for(let ms=0;ms<(scenes[name]?.loop||4800);ms+=80){
    const a=positions(draw,false,ms).fox,b=positions(draw,true,ms).fox
    if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>4)points.push([ms,a.x-4,a.y-9])
   }
@@ -183,7 +183,7 @@ function timedScene(on,index,time,preview=false){
 
 // More scenes. Each one draws the same moment with and without the rule.
 // draw(on, time) paints and returns a short status. beat(time) is the sentence on the term page.
-// time runs from 0 to 4800, then loops. still is the moment to show when nothing is moving.
+// time runs from 0 to 4800, or to loop when a scene needs longer, then starts over. still is the moment to show when nothing is moving.
 // plainFirst makes a tile start without the rule and then switch it on.
 const eyes=(x,y)=>rect(x,y,4,5,'#351642')
 function dusk(...trees){landscape();for(const [x,y,h] of trees)pine(x,y,h,'#29204d')}
@@ -555,6 +555,8 @@ const boxTree=(()=>{
  const make=hs=>{const own=hs.flatMap(h=>heaps[h]);return {box:box(own),kids:hs.length>1?[make(hs.slice(0,hs.length/2)),make(hs.slice(hs.length/2))]:[],own:hs.length>1?[]:own,deep:Math.log2(hs.length)}}
  return make([0,1,2,3,4,5,6,7])
 })()
+// The DDGI story has many steps, so after its start it runs slower and leaves time to look.
+const ddgiTime=ms=>ms<1600?ms:1600+(ms-1600)/1.6
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2033,21 +2035,74 @@ const scenes={
   return !on?'One colour for the whole cave':y>88?'Orange from the lava':y<62?'Blue from the sky':'A mix of both'
  },
  beat:()=>({say:'A grid of saved light fills the whole space. The fox mixes the corners of the box it is in, so height counts too'})},
-'DDGI (Dynamic Diffuse Global Illumination)':{plainFirst:true,still:3300,
- draw(on,time){
+'DDGI (Dynamic Diffuse Global Illumination)':{plainFirst:true,still:9440,loop:15680,
+ draw(on,ms){
   if(noted)return
-  const warm=[1.2,.62,.28],cool=[.3,.6,1.25],lamp=time<2300?warm:cool,late=(x,y)=>on?smooth(clamp((time-2350-Math.hypot(x-46,y-40)*2.4)/500)):0
-  const far=(x,y)=>.16+1/(1+((x-46)**2+(y-40)**2)/9000),glow=(x,y)=>blend(warm,cool,late(x,y)).map(v=>v*far(x,y))
-  lightUp(()=>{paleRoom();rect(206,70,40,44,'#c4b4d6');paintFox(150,114,false,0);dummy(270,114)},(x,y)=>{const g=glow(x,y),d=.55/(1+((x-46)**2+(y-40)**2)/700);return g.map((v,k)=>v*.75+lamp[k]*d)})
-  rect(45,0,3,30,'#241a3c');disc(46,38,9,rgb(lamp.map(v=>v*220)));disc(46,38,5,'#fffbe8')
-  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
-   const x=86+i*30,y=18+j*32;if(x>200&&x<250&&y>66)continue
-   if(on){const turn=Math.floor(time/220)*1.1+i+j*2;for(let k=0;k<6;k++){const a=turn+k*1.047,u=time%220/220;line(x+6*Math.cos(a),y+6*Math.sin(a),x+(7+7*u)*Math.cos(a),y+(7+7*u)*Math.sin(a),1,`rgba(255,246,218,${1-u*.7})`)}}
-   probe(x,y,4,glow(x,y).map(v=>v*300))
+  const time=ddgiTime(ms)
+  // Both sides get the same lamp on the same wall. Only With passes that light on to the rest of the room.
+  const warm=[1.4,.6,.18],cool=[.16,.5,1.55],swap=7300,lamp=time<swap?warm:cool,flat=[.36,.34,.4]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),late=x=>smooth(clamp((time-swap-250-(x-60)*3)/900))
+  const onWall=(x,y)=>x<54&&y<112+(54-x)*.55,near=x=>1/(1+((x-54)/135)**2),shine=x=>blend(warm,cool,late(x)).map(v=>v*near(x))
+  const balls=[30,72].flatMap(y=>[122,170,218,266].map(x=>[x,y])),first=balls[4]
+  // Spots that ask: where, when, and which balls are nearest. First one alone, then more, then the whole room.
+  const asks=[[138,126,3750,[4,5]],[190,55,4650,[1,2,5,6]],[242,128,4850,[6,7]]]
+  const spread=(x,y)=>{
+   if(!on)return 0
+   let most=0
+   for(const [sx,sy,at] of asks){const d=Math.hypot(x-sx,(y-sy)*1.8);most=Math.max(most,d<15?between(at+650,at+900):0,smooth(clamp((time-5400-d*5)/400)))}
+   return most
   }
-  return time<2300?(on?'Every ball keeps looking around':'Saved balls'):!on?'New lamp colour, old light':time<3450?'They notice, one after the other':'The whole room has changed'
+  lightUp(()=>{
+   paleRoom();for(let x=0;x<54;x++)rect(x,0,1,112+(54-x)*.55,x%18===0?'#b2a0c8':'#d2c6e0');rect(54,0,1,112,'#8d7ba6')
+   scaled(238,122,2,()=>paintFox(0,0,false,0))
+  },(x,y)=>{
+   if(onWall(x,y)){const k=1/(1+((x-40)**2+(y-62)**2)/9000);return flat.map((v,n)=>v*.4+lamp[n]*k)}
+   const s=spread(x,y),c=s?shine(x):flat;return flat.map((v,n)=>v+c[n]*s*.62)
+  })
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=rgb(lamp.map(v=>v*150),.35);ctx.beginPath();ctx.moveTo(84,78);ctx.lineTo(84,98);ctx.lineTo(54,112);ctx.lineTo(54,14);ctx.fill();ctx.restore()
+  // The lamp only points at the wall.
+  filmLamp(98,88,-1,rgb(lamp.map(v=>v*230)))
+  if(on){
+   const seen=between(1600,1900)*(1-between(6000,6400))+between(6900,7200)*(1-between(9300,9700))
+   // One ball looks around first, the others do the same right after.
+   const looks=(x,y,ends,from,wide)=>{
+    const out=clamp((time-from)/550),back=clamp((time-from-600)/500)
+    if(out<=0||back>=1)return
+    for(const [ex,ey] of ends){
+     const color=ex<54?rgb(warm.map(v=>v*220)):'#9d93b8'
+     line(x,y,x+(ex-x)*out,y+(ey-y)*out,1,back?color:'#fff6da')
+     if(out===1){disc(ex,ey,wide,color);disc(ex+(x-ex)*back,ey+(y-ey)*back,wide,color)}
+    }
+   }
+   looks(...first,[[36,24],[30,60],[34,92],[104,8],[150,14],[190,58],[176,112],[122,122]],1900,3)
+   ctx.save();ctx.globalAlpha=seen
+   balls.forEach(([x,y],n)=>{
+    const knows=n===4?between(2500,3000):between(3000+(x-122)*2,3400+(x-122)*2),r=n===4?Math.round(9-3*between(3300,3700)):6
+    if(n!==4&&time<3700){const u=clamp((time-2900-(x-122)*2)/500);if(u>0&&u<1)for(let k=0;k<8;k++){const a=k*.785;line(x+8*Math.cos(a),y+8*Math.sin(a),x+(8+12*u)*Math.cos(a),y+(8+12*u)*Math.sin(a),1,'#fff6da')}}
+    if(time>swap&&time<8900){const turn=Math.floor(time/220)*1.1,u=time%220/220;for(let k=0;k<6;k++){const a=turn+k*1.047;line(x+8*Math.cos(a),y+8*Math.sin(a),x+(9+8*u)*Math.cos(a),y+(9+8*u)*Math.sin(a),1,'#fff6da')}}
+    // It remembers which side the light comes from: bright towards the wall, grey away from it.
+    const left=blend([96,90,112],shine(x).map(v=>38+v*200),knows)
+    disc(x,y,r+2,'#120d26')
+    for(let i=-r;i<=r;i++){const h=Math.round(Math.sqrt(r*r-i*i));rect(x+i,y-h,1,h*2+1,rgb(blend(left,[96,90,112],smooth(clamp((i+r*.3)/(r*1.1))))))}
+   })
+   ctx.restore()
+   for(const [sx,sy,at,near] of asks){
+    const ask=clamp((time-at)/300),give=clamp((time-at-400)/300)
+    if(ask<=0||time>5500)continue
+    for(const n of near){
+     const [x,y]=balls[n],a=Math.atan2(sy-y,sx-x),bx=x+9*Math.cos(a),by=y+9*Math.sin(a)
+     line(sx,sy,sx+(bx-sx)*ask,sy+(by-sy)*ask,1,'#fff6da')
+     if(give>0)line(bx,by,bx+(sx-bx)*give,by+(sy-by)*give,3,rgb(shine(x).map(v=>v*230)))
+    }
+    for(let a=0;a<6.28;a+=.12)rect(sx+17*Math.cos(a)-1,sy+9*Math.sin(a)-1,2,2,'#fff6da')
+    if(give<=0)write(sx,sy+5,'?','#fff6da',14)
+   }
+  }
+  if(time<1600)return 'The lamp only lights one wall'
+  if(!on)return time<swap?'The rest gets one flat grey':'New lamp, same grey room'
+  return time<3000?'A ball looks around':time<3700?'All the balls do':time<4600?'The floor asks the nearest balls':time<6200?'So does everything else':time<swap?'The room catches the wall’s glow':time<8900?'The balls notice the new colour':'The glow has changed too'
  },
- beat:t=>({say:t<2300?'Each ball keeps sending out a few rays to check the light around it':t<3450?'The lamp turns blue. The balls notice, and slide over to the new colour':'The room follows the lamp, a moment later'})},
+ beat:ms=>{const t=ddgiTime(ms);return {say:t<1600?'A lamp shines on one wall. Its glow should reach the rest of the room':t<3000?'One ball looks around. It remembers: orange on the left, grey on the right':t<3700?'Every ball does the same':t<4600?'A spot on the floor asks the balls nearest to it':t<6000?'So does every other spot, on the walls and the fox too':t<7300?'In a game you never see the balls, only the glow':t<8900?'The lamp turns blue. The balls keep looking, so the glow follows':'Without DDGI the room never picks up the lamp’s colour'}}},
 'Radiance Cache':{still:4000,
  draw(on,time){
   if(noted)return

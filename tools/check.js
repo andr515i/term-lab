@@ -17,7 +17,7 @@ async function part(browser,width,n,of){
  for(const i of ids.filter((_,k)=>k%of===n))problems.push(...await page.evaluate(([i,width])=>{
   openTerm(i);stop();const bad=[],name=list[i].name+' at '+width+': '
   if(!animated(i))return bad
-  for(time=0;time<4800;time+=100){draw();if(!id('cue').textContent)bad.push(name+'no sentence at '+time)}
+  for(time=0;time<loopOf(i);time+=100){draw();if(!id('cue').textContent)bad.push(name+'no sentence at '+time)}
   if(document.documentElement.scrollWidth>innerWidth)bad.push(name+'too wide')
   return bad
  },[i,width]))
