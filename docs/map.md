@@ -42,6 +42,8 @@
 
 - The last 18 Game feel animations: “I haven't seen any problems so far, so I think we can keep going.” Procedural animation: “that's good too.” (2026-12-30)
 
+- After trying the first nine Camera terms: “Make the rest.” (2026-12-30)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
