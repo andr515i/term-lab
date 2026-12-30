@@ -2,7 +2,7 @@
 
 ## What this is
 
-A personal game development glossary. The aim is to make each term easier to learn. A learner should be able to describe the difference they saw and predict when it will happen again.
+A personal game development glossary. Make each term easier to learn by showing the same example with and without the feature. Keep the input fixed and make its effect easy to see.
 
 The current app is a standalone `index.html`. Open it directly in a browser. The original study list, aliases and local progress belong to the learner.
 
