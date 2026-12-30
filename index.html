@@ -32,6 +32,13 @@ h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.04em;line-height:1.1;margin:1
 /* At most three in a row. Text grows with the tile. */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(min(100%,400px),(100% - 45px)/3),1fr));gap:22px}
 #catalog h1{font-size:clamp(24px,2.3vw,38px);margin:8px 0 0}
+#filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#filters button{border-radius:99px;padding:8px 20px}
+#filters [aria-pressed=true]{background:var(--ink);color:var(--night);border-color:transparent}
+#filters .new[aria-pressed=true],.badge.new{background:#59ffd2;color:var(--night)}
+#filters .updated[aria-pressed=true],.badge.updated{background:#ffdf5a;color:var(--night)}
+.badge{display:inline-block;border-radius:99px;padding:2px 11px;font-size:14px;line-height:1.5;font-weight:800;letter-spacing:0;vertical-align:middle;margin-left:10px;border:2px solid var(--night)}
+#category .badge{margin:0 10px 0 0}
 #tiles h2{font-size:30px;letter-spacing:-.02em;margin:44px 0 16px;color:var(--c)}
 #tiles h2 small{font:600 15px system-ui;color:var(--soft);letter-spacing:0;margin-left:10px}
 .tile{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--deep);border:3px solid var(--deep);transition:border-color .12s}
@@ -119,7 +126,7 @@ summary{cursor:pointer}#lesson>details{margin-top:24px;color:var(--soft)}pre{whi
 <aside><header><i>⚗</i> Term Lab<button class=mobile id=closeNav>Close</button></header>
 <input type=search placeholder="Search terms or aliases…" aria-label="Search terms"><button id=home style="margin-top:10px">▦　All terms</button><nav></nav></aside>
 <article><main><button class=mobile id=menu>☰ Terms</button>
-<div id=catalog><h1>Hover to see it. Pick what you want. Copy it all.</h1><div id=tiles></div></div>
+<div id=catalog><h1>Hover to see it. Pick what you want. Copy it all.</h1><div id=filters role=group aria-label="Show"></div><div id=tiles></div></div>
 <div id=lesson hidden><div class=row><button id=back>▦ All terms</button><span id=category></span><select id=stage aria-label="My progress"><option>Unfamiliar</option><option>Understood</option><option>Recognised</option><option>Applied</option><option>Evaluated</option></select><span id=pickHere></span></div>
 <h1></h1><p id=intro></p>
 <section>
@@ -901,6 +908,7 @@ for(const entry of list)entry.cat=mapping[entry.cat]||entry.cat
 const find=name=>list.findIndex(e=>e.key===keyOf(name))
 for(const [name,text] of Object.entries(words))list[find(name)].words=text
 for(const [name,own] of Object.entries(scenes))list[find(name)].scene=own
+for(const [name,tag] of Object.entries(changed))list[find(name)].tag=tag
 const animated=i=>i<timed.length||!!list[i].scene
 const groups=new Map()
 list.forEach((entry,i)=>{
@@ -939,13 +947,13 @@ function renderNav(){
 
 // Tiles stay still until you point at one. Only one plays at a time.
 const tileRoot=id('tiles')
-let active,previous=0
+let active,previous=0,filter=''
 const stillFrames=[2920,3000,2200,1950,2400,2200]
 const stillOf=i=>list[i].scene?list[i].scene.still:stillFrames[i]
 function buildTiles(){
- rest();tileRoot.replaceChildren()
+ rest();tileRoot.replaceChildren();renderFilters()
  for(const [name,ids] of groups){
-  const found=ids.filter(matches)
+  const found=ids.filter(i=>matches(i)&&(!filter||list[i].tag===filter))
   if(!found.length)continue
   const block=tint(el('div'),name),title=el('h2','',name),grid=el('div','tiles'),texts=el('div','tiles texts'),chips=el('div','chips')
   block.id='group-'+slug(name);title.append(el('small','',found.length+(found.length===1?' term':' terms')))
@@ -956,13 +964,21 @@ function buildTiles(){
    }
    const card=el('div','tile'),text=el('div','words'),h=el('h3')
    if(animated(i))card.append(tileView(card,i))
-   h.append(button(list[i].name,()=>openTerm(i),'open'))
+   h.append(button(list[i].name,()=>openTerm(i),'open'),...badge(i))
    text.append(pickButton(i),h,el('p','',list[i].words.is));card.append(text);(animated(i)?grid:texts).append(card)
   }
   tileRoot.append(block)
  }
- if(!tileRoot.childElementCount)tileRoot.textContent='No matching terms'
+ if(!tileRoot.childElementCount)tileRoot.textContent=filter&&!search.value?`Nothing is ${filter} right now`:'No matching terms'
 }
+// New and updated terms, one click away. The list itself is in terms.js.
+function renderFilters(){
+ const count=tag=>list.filter(e=>e.tag===tag).length
+ id('filters').replaceChildren(...[['','All'],['new','New'],['updated','Updated']].filter(([tag])=>!tag||count(tag)||tag===filter).map(([tag,label])=>{
+  const b=button(label+(tag?' '+count(tag):''),()=>navigate(tag||'tiles'),tag);b.setAttribute('aria-pressed',filter===tag);return b
+ }))
+}
+function badge(i){return list[i].tag?[el('span','badge '+list[i].tag,list[i].tag==='new'?'New':'Updated')]:[]}
 function tileView(card,i){
  const view=el('div','view'),canvas=el('canvas'),key=el('span','key'),strip=frameStrip(signalOf(i),true)
  canvas.width=320;canvas.height=142
@@ -977,7 +993,7 @@ function tileView(card,i){
  return view
 }
 // These only make sense next to the plain picture, so a tile starts without them and then switches.
-const appears=new Set(['Vignette','Bloom','Squash & stretch','Juice','Feedback layering (sound + visual + haptic)','Haptics / rumble','Adaptive triggers'].map(find))
+const appears=new Set(list.keys().filter(i=>['Vignette','Bloom'].includes(list[i].name)||list[i].scene?.plainFirst))
 function paint(tile,ms){
  const on=!appears.has(tile.i)||ms>=1600
  ctx=tile.canvas.getContext('2d');scene(on,tile.i,ms,true)
@@ -1091,6 +1107,9 @@ function navigate(hash){
 function openTerm(i){navigate('term/'+list[i].key)}
 function route(){
  if(location.hash.startsWith('#tiles/'))search.value=''
+ const wanted=location.hash.slice(1)
+ // A term page keeps the filter, so going back returns to the same short list.
+ if(!wanted.startsWith('term/'))filter=['new','updated'].includes(wanted)?wanted:''
  const [,key]=location.hash.split('/')
  const i=location.hash.startsWith('#term/')?find(key):-1
  rest();stop();index=i;side.classList.remove('open')
@@ -1104,7 +1123,8 @@ function route(){
 }
 window.onpopstate=route
 search.oninput=()=>{renderNav();if(index<0){scrollTo(0,0);buildTiles()}}
-id('home').onclick=id('back').onclick=()=>{search.value='';navigate('tiles')}
+id('home').onclick=()=>{search.value='';navigate('tiles')}
+id('back').onclick=()=>{search.value='';navigate(filter||'tiles')}
 id('menu').onclick=()=>{side.classList.add('open');search.focus()}
 id('closeNav').onclick=()=>side.classList.remove('open')
 const panels=[...document.querySelectorAll('figure')],S=id('scrub')
@@ -1113,7 +1133,7 @@ function showTerm(i){
  scrollTo(0,0)
  const e=list[i],w=e.words
  tint(id('lesson'),e.cat)
- $('#lesson h1').textContent=e.name;id('category').textContent=e.cat
+ $('#lesson h1').textContent=e.name;id('category').replaceChildren(...badge(i),e.cat)
  id('pickHere').replaceChildren(pickButton(i))
  id('stage').value='Unfamiliar'
  // Merged terms may have progress saved under an older spelling.

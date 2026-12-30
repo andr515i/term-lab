@@ -1,3 +1,7 @@
+// What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
+// Add to this with every change. Take a term off once the learner has said it looks good.
+const changed={
+}
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
 // when: when to use it, and when it hurts.

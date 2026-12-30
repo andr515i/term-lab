@@ -184,6 +184,7 @@ function timedScene(on,index,time,preview=false){
 // More scenes. Each one draws the same moment with and without the rule.
 // draw(on, time) paints and returns a short status. beat(time) is the sentence on the term page.
 // time runs from 0 to 4800, then loops. still is the moment to show when nothing is moving.
+// plainFirst makes a tile start without the rule and then switch it on.
 const eyes=(x,y)=>rect(x,y,4,5,'#351642')
 function dusk(...trees){landscape();for(const [x,y,h] of trees)pine(x,y,h,'#29204d')}
 function dust(x,y,age){
@@ -491,7 +492,7 @@ const scenes={
   return u===0?'Sprinting':u<1?(on?'Keeps its speed':'Speed cut'):on?'Gap cleared':'Fell short'
  },
  beat:t=>({say:t<1200?'Going faster than normal':t<2600?'The extra speed carries into the jump':'Far enough to clear the gap'})},
-'Squash & stretch':{still:2800,
+'Squash & stretch':{plainFirst:true,still:2800,
  draw(on,time){
   dusk([9,108,48],[300,108,50]);ground(0,108,320)
   const v=time%800/800,speed=Math.abs(1-2*v),lift=220*v*(1-v)
@@ -778,7 +779,7 @@ const scenes={
   return hit<0?'Standing':on?(hit<2400?'Tumbling':'Lying where it fell'):u<1?'Playing its one fall':'Lying on thin air'
  },
  beat:t=>({say:t<1000?'Standing at the top of the stairs':t<3400?'The body goes limp and bumps down step by step':'It ends up fitting the stairs'})},
-'Juice':{still:2360,
+'Juice':{plainFirst:true,still:2360,
  draw(on,time){
   const picks=[[900,102],[2250,183],[3550,261]],last=picks.findLast(([at])=>time>=at),age=last?time-last[0]:9999
   const kick=on&&age<220?1-age/220:0
@@ -801,7 +802,7 @@ const scenes={
   return age>900?'Running':on?'Pop! +1':'Coin gone'
  },
  beat:t=>({say:t<900?'Running to pick up coins':t<1800?'A pop, sparks, a bounce and a tiny shake':'Same coin. It only feels better'})},
-'Feedback layering (sound + visual + haptic)':{still:2230,
+'Feedback layering (sound + visual + haptic)':{plainFirst:true,still:2230,
  draw(on,time){
   dusk([9,108,48]);ground(0,108,320)
   const hits=[900,2150,3400],last=hits.findLast(at=>time>=at),age=last===undefined?9999:time-last,next=hits.find(at=>time<at)??9999
@@ -827,7 +828,7 @@ const scenes={
   return force>0?(on?'See it, hear it, feel it':'Only seen'):'Waiting'
  },
  beat:t=>({say:t<900?'Eyes, ears and hands are waiting':t<1500?'One hit reaches all three at the same instant':'You believe a hit that every sense agrees on'})},
-'Haptics / rumble':{still:3560,
+'Haptics / rumble':{plainFirst:true,still:3560,
  draw(on,time){
   dusk([9,108,48]);ground(0,108,320)
   // Heavy, light, heavy.
@@ -845,7 +846,7 @@ const scenes={
   return buzz>.05?(heavy?'Strong shake':'Light tap'):age<length?'Nothing in your hands':'Still'
  },
  beat:t=>({say:t<900?'Something heavy is falling':t<2000?'A heavy landing shakes the controller hard':t<2900?'A small one is only a tap':'Your hands know how big it was'})},
-'Adaptive triggers':{still:3500,
+'Adaptive triggers':{plainFirst:true,still:3500,
  draw(on,time){
   dusk([300,120,50]);rect(164,0,156,142,'#170e4399');rect(0,0,164,142,'#17102e')
   // Two shots. The finger pushes equally hard in both.
