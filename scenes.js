@@ -1012,7 +1012,7 @@ const scenes={
    const grey=r*.35+g*.5+b*.15,flat=[r,g,b].map(v=>40+(grey+(v-grey)*.35)*.72)
    for(let c=0;c<3;c++){const v=flat[c]/255;to[i+c]=on?255*(v*v*(3-2*v)*.55+v*.45)*mul[c]+add[c]*(1-v):flat[c]}
   }))
-  if(on)for(let k=0;k<3;k++){rect(258+k*18,10,16,12,k===n?'#fff':'#120d26');rect(260+k*18,12,12,8,['#ff9a52','#5a9bff','#7fd04a'][k])}
+  if(on)for(let k=0;k<3;k++){rect(134+k*18,122,16,12,k===n?'#fff':'#120d26');rect(136+k*18,124,12,8,['#ff9a52','#5a9bff','#7fd04a'][k])}
   return on?mood:'Straight from the camera'
  },
  beat:t=>({say:t<2650?'Same place, painted warm':t<3700?'Painted cold, it feels lonely':'Painted green, something is wrong'})},
@@ -1033,9 +1033,9 @@ const scenes={
    paintFox(150,112,false,time>900&&time<1800?time:0)
   },eachPixel((r,g,b,to,i,x)=>{const k=gain*(x<wall?.24:1);to[i]=r*k;to[i+1]=g*k;to[i+2]=b*k}))
   // An eye whose pupil lets in as much light as the picture does.
-  rect(256,8,56,34,'#120d26')
-  for(let k=-22;k<=22;k++){const h=Math.round(12*(1-(k/23)**2));rect(284+k,25-h,1,h*2,'#fff6da')}
-  disc(284,25,10,'#ff9a52');disc(284,25,Math.round(2+6*(gain-1)/3.2),'#120d26')
+  rect(8,8,56,34,'#120d26')
+  for(let k=-22;k<=22;k++){const h=Math.round(12*(1-(k/23)**2));rect(36+k,25-h,1,h*2,'#fff6da')}
+  disc(36,25,10,'#ff9a52');disc(36,25,Math.round(2+6*(gain-1)/3.2),'#120d26')
   return go<.3?'In a dark cave':!on?'Blinded for good':gain>2?'Too bright at first':'Eyes have adjusted'
  },
  beat:t=>({say:t<1000?'In a cave, the pupil is wide open':t<2000?'Out into the sun. Blinding at first':'The pupil shrinks, and the world comes back'})},

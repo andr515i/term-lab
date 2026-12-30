@@ -37,7 +37,7 @@ h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.04em;line-height:1.1;margin:1
 #filters [aria-pressed=true]{background:var(--ink);color:var(--night);border-color:transparent}
 #filters .new[aria-pressed=true],.badge.new{background:#59ffd2;color:var(--night)}
 #filters .updated[aria-pressed=true],.badge.updated{background:#ffdf5a;color:var(--night)}
-.badge{display:inline-block;border-radius:99px;padding:2px 11px;font-size:14px;line-height:1.5;font-weight:800;letter-spacing:0;vertical-align:middle;margin-left:10px;border:2px solid var(--night)}
+.badge{display:inline-block;border-radius:99px;padding:2px 11px;font-size:14px;line-height:1.5;font-weight:800;letter-spacing:0;vertical-align:middle;border:2px solid var(--night)}
 #category .badge{margin:0 10px 0 0}
 #tiles h2{font-size:30px;letter-spacing:-.02em;margin:44px 0 16px;color:var(--c)}
 #tiles h2 small{font:600 15px system-ui;color:var(--soft);letter-spacing:0;margin-left:10px}
@@ -54,7 +54,7 @@ canvas{width:100%;display:block;image-rendering:pixelated}
 .key.held{background:#120d26;border:.5cqw dashed #59ffd2;color:#59ffd2}
 .key.lost{background:#554d69;border-color:#a79fbd;color:#d8d0ea;text-decoration:line-through .5cqw}
 .words{padding:16px 18px 18px;flex:1}
-.tile h3{margin:0 0 6px;padding-right:88px}
+.tile h3{margin:0 0 6px;padding-right:88px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .open{background:none!important;border:0;padding:0;min-height:0;text-align:left;font-size:clamp(23px,4.6cqw,34px);line-height:1.2;font-weight:800;letter-spacing:-.02em;color:var(--c)}
 .open:after{content:'';position:absolute;inset:0}
 .tile .open:focus-visible{outline:0}.tile:has(.open:focus-visible){outline:3px solid #59ffd2}
