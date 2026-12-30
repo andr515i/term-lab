@@ -322,6 +322,83 @@ function corners(x,y,w,h){
 function lantern(x,y,s){
  rect(x-s,y-s*9,s*2,s*9,'#120d26');rect(x-s*3,y-s*15,s*6,s*7,'#120d26');rect(x-s*2,y-s*14,s*4,s*5,'#ffdf5a');rect(x-s,y-s*13,s*2,s*3,'#fffbe0')
 }
+// Pictures worked out one square at a time. colorAt gets the middle of each square and gives back [red, green, blue], 0 to 255.
+function squares(size,colorAt,top=0,bottom=142){
+ if(noted)return
+ for(let y=top;y<bottom;y+=size)for(let x=0;x<320;x+=size){const c=colorAt(x+size/2,y+size/2);if(c){ctx.fillStyle=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;ctx.fillRect(x,y,size,size)}}
+}
+// The same number from 0 to 1 every time for the same three whole numbers.
+function chance(x,y,n=0){let h=Math.imul(x+y*571+n*7919,0x9e3779b1);h=Math.imul(h^h>>>15,0x85ebca6b);return ((h^h>>>13)>>>0)/4294967296}
+const blend=(a,b,u)=>a.map((v,k)=>v+(b[k]-v)*u)
+// Screen numbers to amounts of light, and back.
+const toLight=v=>(v/255)**2.2,toScreen=v=>255*clamp(v)**(1/2.2)
+// Paint something bigger. It goes onto its own canvas first, so no thin gaps show between the squares.
+let zoomed
+function scaled(x,y,size,paint){
+ if(noted)return
+ const out=ctx;zoomed??=Object.assign(document.createElement('canvas'),{width:500,height:260}).getContext('2d')
+ ctx=zoomed;ctx.save();ctx.clearRect(0,0,500,260);ctx.translate(80,80)
+ try{paint()}finally{ctx.restore();ctx=out}
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(zoomed.canvas,x-80*size,y-80*size,500*size,260*size);ctx.restore()
+}
+function polygon(x,y,r,sides,color,turn=0){
+ if(noted)return
+ ctx.fillStyle=color;ctx.beginPath();for(let k=0;k<sides;k++)ctx.lineTo(x+r*Math.cos(turn+k*2*Math.PI/sides),y+r*Math.sin(turn+k*2*Math.PI/sides));ctx.fill()
+}
+function town(shift=0){
+ if(noted)return
+ const g=ctx.createLinearGradient(0,0,0,110);g.addColorStop(0,'#0d0b26');g.addColorStop(1,'#43306f');rect(0,0,320,142,g)
+ for(let k=0;k<14;k++){const w=22+k*7%15,h=28+k*37%46,x=k*31-shift-20;rect(x,112-h,w,h,k%2?'#1c1540':'#251b4e')}
+}
+// A room lit by one lamp.
+function room(){
+ rect(0,0,320,142,'#8a6a96');for(let x=0;x<320;x+=26)rect(x,0,2,108,'#7c5d89')
+ rect(0,108,320,34,'#5b3d55');rect(0,106,320,4,'#d9b58c')
+ rect(30,30,54,44,'#3a2a50');rect(34,34,46,36,'#5c78b8');rect(55,34,3,36,'#3a2a50')
+ rect(238,58,4,48,'#3b2741');rect(226,104,28,4,'#3b2741');for(let j=0;j<20;j++)rect(232-j*.5,38+j,16+j,1,'#ffe9a8')
+}
+function snow(){
+ rect(0,0,320,142,'#dfe4ea');for(let k=0;k<5;k++)pine(24+k*68,100,52-k%2*14,'#5d7568')
+ for(let x=0;x<320;x+=2){const y=98+5*Math.sin(x*.03);rect(x,y,2,60,'#f4f4f4');rect(x,y,2,2,'#ffffff')}
+ disc(160,100,22,'#d3d6da');disc(158,98,20,'#ffffff');disc(160,66,15,'#d3d6da');disc(158,65,13,'#ffffff');disc(159,42,10,'#d3d6da');disc(158,41,9,'#ffffff')
+ rect(153,38,3,3,'#26222e');rect(161,38,3,3,'#26222e');rect(158,42,12,3,'#ff8737');for(const y of [60,67,90])rect(157,y,3,3,'#26222e')
+ rect(148,29,21,3,'#26222e');rect(152,17,13,13,'#26222e');line(142,64,124,52,2,'#6b4a3a');line(175,64,194,50,2,'#6b4a3a')
+}
+// Squeezing bright light onto a screen, in the ways the tone mapping terms compare. In: light. Out: screen numbers from 0 to 255.
+const acesLook=(r,g,b)=>{
+ const f=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081)
+ const x=f(.59719*r+.35458*g+.04823*b),y=f(.076*r+.90834*g+.01566*b),z=f(.0284*r+.13383*g+.83777*b)
+ return [1.60475*x-.53108*y-.07367*z,-.10208*x+1.10813*y-.00605*z,-.00327*x-.07276*y+1.07602*z].map(toScreen)
+}
+const agxLook=(r,g,b)=>{
+ const f=v=>{const x=clamp((Math.log2(Math.max(v,1e-9))+12.47393)/16.5),s=x*x,q=s*s;return 15.5*q*s-40.14*q*x+31.96*q-6.868*s*x+.4298*s+.1191*x-.00232}
+ const x=f(.842479*r+.0784336*g+.0792237*b),y=f(.0423282*r+.8784686*g+.0791661*b),z=f(.0423757*r+.0784336*g+.879143*b)
+ return [1.196879*x-.0980209*y-.0990297*z,-.0528969*x+1.1519031*y-.0989612*z,-.0529716*x-.0980435*y+1.1510737*z].map(v=>255*clamp(v))
+}
+// Dots spread so evenly that no two of the same strength sit close together. Worked out the first time it is needed.
+let evenDots
+function evenNoise(x,y){
+ if(!evenDots){
+  const n=32,crowd=Array.from({length:n*n},(_,i)=>chance(i,3)*.01);evenDots=[]
+  for(let rank=0;rank<n*n;rank++){
+   let best=-1
+   for(let i=0;i<n*n;i++)if(evenDots[i]===undefined&&(best<0||crowd[i]<crowd[best]))best=i
+   evenDots[best]=(rank+.5)/(n*n)
+   for(let i=0;i<n*n;i++){const dx=Math.abs(i%n-best%n),dy=Math.abs((i/n|0)-(best/n|0));crowd[i]+=Math.exp(-(Math.min(dx,n-dx)**2+Math.min(dy,n-dy)**2)/4.5)}
+  }
+ }
+ return evenDots[(y&31)*32+(x&31)]
+}
+// A softer copy of a picture's pixels.
+function soften(from){
+ const to=new Uint8ClampedArray(from.length)
+ for(let y=0;y<142;y++)for(let x=0;x<320;x++)for(let c=0;c<4;c++){
+  let sum=0
+  for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)sum+=from[(Math.min(141,Math.max(0,y+j))*320+Math.min(319,Math.max(0,x+i)))*4+c]*(2-Math.abs(i))*(2-Math.abs(j))
+  to[(y*320+x)*4+c]=sum/16
+ }
+ return to
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -1058,6 +1135,379 @@ const scenes={
   return on?'Bright, with the detail still there':'Burnt out to flat colour'
  },
  beat:()=>({say:'The fire is brighter than the screen can go. Look for the swirls inside it'})},
+'HDR Rendering':{plainFirst:true,still:2800,
+ draw(on,time){
+  // The camera is turned down three times. What was stored above white decides what comes back.
+  const t=time%1600,down=smooth(clamp((t-350)/500)),open=1/(1+6*down)
+  develop(()=>{dusk([9,108,48],[300,108,50]);ground(0,108,320);disc(252,38,12,'#fff6da');paintFox(120,108,false,0)},eachPixel((r,g,b,to,i,x,y)=>{
+   const k=7*(Math.hypot(x-252,y-38)<20?1.25:1)
+   ;[r,g,b].forEach((v,c)=>{const light=toLight(v)*k;to[i+c]=toScreen(on?light*open:Math.min(1,light)*open)})
+  }))
+  rect(98,122,124,14,'#120d26');rect(118,128,84,2,'#8577b8');disc(108,129,2,'#a79fbd');disc(212,129,4,'#ffdf91');rect(198-80*down,124,6,10,'#59ffd2')
+  return down<.1?'Too bright':down<1?'Turning it down':on?'The sunset was there all along':'Only grey is left'
+ },
+ beat:t=>({say:t%1600<400?'Both pictures start out too bright':t%1600<850?'Turn the brightness down':'Only the one that kept the real numbers gets its sky back'})},
+'ACES':{plainFirst:true,still:2500,
+ draw(on,time){
+  const fire=1+.12*Math.sin(time/110)+.08*Math.sin(time/47)
+  develop(()=>{
+   dusk([9,112,54],[40,112,34],[300,112,56]);ground(0,112,320);paintFox(110,112,false,0)
+   for(let k=0;k<4;k++){const h=[34,26,18,10][k]*fire;for(let j=0;j<h;j++){const w=(h-j)*.55*Math.sin(Math.min(1.57,j*.25+.7));rect(196-w+Math.sin(time/90+j*.3)*j*.06,110-j,w*2,1,['#d8380c','#ff7a18','#ffb52e','#fff0a0'][k])}}
+   line(182,111,210,108,4,'#4a2a26');line(182,108,210,111,4,'#33202a')
+  },eachPixel((r,g,b,to,i,x,y)=>{
+   const near=Math.hypot(x-196,y-96),hot=y>70&&y<111&&r>200&&Math.abs(x-196)<(y-66)*.5?3:Math.hypot(x-252,y-38)<20?2:0,k=1.5+hot+1.6*Math.exp(-near*near/1800)
+   const c=[r,g,b].map(v=>toLight(v)*k),out=on?acesLook(...c.map(v=>v*1.25)):c.map(v=>toScreen(v/(1+v)))
+   to[i]=out[0];to[i+1]=out[1];to[i+2]=out[2]
+  }))
+  return on?'Dark darks, rich colours':'Flat and milky'
+ },
+ beat:()=>({say:'The same light. ACES gives it deep shadows and strong, film-like colours'})},
+'Filmic Tone Curve':{plainFirst:true,still:2700,
+ draw(on,time){
+  const curve=v=>on?1.1*v**1.9/(v**1.9+.75):Math.min(1,v)
+  const run=(time%3200)/3200,at=2.4*(run<.5?run*2:2-run*2)
+  develop(()=>{ctx.translate(-150,0);landscape();ctx.translate(150,0);pine(9,112,54,'#29204d');pine(40,112,34,'#29204d');ground(0,112,320);disc(102,38,14,'#ffd07a');disc(102,38,8,'#ffb858');paintFox(140,112,false,0)},eachPixel((r,g,b,to,i,x,y)=>{
+   const k=Math.hypot(x-102,y-38)<21?3:2.1;[r,g,b].forEach((v,c)=>{to[i+c]=toScreen(curve(toLight(v)*k))})
+  }))
+  // The curve itself. Left is dark, right is bright, up is how bright it ends up.
+  rect(200,0,120,142,'#120d26');for(let k=0;k<96;k++){const v=toScreen(k/96)|0;rect(208+k,124,1,6,`rgb(${v},${v},${v})`)}
+  rect(208,44,96,1,'#554d69')
+  let was
+  for(let k=0;k<=96;k++){const y=120-76*Math.min(1,curve(k/40));if(k)line(207+k,was,208+k,y,2,on?'#59ffd2':'#ff9a52');was=y}
+  disc(Math.round(208+at*40),Math.round(120-76*Math.min(1,curve(at))),4,'#fff')
+  return on?'Bends gently at both ends':'Runs straight into the ceiling'
+ },
+ beat:()=>({say:'A straight line hits the ceiling, and the sun goes flat. The S-shaped curve eases in, and also makes the darks darker'})},
+'AgX':{plainFirst:true,still:2400,
+ draw(on,time){
+  const power=26+10*Math.sin(time/420),lamps=[[62,[1,.012,.004]],[160,[.006,1,.012]],[258,[.006,.014,1]]]
+  squares(2,(x,y)=>{
+   const c=[.012,.009,.03]
+   for(const [at,hue] of lamps){const d=Math.hypot(x-at,y-62)/20,k=power*Math.exp(-d*d*1.5)+.5/(1+d*d);for(let n=0;n<3;n++)c[n]+=hue[n]*k*.8}
+   return on?agxLook(...c):c.map(toScreen)
+  })
+  for(const [at] of lamps)rect(at-1,0,2,28,'#0b0818')
+  ground(0,122,320);paintFox(116,122,false,0)
+  return on?'Bright colours fade to white':'Bright colours turn into flat blobs'
+ },
+ beat:()=>({say:'Three very bright lamps. With AgX each one glows white-hot in the middle and keeps its own colour around it'})},
+'LUTs':{plainFirst:true,still:2500,
+ draw(on,time){
+  if(noted)return
+  const second=time>=3200,look=(r,g,b)=>!on?[r,g,b]:second?[g*1.1+20,r*.72+b*.2,b*.35]:[b*.55,g*.75+r*.2,r*.75+70]
+  develop(()=>{dusk([9,112,54],[190,112,40]);ground(0,112,320);paintFox(120,112,false,0)},eachPixel((r,g,b,to,i)=>{const c=look(r,g,b);to[i]=c[0];to[i+1]=c[1];to[i+2]=c[2]}))
+  // The table: every colour has its own square, and the square holds the colour to use instead.
+  const own=[[255,135,55],[255,150,142],[146,83,158],[97,62,128],[58,42,99],[57,49,121],[255,202,145],[41,32,77]]
+  const table=[...own,...Array.from({length:28},(_,k)=>[60+k*53%190,40+k*31%170,60+k*71%180])]
+  const cell=k=>[214+k%6*16,36+Math.floor(k/6)*16]
+  rect(210,32,100,100,'#120d26');table.forEach((c,k)=>{const [x,y]=cell(k);rect(x,y,14,14,`rgb(${look(...c).map(v=>Math.min(255,v)|0)})`)})
+  const n=Math.floor(time/530)%3,[px,py,k]=[[118,101,0],[150,66,2],[60,92,4]][n],[cx,cy]=cell(k)
+  line(px+6,py,cx,cy+7,1,'#fff');ring(px,py,7,'#fff',2,.3)
+  rect(cx-2,cy-2,18,2,'#fff');rect(cx-2,cy+14,18,2,'#fff');rect(cx-2,cy,2,14,'#fff');rect(cx+14,cy,2,14,'#fff')
+  return !on?'Each colour points to itself':second?'Another table, another look':'Each colour is swapped for its square'
+ },
+ beat:t=>({say:t<3200?'Every colour in the picture is looked up in the table and swapped':'Change the table, and the whole picture follows'})},
+'EV100 Exposure':{plainFirst:true,still:2600,
+ draw(on,time){
+  const places=[['15',9],['7',1],['−2',.012]]
+  develop(()=>{
+   rect(0,0,106,118,'#79b7ee');disc(82,20,9,'#fff3b8');for(let x=0;x<106;x+=2)rect(x,70+8*Math.sin(x*.06),2,60,'#6fae52');rect(0,104,106,14,'#4f8a44');pine(16,104,40,'#2f6a45')
+   ctx.save();ctx.beginPath();ctx.rect(107,0,106,118);ctx.clip();ctx.translate(-108,-4);room();ctx.restore()
+   rect(214,0,106,118,'#24315f');disc(294,40,9,'#dfe8ff');for(let x=214;x<320;x+=2)rect(x,74+6*Math.sin(x*.05),2,60,'#1b2650');pine(228,106,50,'#121a3a');pine(304,106,34,'#121a3a');rect(214,104,106,14,'#2d3b6d')
+   for(let k=0;k<3;k++)paintFox([62,172,264][k],104,false,0)
+  },eachPixel((r,g,b,to,i,x)=>{const k=on?1:places[Math.min(2,Math.floor(x/107))][1];to[i]=toScreen(toLight(r)*k);to[i+1]=toScreen(toLight(g)*k);to[i+2]=toScreen(toLight(b)*k)}))
+  rect(0,118,320,24,'#120d26');rect(106,0,1,142,'#120d26');rect(213,0,1,142,'#120d26')
+  places.forEach(([value],k)=>write(53+k*107,135,'EV '+(on?value:'7'),on?'#59ffd2':'#ff9a52',13))
+  return on?'Each place gets its own number':'One number for everything'
+ },
+ beat:()=>({say:'Sunshine, a lit room and moonlight. Each has a known number, and with it each one comes out right'})},
+'Local Exposure':{plainFirst:true,still:2700,
+ draw(on,time){
+  if(noted)return
+  const inside=time%1600>=800,mouth=y=>206+((y-60)/9)**2*.9+3*Math.sin(y*.5)
+  develop(()=>{
+   landscape();pine(296,112,50,'#29204d')
+   for(let y=0;y<142;y++)rect(0,y,mouth(y),1,'#6b5a9c')
+   for(let k=0;k<34;k++){const x=chance(k,1)*172,y=chance(k,2)*100;rect(x,y,18+k%4*6,6,k%2?'#7d6bb0':'#584984')}
+   ground(0,112,320);rect(58,94,30,18,'#a8642e');rect(58,94,30,3,'#ffd34d');rect(70,99,6,6,'#ffd34d');rect(58,102,30,2,'#6a3a1c')
+   paintFox(130,112,false,0)
+  },eachPixel((r,g,b,to,i,x,y)=>{
+   const cave=x<mouth(Math.min(y,111)),k=on?1:cave?(inside?1:.035):(inside?9:1)
+   to[i]=toScreen(toLight(r)*k);to[i+1]=toScreen(toLight(g)*k);to[i+2]=toScreen(toLight(b)*k)
+  }))
+  return on?'Both can be seen at once':inside?'Outside is burnt white':'The cave is black'
+ },
+ beat:()=>({say:'One brightness has to pick: the cave or the view outside. With it, each part gets its own'})},
+'Anamorphic Flare':{plainFirst:true,still:3000,
+ draw(on,time){
+  if(noted)return
+  const s=.35+.65*smooth(time/4800),y=100-6*s,x=160+14*Math.sin(time/900)
+  town();rect(0,96,320,46,'#17112e');for(let k=0;k<5;k++){const d=((k*.2+time/6000)%1)**2;rect(160-2-5*d,98+44*d,4+10*d,1+6*d,'#8577b8')}
+  rect(x-34*s,y-26*s,68*s,26*s,'#0b0818');rect(x-24*s,y-42*s,48*s,18*s,'#0b0818');rect(x-20*s,y-38*s,40*s,12*s,'#3a3168')
+  const lights=[x-25*s,x+25*s],ly=y-14*s
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  for(const lx of lights){
+   const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,26*s);glow.addColorStop(0,'rgba(255,245,220,.9)');glow.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,320,142)
+   if(on)for(const [h,a] of [[9*s,.2],[4*s,.4],[1.6,.9]]){
+    const g=ctx.createLinearGradient(lx-230*s,0,lx+230*s,0);g.addColorStop(0,'rgba(60,130,255,0)');g.addColorStop(.5,`rgba(110,190,255,${a})`);g.addColorStop(1,'rgba(60,130,255,0)');ctx.fillStyle=g;ctx.fillRect(0,ly-h/2,320,h)
+   }
+  }
+  ctx.restore();for(const lx of lights)disc(Math.round(lx),Math.round(ly),Math.round(5*s),'#fffdf0')
+  return on?'Long blue streaks':'Just two headlights'
+ },
+ beat:()=>({say:'Every bright light pulls out into a thin blue line, straight across the picture'})},
+'Bokeh':{plainFirst:true,still:2500,
+ draw(on,time){
+  if(noted)return
+  const round=time>=3200,drift=time*.006
+  layer(4,()=>town(drift),true)
+  for(let k=0;k<22;k++){
+   const x=(k*137+chance(k,5)*40)%350-15-drift*(1+k%3*.4),y=14+chance(k,9)*82,r=8+k%4*2.5,c=['255,190,90','255,110,130','110,220,255','255,240,190'][k%4]
+   if(on){polygon(x,y,r,round?28:6,`rgba(${c},.34)`,.3);if(!noted){ctx.strokeStyle=`rgba(${c},.75)`;ctx.lineWidth=1.5;ctx.stroke()}}
+   else{const g=ctx.createRadialGradient(x,y,0,x,y,r*1.5);g.addColorStop(0,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(x-40,y-40,80,80)}
+  }
+  ground(0,116,320);scaled(170,116,2,()=>paintFox(0,0,false,0))
+  // The opening in the lens gives the lights their shape.
+  if(on){disc(292,122,15,'#120d26');ring(292,122,14,'#a79fbd',2,.1);polygon(292,122,9,round?28:6,'#fff6da',.3)}
+  return !on?'Smudges of light':round?'Round opening, round lights':'Six-sided opening, six-sided lights'
+ },
+ beat:t=>({say:t<3200?'Lights far out of focus take the shape of the hole in the lens. This one has six sides':'A round hole gives round lights'})},
+'Per-Object Motion Blur':{plainFirst:true,still:2150,
+ draw(on,time){
+  if(noted)return
+  dusk([9,112,40]);dummy(142,112)
+  const copies=(n,paint)=>{ctx.save();if(on)ctx.globalAlpha=.26;for(let k=on?n:0;k>=0;k--)paint(k/n);ctx.restore()}
+  // A pinwheel turning, a block falling and a fox running. Each one smears along its own path.
+  line(74,112,74,60,4,'#4a2f63')
+  copies(12,u=>{for(let k=0;k<4;k++){const a=time/170-u*1.3+k*Math.PI/2;line(74,58,74+32*Math.cos(a),58+32*Math.sin(a),7,'#ff6b9a');line(74,58,74+30*Math.cos(a+.2),58+30*Math.sin(a+.2),3,'#ffd34d')}})
+  disc(74,58,4,'#fff6da')
+  const drop=(time%1200)*.127-40;copies(10,u=>chunk(212,Math.min(112,drop-u*46),24,24,'#7d8bb8','#b8c6ee'))
+  ground(0,112,320)
+  copies(12,u=>paintFox(-40+(time%1200)*.36-u*46,112,true,0))
+  return on?'Each smears its own way':'Everything is sharp'
+ },
+ beat:()=>({say:'The wheel smears round, the block smears down, the fox smears sideways. What stands still stays sharp'})},
+'Sharpening':{plainFirst:true,still:2400,
+ draw(on,time){
+  if(noted)return
+  develop(()=>{dusk([14,120,70],[296,120,64]);ground(0,120,320);scaled(170+4*Math.sin(time/900),120,4,()=>paintFox(0,0,false,0))},(from,to)=>{
+   let soft=from;for(let k=0;k<6;k++)soft=soften(soft)
+   const softer=on?soften(soften(soften(soft))):soft
+   for(let i=0;i<to.length;i++)to[i]=i%4===3?255:soft[i]+(soft[i]-softer[i])*4
+  })
+  return on?'Edges are crisp':'A little soft everywhere'
+ },
+ beat:()=>({say:'Look at the fox’s outline and the trees. Every edge gets a push: its light side lighter, its dark side darker'})},
+'Physical Camera (Aperture, Shutter, ISO)':{plainFirst:true,still:2400,
+ draw(on,time){
+  if(noted)return
+  const starts=[0,1600,2650,3700],n=starts.findLastIndex(at=>time>=at),kind=Math.max(0,n-1),up=smooth(clamp((time-starts[n]-150)/500))
+  const blur=on&&kind===0?up:0,drag=on&&kind===1?up:0,grain=on&&kind===2?up:0
+  layer(blur*3.5,()=>{landscape();pine(30,106,54,'#29204d');pine(286,106,60,'#29204d')},true)
+  ground(0,106,320)
+  const x=30+(time%1600)*.16
+  ctx.save();if(drag)ctx.globalAlpha=.24;for(let k=drag?11:0;k>=0;k--)paintFox(x-k*5*drag,106,true,time);ctx.restore()
+  rect(0,0,320,142,`rgba(8,4,24,${.62*(1-up)})`)
+  if(grain)for(let y=0;y<112;y+=2)for(let q=0;q<320;q+=2){const v=chance(q,y,Math.floor(time/60))-.5;rect(q,y,2,2,v>0?`rgba(255,255,255,${v*.6*grain})`:`rgba(0,0,0,${-v*.75*grain})`)}
+  rect(0,112,320,30,'#120d26')
+  if(!on){rect(110,126,100,3,'#8577b8');disc(98,127,3,'#a79fbd');disc(222,127,5,'#ffdf91');rect(110+92*up,121,8,13,'#ff9a52')}
+  else['OPENING','TIME','ISO'].forEach((label,k)=>{
+   const live=k===kind,c=live?'#59ffd2':'#8577b8',cx=26+k*108,u=live?up:0
+   if(k===0){disc(cx,127,11,c);polygon(cx,127,3+6*u,6,'#120d26')}
+   if(k===1){disc(cx,127,11,c);disc(cx,127,9,'#120d26');for(let a=0;a<.6+5*u;a+=.12)line(cx,127,cx+8*Math.sin(a),127-8*Math.cos(a),2,c)}
+   if(k===2)for(let j=0;j<20;j++)rect(cx-11+chance(j,1)*20,117+chance(j,2)*19,2+u,2+u,c)
+   write(cx+44,131,label,c,11)
+  })
+  return !on?(up<.5?'Turning it up':'Brighter, and nothing else changes'):up<.5?['Opening the lens','Letting light in for longer','Turning up the ISO'][kind]:['Brighter, soft background','Brighter, movement smears','Brighter, grainy'][kind]
+ },
+ beat:t=>({say:t<2650?'Open the lens wider: more light, but the background goes soft':t<3700?'Let light in for longer: brighter, but moving things smear':'Turn up the ISO: brighter, but grainy'})},
+'Cine Camera':{plainFirst:true,still:2700,
+ draw(on,time){
+  if(noted)return
+  if(!on){
+   dusk([9,108,48],[300,108,50]);ground(0,108,320);paintFox(140,108,false,0);dummy(186,108)
+   for(let k=0;k<3;k++){rect(10+k*14,118,10,10,'#ff6b6b');rect(12+k*14,120,3,3,'#ffd0d0')};rect(250,122,60,8,'#120d26');rect(252,124,40,4,'#59ffd2')
+   return 'The view you play in'
+  }
+  const push=time/4800
+  layer(4,()=>scaled(-70-24*push,-52-10*push,1.75+.15*push,()=>{landscape();pine(60,112,50,'#29204d')}),true)
+  layer(2.2,()=>scaled(268+10*push,150,3+.3*push,()=>dummy(-14,0)))
+  scaled(134-6*push,132+3*push,4.4+.5*push,()=>paintFox(0,0,false,0))
+  rect(0,0,320,17,'#000');rect(0,125,320,17,'#000');write(160,137,'50mm   f/2','#8f88a8',9)
+  return 'Framed like a film'
+ },
+ beat:()=>({say:'The same meeting, shot like a film: a 50 mm lens close in, a soft background and a wide frame'})},
+'Focal Length / Sensor Size':{still:3300,
+ draw(on,time){
+  if(noted)return
+  const u=on?smooth(clamp((time-900)/1900)):0,zoom=1+2.54*u,mm=Math.round(24*zoom)
+  scaled(160-240*zoom,84+104*u-84*zoom,zoom,landscape)
+  ground(0,104,320);scaled(166,104,1.5,()=>paintFox(0,0,false,0))
+  // Seen from the side: the camera walks back while its view gets narrower.
+  rect(0,114,320,28,'#120d26')
+  const cam=146-61*u,far=250,half=v=>(v-cam)*10/(170-cam)
+  for(let x=cam;x<far;x+=2)rect(x,128-Math.min(12,half(x)),2,2*Math.min(12,half(x)),'#59ffd233')
+  rect(cam-14,123,12,10,'#fff6da');rect(cam-3,125,4+5*u,6,'#fff6da');rect(166,122,8,11,'#ff8737');for(let j=0;j<14;j++)rect(240-j*.6,121+j,j*1.2+1,1,'#955390')
+  write(286,132,mm+' mm',on?'#59ffd2':'#ff9a52',12)
+  return on?(u===0?'Short lens, up close':u<1?'Walking back, zooming in':'Long lens, far away'):'Short lens, up close'
+ },
+ beat:t=>({say:t<900?'A short lens close to the fox. The sun behind it looks tiny':t<2800?'Walk back and use a longer lens, so the fox stays the same size':'The background now looks huge and close'})},
+'White Balance':{plainFirst:true,still:2500,
+ draw(on,time){
+  const blue=time>=3200,tint=blue?[.5,.8,1.25]:[1.18,.72,.34],left=!on?1:blue?1-smooth(clamp((time-3600)/500)):0
+  develop(()=>{snow();paintFox(230,112,false,0)},eachPixel((r,g,b,to,i)=>{to[i]=r*(1+(tint[0]-1)*left);to[i+1]=g*(1+(tint[1]-1)*left);to[i+2]=b*(1+(tint[2]-1)*left)}))
+  // The light that falls on the snow, and what white looks like in it.
+  rect(8,112,58,24,'#120d26');disc(22,124,8,blue?'#80ccff':'#ffb857');const c=tint.map(v=>255*Math.min(1,1+(v-1)*left)|0);rect(38,116,22,16,`rgb(${c})`)
+  return left===0?'Snow looks white':blue?'Snow looks blue':'Snow looks orange'
+ },
+ beat:t=>({say:t<3200?'Lamp light turns snow orange. White balance takes the orange out':t<4000?'Now the light is blue':'It takes the blue out too'})},
+'Halation':{plainFirst:true,still:2500,
+ draw(on,time){
+  if(noted)return
+  const lights=c=>{rect(118,36,84,76,c);disc(48,46,8,c);disc(272,46,8,c)}
+  const front=dark=>{for(const x of [144,172])rect(x,36,3,76,dark||'#1c1540');rect(118,68,84,3,dark||'#1c1540');scaled(100+(time%4800)*.03,112,2,()=>{ghostColor=dark||'#120d26';paintFox(0,0,false,time);ghostColor=undefined})}
+  town();rect(92,18,136,94,'#1c1540');for(const x of [48,272])rect(x-2,50,4,62,'#0b0818');ground(0,112,320);lights('#fffaf0');front()
+  if(on){
+   const {canvas}=picture(()=>{lights('#ff2a0c');front('#000')})
+   ctx.save();ctx.globalCompositeOperation='lighter';for(const [r,a] of [[3,.7],[8,.9],[13,.8]]){ctx.filter=`blur(${r}px)`;ctx.globalAlpha=a;ctx.drawImage(canvas,0,0)}ctx.restore()
+  }
+  return on?'Red glow around bright light':'Clean, hard edges'
+ },
+ beat:()=>({say:'Look where bright meets dark. A red glow creeps out over the edge'})},
+'TAAU / temporal upscaling':{plainFirst:true,still:3900,
+ draw(on,time){
+  if(noted)return
+  const size=8,part=2,seen=on&&time>=1700?Math.min(16,1+Math.floor((time-1700)/130)):1
+  // The order in which the spots inside one big square get filled in.
+  const order=[0,10,2,8,5,15,7,13,1,11,3,9,4,14,6,12],turn=order.map((_,k)=>order.indexOf(k))
+  develop(()=>{dusk([10,122,70],[290,122,76]);ground(0,122,320);scaled(170,122,4,()=>paintFox(0,0,false,0))},(from,to)=>{
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const px=x%size/part|0,py=y%size/part|0
+    // Until its own spot has been seen, mix the ones that have, the nearest most.
+    const i=(y*320+x)*4;let r=0,g=0,b=0,all=0
+    for(let k=0;k<seen;k++){
+     const ox=order[k]%4,oy=order[k]>>2,far=(ox-px)**2+(oy-py)**2,w=far?1/far:999,j=(Math.min(141,y-y%size+oy*part)*320+x-x%size+ox*part)*4
+     r+=from[j]*w;g+=from[j+1]*w;b+=from[j+2]*w;all+=w
+    }
+    to[i]=r/all;to[i+1]=g/all;to[i+2]=b/all;to[i+3]=255
+   }
+  })
+  rect(274,102,38,38,'#120d26');for(let k=0;k<16;k++)rect(277+k%4*8,105+(k>>2)*8,7,7,turn[k]<seen?(turn[k]===seen-1?'#fff3b1':'#59ffd2'):'#372c66')
+  return !on||seen===1?'One small picture, stretched':seen<16?seen+' small pictures combined':'Sharp, from 16 small pictures'
+ },
+ beat:t=>({say:t<1700?'A small picture stretched to fill the screen':t<3700?'Each new frame looks at a slightly different spot inside every square':'Together they make a sharp picture'})},
+'MSAA / FXAA / SMAA':{plainFirst:true,still:2600,
+ draw(on,time){
+  if(noted)return
+  const size=4,cols=26,turn=.42+.1*Math.sin(time/1500)
+  rect(0,0,320,142,'#120d26')
+  // One slanted sail with a thin painted stripe, seen up close. Each way of smoothing treats edge and paint differently.
+  const sail=(x,y)=>{const a=(x-13)*Math.cos(turn)+(y-15)*Math.sin(turn),b=-(x-13)*Math.sin(turn)+(y-15)*Math.cos(turn);return {inside:Math.abs(a)<7&&Math.abs(b)<10,paint:Math.abs(a+3)<.45||Math.abs(b-4)<.45?[90,34,60]:[255,150,70]}}
+  const sky=[70,52,128],hard=(x,y)=>{const s=sail(x,y);return s.inside?s.paint:sky}
+  const many=(x,y,look)=>{const c=[0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++)look(x-.375+i*.25,y-.375+j*.25).forEach((v,k)=>c[k]+=v/16);return c}
+  const ways=[
+   (x,y)=>{const own=sail(x,y).paint;return many(x,y,(a,b)=>sail(a,b).inside?own:sky)},
+   (x,y)=>{const c=[0,0,0];for(const [a,b,w] of [[0,0,.28],[1,0,.13],[-1,0,.13],[0,1,.13],[0,-1,.13],[1,1,.05],[-1,1,.05],[1,-1,.05],[-1,-1,.05]])hard(x+a,y+b).forEach((v,k)=>c[k]+=v*w);return c},
+   (x,y)=>{
+    // It only has the finished picture. It can rebuild a long outline, but a broken stripe stays a little broken.
+    const own=hard(x,y),beside=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>hard(x+a,y+b))
+    const inner=sail(x,y).inside?blend(own,own.map((_,k)=>beside.reduce((sum,c)=>sum+c[k]/4,0)),.3):own
+    return many(x,y,(a,b)=>sail(a,b).inside?(sail(x,y).inside?inner:[255,150,70]):sky)
+   }]
+  for(let n=0;n<3;n++){
+   for(let y=0;y<30;y++)for(let x=0;x<cols;x++){const c=(on?ways[n]:hard)(x+.5,y+.5);rect(2+n*107+x*size,y*size,size,size,`rgb(${c.map(Math.round)})`)}
+   write(54+n*107,135,['MSAA','FXAA','SMAA'][n],on?'#59ffd2':'#8577b8',12)
+  }
+  return on?'Three ways to smooth the steps':'Edges look like stairs'
+ },
+ beat:()=>({say:'Very close up. MSAA fixes the outline only, FXAA softens everything, SMAA smooths the steps and stays sharper'})},
+'Disocclusion':{plainFirst:true,still:2400,
+ draw(on,time){
+  if(noted)return
+  const n=Math.floor(time/1600),u=(time%1600)/1600,back=n%2,go=back?1-u:u,wide=68,left=18+216*go
+  dusk([9,112,54],[70,112,40],[120,112,60],[180,112,44],[240,112,58],[300,112,50]);ground(0,112,320)
+  // How long ago each column came out from behind the block.
+  for(let x=0;x<320;x+=2){
+   const free=back?x-(left+wide):left-x,age=free/216*1600,travelled=back?234+wide-x:x-18
+   if(free<=0||travelled<0||age>800)continue
+   if(!on)rect(x,30,2,82,`rgba(125,139,184,${.9*(1-age/800)})`)
+   else for(let y=30;y<112;y+=2){
+    // Mint marks the spot, then the real view comes in grainy and settles.
+    const v=chance(x,y,Math.floor(time/60))-.5,rough=1-age/800
+    if(age<70)rect(x,y,2,2,'#59ffd2');else rect(x,y,2,2,v>0?`rgba(255,235,220,${v*rough})`:`rgba(16,8,36,${-v*1.7*rough})`)
+   }
+  }
+  chunk(left+wide/2,112,wide,82,'#7d8bb8','#b8c6ee')
+  return on?'New spot found, filled in fresh':'Old picture left behind'
+ },
+ beat:()=>({say:'As the block moves, the view behind it is seen for the first time. The mint line marks it, and the game starts fresh there'})},
+'Denoising (SVGF / a-trous)':{plainFirst:true,still:3600,
+ draw(on,time){
+  if(noted)return
+  const W=160,H=71,passes=!on||time<1600?0:Math.min(4,1+Math.floor((time-1600)/450)),shot=Math.floor(time/110)
+  // What each spot belongs to, its own colour, and how much light should reach it.
+  const thing=new Uint8Array(W*H),shade=new Float32Array(W*H);let light=new Float32Array(W*H)
+  const paint=[[150,112,170],[112,78,104],[255,135,55],[120,240,214]]
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const i=y*W+x,ball=Math.hypot(x-58,y-41),box=x>92&&x<114&&y>32&&y<54
+   thing[i]=ball<13?2:box?3:y>50?1:0
+   const away=Math.hypot(x-134,y-6);let k=1.05/(1+(away/62)**2)
+   if(ball<13)k*=.25+.95*clamp(((x-58)*.75-(y-41)*.65)/13+.4)
+   else if(box)k*=x>108?1.1:.55
+   else if(y>50&&(Math.hypot((x-46)/19,(y-56)/4)<1||x>66&&x<100&&y>53&&y<60))k*=.18
+   shade[i]=k;light[i]=.12+k*(chance(x,y,shot)<.3?1/.3:0)
+  }
+  for(let n=0;n<passes;n++){
+   const next=new Float32Array(W*H),gap=1<<n,w=[1,4,6,4,1]
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let sum=0,all=0;const own=thing[y*W+x]
+    for(let j=-2;j<3;j++)for(let i=-2;i<3;i++){const a=x+i*gap,b=y+j*gap;if(a<0||b<0||a>=W||b>=H||thing[b*W+a]!==own)continue;const k=w[i+2]*w[j+2]*Math.exp(-((shade[b*W+a]-shade[y*W+x])**2)*30);sum+=light[b*W+a]*k;all+=k}
+    next[y*W+x]=sum/all
+   }
+   light=next
+  }
+  squares(2,(x,y)=>{const i=(y>>1)*W+(x>>1);return paint[thing[i]].map(v=>Math.min(255,v*light[i]))})
+  if(on)for(let k=0;k<4;k++)rect(134+k*14,126,10,10,k<passes?'#59ffd2':'#372c66')
+  return passes?(passes<4?'Cleaned '+passes+(passes>1?' times':' time'):'Smooth, and the edges are still sharp'):'Speckled'
+ },
+ beat:t=>({say:t<1600?'Only a few rays of light per spot, so the picture is full of specks':t<2950?'Each pass mixes a spot with neighbours on the same object, further and further out':'The specks are gone, and the ball and box keep their edges'})},
+'Anisotropic filtering':{plainFirst:true,still:2500,
+ draw(on,time){
+  if(noted)return
+  landscape();rect(0,56,320,4,'#29204d')
+  const far=54,move=time*.0011
+  const floor=(u,v)=>{
+   const plank=Math.floor(u*1.5),f=u*1.5-plank
+   if(f<.09)return [48,28,58]
+   if(Math.abs(u)<.12)return [255,226,150]
+   const joint=((v+plank*1.7)%5+5)%5
+   if(joint<.07)return [48,28,58]
+   return [[190,112,112],[150,82,110],[214,140,118]][((plank%3)+3)%3]
+  }
+  const mean=[182,108,112]
+  squares(2,(x,y)=>{
+   const z=34/(y-far),u=(x-160)*z/64,wide=z/32,deep=z*z/17
+   if(on){const c=[0,0,0];for(let k=0;k<8;k++)for(let j=0;j<2;j++)floor(u+(j-.5)*wide*.5,z+move+(k/8-.5)*deep).forEach((v,n)=>c[n]+=v/16);return c}
+   // One square patch for each spot, as wide as it is deep, so the planks mix together.
+   const c=[0,0,0],size=Math.max(wide,deep*.8);for(let k=0;k<6;k++)for(let j=0;j<6;j++)floor(u+(j/5-.5)*size,z+move+(k/5-.5)*size).forEach((v,n)=>c[n]+=v/36)
+   return blend(c,mean,clamp((size-.25)/.9))
+  },58)
+  paintFox(118,126,false,time)
+  return on?'Planks are sharp all the way':'Planks melt into a blur'
+ },
+ beat:()=>({say:'Look at the floor far away. The planks either melt together, or stay clear all the way back'})},
+'Blue noise / dithering':{plainFirst:true,still:2500,
+ draw(on,time){
+  if(noted)return
+  const steps=6,mx=196+time*.006,dark=[16,12,44],light=[196,150,214]
+  squares(1,(x,y)=>{
+   const glow=clamp(.1+.42*y/118+.62*Math.exp(-((x-mx)**2+(y-42)**2)/3600)),level=on?Math.floor(glow*steps+evenNoise(x|0,y|0)):Math.round(glow*steps)
+   return blend(dark,light,Math.min(steps,level)/steps)
+  },0,118)
+  disc(Math.round(mx),42,14,'#fff6e0');pine(18,118,60,'#0f0b26');pine(44,118,38,'#0f0b26');pine(300,118,54,'#0f0b26');ground(0,118,320);paintFox(130,118,false,0)
+  return on?'Tiny dots hide the steps':'The sky breaks into rings'
+ },
+ beat:()=>({say:'The sky has only seven shades. Evenly spread dots mix them, so your eye sees a smooth glow'})},
 }
 
 // What explains a scene without sentences.
