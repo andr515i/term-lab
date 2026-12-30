@@ -28,6 +28,12 @@ const changed={
 'Bounce Card / Fill Light':'new',
 'Light Portals':'new',
 'Light Leaking Prevention':'new',
+'Tiled Lighting':'new',
+'Clustered Forward / Deferred Lighting':'new',
+'Many-Light Sampling':'new',
+'ReSTIR':'new',
+'MegaLights-style Stochastic Lighting':'new',
+'Physically Based Light Units (Lux, Lumens, Candela)':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -812,4 +818,46 @@ const words={
  when:'Look for it wherever a dark room touches a bright outside. Thicker walls and closed corners help first. The check costs a little, and a too strict one leaves dark spots at the edges.',
  prompt:'Find and fix light leaks in this level. Build a test: sun outside, all indoor lights off, and measure what still gets in. Then fix in this order: walls at least 0.2 m thick, no gaps where walls and floor meet, probes moved out of walls, and a visibility test per probe with stored distance (Chebyshev, as in DDGI). Add a debug view that shows rejected probes in red.',
  versus:{'Shadow Bias / Slope Bias':'can cause a similar bright gap, at the foot of a shadow.','Skylight Occlusion':'darkens rooms by checking the sky. This checks for walls between points.'}},
+'Tiled Lighting':{
+ is:'Cut the screen into squares, and give each square a short list of only the lamps that reach it.',
+ why:'With 100 lamps, checking all of them for every pixel is far too much. But most lamps are nowhere near most pixels. So first find out which lamps touch which square. After that each pixel only goes through its own short list.',
+ seen:['Postmen who each get the letters for a few streets','A supermarket sign that tells you which aisle to walk down'],
+ when:'Good when you have many small lamps, such as in cities and dungeons. It is weak where something near stands in front of something far away: that square then gets the lamps of both.',
+ prompt:'Add tiled light culling. In a compute shader, split the screen into 16×16 pixel tiles, find the nearest and furthest depth in each from the depth buffer, and test every light’s sphere against the tile’s frustum. Store up to 64 light indices per tile, and loop over only those when shading. Add a heat map view that shows the number of lights per tile, red above 32.',
+ versus:{'Clustered Forward / Deferred Lighting':'also cuts by distance, so near and far lamps end up on different lists.','Many-Light Sampling':'picks a few lamps by chance. Here every lamp on the list is counted.'}},
+'Clustered Forward / Deferred Lighting':{
+ is:'Cut everything the camera sees into boxes, near to far too, and give each box its own list of lamps.',
+ why:'Squares on the screen are really long strips into the distance. A lamp far down the street lands on the same list as one right in front of you. Cut each strip into pieces by distance, and every place keeps only the lamps that are truly close.',
+ seen:['An address with street, house and floor instead of only the street','Sorting photos by place and by year'],
+ when:'A good standard for games with dozens or hundreds of lamps. It also works for glass and smoke, because it doesn’t need the depth of what is behind. For a handful of lamps it isn’t worth it.',
+ prompt:'Add clustered lighting. Split the view frustum into 16×9×24 clusters with depth slices that grow exponentially from the near plane to 200 m. In a compute shader, assign point and spot lights to clusters each frame by sphere against box, with up to 100 lights per cluster. Look up the cluster from pixel position and depth, for opaque and transparent things. Add a view that colours clusters by light count.',
+ versus:{'Tiled Lighting':'cuts only across the screen, not into the distance.','MegaLights-style Stochastic Lighting':'stops counting every lamp, and traces a fixed number of rays.'}},
+'Many-Light Sampling':{
+ is:'Too many lamps to check them all? Pick a few, and mostly pick the ones that matter.',
+ why:'If you ask 3 people out of 40, it matters who you ask. A strong lamp nearby gives almost all of the light, a weak one far away gives next to nothing. So strong and near ones get picked more often, and the answer is corrected for that so it stays fair.',
+ seen:['Asking the neighbours, not the whole town, who left the gate open','Reading the most helpful reviews first'],
+ when:'Use it with ray tracing when there are more lamps than you have rays. It needs a denoiser. A lamp that looks strong but is behind a wall still wastes picks.',
+ prompt:'Add light sampling for many lights. Build a light tree each frame that stores position, bounds, power and direction for groups of lights. Per pixel, walk down the tree and pick lights with a chance that follows power divided by distance squared, then divide the result by that chance. Take 2 samples per pixel, trace a shadow ray for each, and denoise. Compare the noise with uniform picking at the same ray count.',
+ versus:{'ReSTIR':'goes on from here: pixels share their best picks with each other.','Next-event estimation':'means aiming at a lamp at all. This is about which one.'}},
+'ReSTIR':{
+ is:'Every pixel tells its neighbours which lamp worked best, so all of them quickly find a good one.',
+ why:'One pixel with one ray usually picks a bad lamp. But its neighbours look at almost the same spot, and one of them got lucky. Share the best find with those around you and with the next frame, and one ray soon works like hundreds.',
+ seen:['Shouting “there are seats over here!” to your friends','A good restaurant that spreads by word of mouth'],
+ when:'For ray-traced games with very many lamps. It is hard to get right: shared finds can be wrong around corners, which makes dark edges, and things that move fast leave trails. Needs strong hardware.',
+ prompt:'Add ReSTIR for direct light. Per pixel, draw 32 candidate lights and keep one with weighted reservoir sampling. Merge with last frame’s reservoir found through motion vectors, with its history capped at 20 times the current one. Then merge with 5 random neighbours within 30 pixels, and reject those whose normal differs by more than 25 degrees or depth by more than 10%. Trace one shadow ray, shade and denoise. Give each step its own switch.',
+ versus:{'Many-Light Sampling':'lets every pixel choose alone.','Denoising (SVGF / a-trous)':'smooths the finished picture. ReSTIR makes better picks before there is a picture.'}},
+'MegaLights-style Stochastic Lighting':{
+ is:'Trace a fixed number of rays, however many lamps there are, and let every lamp throw shadows.',
+ why:'Normally each lamp with a shadow costs extra, so artists may only have a few. Turn it around: decide first how many rays you can afford, and spread them over the lamps by chance. More lamps then mean a little more noise, not more time. MegaLights is the name in Unreal Engine 5.',
+ seen:['A fixed pocket money, however many shops there are','A poll that asks 1,000 people in a small or a big country'],
+ when:'For scenes with a huge number of lamps on current consoles and PCs. Many lamps on one spot become blurry or noisy. Without ray tracing hardware, or with only a few lamps, use the usual shadows.',
+ prompt:'Let every light in this scene cast shadows at a fixed cost. In Unreal 5.5 or later, turn on MegaLights in the project settings and on the post-process volume. In another engine, sample 4 lights per half-resolution pixel by estimated strength, trace one shadow ray for each, then denoise and upscale. Keep it under 3 ms. Build a test with 4, 40 and 400 lamps and write down the time for each.',
+ versus:{'Clustered Forward / Deferred Lighting':'counts every nearby lamp, so more lamps cost more.','ReSTIR':'is another way to choose good lamps, by sharing between pixels.'}},
+'Physically Based Light Units (Lux, Lumens, Candela)':{
+ is:'Three real units for light. Lumen is how much a lamp gives, candela how strong in one direction, lux how much lands on something.',
+ why:'“Brightness 5” means nothing, and every artist picks another number. With real units you can copy the number from the box of a bulb, and lamp, candle and sun fit together. Think of a garden hose: how much water comes out, how hard the jet is, how wet the ground gets.',
+ seen:['The 800 lumens on the box of a light bulb','A phone that measures lux to set its screen'],
+ when:'Use them in realistic games, along with exposure that works like a camera. The sun is 100,000 lux and a cosy room about 100, so nothing looks right with a fixed exposure. For a drawn style, plain numbers are fine.',
+ prompt:'Switch our lights to physical units. Sun in lux, point and spot lights in lumens or candela, area lights in lumens or nits. Convert with candela = lumens / 4π for a point light. Presets: candle 12 lm, bulb 800 lm, street lamp 10,000 lm, noon sun 100,000 lx, full moon 0.25 lx. Pre-multiply by exposure so numbers stay in range, and set the camera exposure in EV100.',
+ versus:{'EV100 Exposure':'is the camera’s side: how much of that light it lets in.','Kelvin Color Temperature':'gives the colour of the light, not how much there is.'}},
 }
