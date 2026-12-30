@@ -53,6 +53,8 @@ canvas{width:100%;display:block;image-rendering:pixelated}
 .pick{position:absolute;right:14px;z-index:1;min-height:36px;padding:5px 13px;border-radius:99px;background:var(--night);border-color:var(--c);color:var(--c)}
 .pick[aria-pressed=true]{background:#59ffd2;border-color:#59ffd2;color:var(--night)}
 .words .pick{margin-top:-3px}
+.view+.words{background:var(--c)}.view+.words :is(p,.open){color:var(--night)}.view+.words p{font-weight:600}
+.view+.words .pick:not([aria-pressed=true]){border-color:var(--night)}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .chip{display:flex;border-radius:99px;background:var(--deep);overflow:hidden}
 .chip button{border:0;background:none;min-height:38px;padding:6px 8px 6px 16px;font-size:15px}
