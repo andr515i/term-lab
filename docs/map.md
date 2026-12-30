@@ -6,6 +6,22 @@
 
 - Make a personal version of the [Game Dev Visual Glossary](https://topgamedevelopmentcompany.com/glossary/) that makes it easier to learn each term. Start by establishing principles for animations. (2026-12-30)
 
+- “I don't want to steal everything he has, because I want to make my own.” Start from the learner's own list and “expand so it's beyond just game dev.” (2026-12-30)
+
+- “hovering the mouse over the window show the animation of whatever concept the mouse is hovering over.” What you see should tell you what the term is. (2026-12-30)
+
+- “we need to get some colors going. This white is making it uncomfortable on my eyes, and there's so much unused space.” Fill it or scale things up. (2026-12-30)
+
+- “what is coyote time? Like that needs to be very obvious.” Highlight the description. (2026-12-30)
+
+- “I definitely want these sort of these pre-made prompts and how you can click to copy them.” They come with default values that can be changed after pasting. (2026-12-30)
+
+- “go on a shopping spree”: pick many terms, copy them all at once, and paste the list to an agent to “make them into issues, and then let's start implementing them.” Term Lab is a place to learn and “a platform for me to store all these concepts and then easily be able to implement them.” (2026-12-30)
+
+## Trying
+
+- “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
+
 ## Dropped
 
 - Selectable jump delays. The 80 ms and 100 ms options produced the same visible outcome and added a choice that did not help explain the term. (2026-12-30)
