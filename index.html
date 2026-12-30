@@ -1,0 +1,909 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Term Lab • Game development</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#201e31;background:#f8f8fc;font:16px/1.5 system-ui}aside{width:292px;background:white;border-right:1px solid #dedde8;position:fixed;inset:0 auto 0 0;padding:24px 18px;display:flex;flex-direction:column}header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:850;font-size:23px;letter-spacing:-1px;margin-bottom:24px;justify-content:start}i{background:#6545db;color:white;padding:0 8px;border-radius:10px;font-style:normal}small,output{font:bold 12px monospace;letter-spacing:.06em;color:#6741cd}small{text-transform:uppercase}aside small{display:block;color:#716f83;margin:23px 10px 8px}button,input,select{font:inherit;color:inherit;accent-color:#6741da}button,select,input[type=search]{border:1px solid #dbdae5;background:white;border-radius:9px;padding:10px 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:43px}button:hover{background:#f1edff}nav{overflow:auto;scrollbar-width:thin}nav button{display:flex;width:100%;text-align:left;align-items:center;gap:12px;border:0;line-height:1.35;color:#555269}nav b{font:13px monospace;color:#8778bb}nav .current{background:#eee9ff;color:#5834c2}main{max-width:950px;margin:auto;padding:34px 46px 80px}article{margin-left:292px}h1{font-size:clamp(35px,4vw,54px);letter-spacing:-.05em;line-height:1.1;margin:11px 0}p{color:#58576b;margin:6px 0 19px}section{border:1px solid #dfdee9;border-radius:18px;background:white;overflow:hidden;box-shadow:0 5px 16px #22204407}canvas{width:100%;display:block;image-rendering:pixelated}.pad{padding:18px 22px}.primary{background:#6342d6;color:white;border-color:transparent}button:disabled{opacity:.55;cursor:default}.primary:hover{background:#5030bc}.controls{display:flex;gap:8px;flex-wrap:wrap}.controls select{margin-left:auto}input[type=range]{width:100%;margin:0;height:32px;cursor:pointer}label,.note{font-size:14px;font-weight:600}.note{color:#59536e;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}h3{margin:20px 0 4px;font-size:17px}.link{color:#623cce;background:none;padding:0;border:0}#rail{height:10px;position:relative;background:#ececf3;margin:10px 8px 0;border-radius:5px}#rail span{position:absolute;height:100%;background:#915df5}#rail span+span{background:#16a293}#rail b{position:absolute;top:-7px;transform:translateX(-50%);color:#bf481a;line-height:21px}#rail em{position:absolute;top:-24px;font:12px system-ui;transform:translateX(-50%);white-space:nowrap}#scrub{margin:0;height:26px}#tracks{margin-top:37px}.mobile{display:none}#quiz{margin-top:14px;border-top:1px solid #e4e2eb;padding-top:12px}#quiz button{margin-right:6px}#quiz p{margin-bottom:10px}summary{cursor:pointer}details{margin-top:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){aside{display:none;width:min(95%,360px);z-index:4;box-shadow:8px 0 50px #18143355}aside.open{display:flex}article{margin:0}.mobile{display:block}main{padding:16px}.pad{padding:12px}.grid{gap:12px}label{flex-wrap:wrap}.controls>*{flex:auto;padding:8px}header button{margin-left:auto}small{font-size:11px}.row{flex-wrap:wrap}}
+</style>
+<aside><header><i>⚗</i> Term Lab<button class=mobile id=closeNav>Close</button></header>
+<input type=search placeholder="Search terms or aliases…" aria-label="Search terms"><nav></nav></aside>
+<article><main><div class=row><button class=mobile id=menu>☰ Terms</button><small id=category></small><select id=stage aria-label="My progress"><option>Unfamiliar</option><option>Understood</option><option>Recognised</option><option>Applied</option><option>Evaluated</option></select></div>
+<h1></h1><p id=intro></p>
+<section><canvas width=400 height=114></canvas><div class=pad>
+<div class=controls><button id=run>↻ Replay</button><button id=live>Start run</button><button class=primary id=jump>Jump · Space</button><select id=speed aria-label="Playback speed"><option value=".5">½ speed</option><option value="1">Real time</option><option value=".25">¼ speed</option></select></div>
+<div id=tracks><div id=rail><em style="left:25%">Leave · 0</em><em style="left:50%">Land* · 500</em><span></span><span></span><b>◆</b></div>
+<input type=range id=scrub min=-500 max=1500 aria-label="Scrub replay in milliseconds"><div class=row><output id=clock></output><small style="color:#ac431c">◆ Jump input</small></div></div>
+<div class=note role=status id=result></div>
+<div class=grid id=windows><div><label for=coyote>Coyote time <output></output></label><input id=coyote type=range min=0 max=200 step=5 value=100></div><div><label for=buffer style="color:#08796f">Jump buffer <output></output></label><input id=buffer type=range min=0 max=200 step=5 value=100></div></div>
+<div id=freeze><label for=delay>Freeze on contact <output></output></label><input id=delay type=range min=0 max=150 step=5 value=85></div>
+<div id=hint style="font-size:13px;color:#625c77">Start a run, then tap Jump or press Space once. Drag the playhead to inspect the replay. *Landing time assumes no jump.</div><div id=quiz></div></div></section>
+<div id=info></div><details><summary>Original study list</summary><pre id=raw>Lighting
+- Global Illumination (GI)
+- Real-time GI
+- Baked GI
+- Lightmaps
+- Light Probes
+- Irradiance Volumes
+- DDGI (Dynamic Diffuse Global Illumination)
+- Radiance Cache
+- Surfel GI
+- Voxel GI (VXGI)
+- Screen-Space GI (SSGI)
+- Lumen-style Hybrid GI
+- Multi-Bounce Indirect Light
+- Color Bleeding
+- Sky Light
+- Skylight Occlusion
+- Bent Normals
+- Spherical Harmonics (SH) Lighting
+- Image-Based Lighting (IBL)
+- HDRI Environment Lighting
+- Physical Sun &amp; Sky
+- Directional Light
+- Point / Spot / Rect / Area Lights
+- LTC Area Lights
+- IES Light Profiles
+- Light Functions / Gobos / Cookies
+- Emissive Lighting
+- Practical Lights
+- Motivated Lighting
+- Three-Point Lighting
+- Rim Light
+- Bounce Card / Fill Light
+- Light Portals
+- Clustered Forward / Deferred Lighting
+- Tiled Lighting
+- Many-Light Sampling
+- ReSTIR
+- MegaLights-style Stochastic Lighting
+- Light Leaking Prevention
+- Physically Based Light Units (Lux, Lumens, Candela)
+- Kelvin Color Temperature
+- Time-of-Day Lighting
+
+Shadows &amp; Occlusion
+- Shadow Maps
+- Cascaded Shadow Maps (CSM)
+- Cascade Blending
+- Virtual Shadow Maps
+- PCF Soft Shadows
+- PCSS (Percentage-Closer Soft Shadows)
+- Contact Shadows
+- Screen-Space Shadows
+- Distance Field Shadows
+- Capsule Shadows
+- Ray-Traced Shadows
+- Cloud Shadows
+- Shadow Bias / Slope Bias
+- Ambient Occlusion (AO)
+- SSAO
+- HBAO+
+- GTAO
+- Ray-Traced AO (RTAO)
+- Distance Field AO
+- Baked AO
+- Specular Occlusion
+- Micro-Shadowing
+- Horizon-Based Occlusion
+
+Reflections
+- Screen-Space Reflections (SSR)
+- Hi-Z SSR
+- Reflection Probes
+- Reflection Captures
+- Box-Projected / Parallax-Corrected Cubemaps
+- Planar Reflections
+- Ray-Traced Reflections
+- Hybrid Reflections (SSR + RT Fallback)
+- Stochastic SSR
+- Glossy Reflections
+- Fresnel
+- Specular Highlights
+- Specular Anti-Aliasing
+
+Ray Tracing &amp; Path Tracing
+- Hardware Ray Tracing
+- Ray Queries / Inline Ray Tracing
+- BVH (Bounding Volume Hierarchy)
+- TLAS / BLAS
+- RT Global Illumination (RTGI)
+- RT Reflections
+- RT Shadows
+- RT Translucency
+- RT Caustics
+- Path Tracing
+- Denoising
+- SVGF / Temporal Denoiser
+- NRD-style Denoising
+- Importance Sampling
+- Blue Noise Sampling
+
+Materials &amp; Surfaces
+- PBR (Physically Based Rendering)
+- Metallic / Roughness Workflow
+- Albedo / Base Color
+- Normal Maps
+- Detail Normal Maps
+- Roughness Maps
+- Height Maps
+- Parallax Occlusion Mapping (POM)
+- Displacement
+- Tessellation
+- Micro-Displacement
+- Triplanar Mapping
+- Layered Materials
+- Material Blending
+- Vertex Color Blending
+- Height-Based Blending
+- Clear Coat
+- Anisotropy
+- Sheen
+- Thin-Film Iridescence
+- Subsurface Scattering (SSS)
+- Screen-Space Subsurface Scattering
+- Translucency
+- Two-Sided Foliage Shading
+- Transmission
+- Multi-Scatter Energy Compensation
+- GGX / Microfacet BRDF
+- Detail Textures
+- Texture Atlases
+- Trim Sheets
+- Tileable Textures
+- Texture Bombing / Anti-Tiling
+- Stochastic Texturing
+- Decals
+- Deferred Decals
+- Mesh Decals
+- Wear &amp; Tear / Edge Wear
+- Weathering
+- Grime / Dirt Masks
+- Curvature Maps
+- Wetness / Rain Puddles
+- Snow Accumulation
+- Moss / Age Layers
+- Procedural Materials
+
+Geometry &amp; Detail
+- Level of Detail (LOD)
+- HLOD (Hierarchical LOD)
+- Virtual Geometry (Nanite-style)
+- Meshlets / Cluster Culling
+- GPU-Driven Rendering
+- Indirect Draw
+- Instancing
+- Hierarchical Instanced Meshes
+- Impostors
+- Octahedral Impostors
+- Billboards
+- Mesh Simplification
+- Bevel / Chamfer Edges
+- Weighted Normals
+- Smoothing Groups
+- Silhouette Detail
+- Kitbashing
+- Modular Assets
+- Frustum Culling
+- Occlusion Culling
+- Hi-Z Occlusion
+- Distance Culling
+- Streaming
+- Virtual Texturing
+- Runtime Virtual Texturing
+- Mipmapping
+- Texture Streaming
+
+Atmosphere &amp; Sky
+- Physical Sky Atmosphere
+- Rayleigh Scattering
+- Mie Scattering
+- Aerial Perspective
+- Height Fog
+- Exponential Height Fog
+- Volumetric Fog
+- Froxel Fog
+- God Rays / Light Shafts
+- Crepuscular Rays
+- Volumetric Clouds
+- Cloud Shadows
+- Sky Dome
+- Star Field / Night Sky
+- Moonlight
+- Weather System
+- Rain / Snow Particles
+- Wind System
+- Dust / Haze
+- Heat Shimmer
+
+Water
+- FFT Ocean
+- Gerstner Waves
+- Water Caustics
+- Underwater Fog
+- Refraction
+- Foam
+- Shoreline Waves
+- Flow Maps
+- Depth-Based Water Color
+- Water Reflections
+- Wet Surfaces
+- Ripples
+
+Foliage &amp; Nature
+- Foliage Wind Animation
+- Vertex Wind
+- Pivot Painter
+- Grass Instancing
+- Grass Interaction
+- Tree Impostors
+- Foliage Translucency
+- Leaf Backlighting
+- Alpha-to-Coverage
+- Dithered LOD Transition
+- Procedural Scattering
+- Biome Rules
+- Ground Cover
+- Rocks &amp; Debris Scattering
+- Terrain Blending
+- Landscape Layers
+
+Post-Processing &amp; Camera
+- HDR Rendering
+- Tone Mapping
+- ACES
+- Filmic Tone Curve
+- AgX
+- Color Grading
+- LUTs
+- Auto-Exposure / Eye Adaptation
+- EV100 Exposure
+- Local Exposure
+- Bloom
+- Lens Flare
+- Anamorphic Flare
+- Depth of Field (DoF)
+- Bokeh
+- Motion Blur
+- Per-Object Motion Blur
+- Chromatic Aberration
+- Vignette
+- Film Grain
+- Lens Distortion
+- Sharpening
+- Physical Camera (Aperture, Shutter, ISO)
+- Cine Camera
+- Focal Length / Sensor Size
+- Camera Shake
+- White Balance
+
+Anti-Aliasing &amp; Upscaling
+- TAA (Temporal Anti-Aliasing)
+- TSR (Temporal Super Resolution)
+- DLSS
+- FSR
+- XeSS
+- MSAA
+- FXAA
+- SMAA
+- Temporal Reprojection
+- Jitter
+- Motion Vectors
+- Dynamic Resolution
+- Frame Generation
+
+Animation &amp; Characters
+- Skeletal Animation
+- Control Rig
+- IK (Inverse Kinematics)
+- Full-Body IK
+- Foot IK / Foot Placement
+- Motion Matching
+- Animation Blending
+- Blend Spaces
+- State Machines
+- Root Motion
+- Motion Warping
+- Procedural Animation
+- Additive Animation
+- Ragdoll
+- Physical Animation
+- Cloth Simulation
+- Hair / Groom
+- Strand Hair
+- Facial Animation
+- Blend Shapes / Morph Targets
+- Eye Shading
+- Skin Shading
+- Secondary Motion
+- Retargeting
+
+VFX &amp; Physics
+- Particle Systems
+- GPU Particles
+- Niagara-style VFX
+- Flipbook Textures
+- Soft Particles
+- Fluid Simulation
+- Smoke / Fire Simulation
+- Destruction
+- Fracture
+- Rigid Body Physics
+- Vehicle Physics
+- Soft Body
+- Debris
+- Impact Effects
+- Screen-Space Effects
+
+Game Feel
+- Hit Stop
+- Screen Shake
+- Camera Lag / Smoothing
+- Camera Look-Ahead
+- Coyote Time
+- Input Buffering
+- Animation Canceling
+- Juice
+- Haptics / Rumble
+- Responsive Controls
+- Easing Curves
+- Squash &amp; Stretch
+- Anticipation
+- Follow-Through
+
+Audio
+- Spatial Audio
+- HRTF
+- Occlusion / Obstruction
+- Reverb Zones
+- Convolution Reverb
+- Ambisonics
+- Procedural Audio
+- Adaptive Music
+- Dynamic Mixing
+- Footstep Surface Detection
+- Doppler Effect
+- Ambient Soundscapes
+
+World Building
+- World Partition / Streaming
+- Open World Streaming
+- Procedural Content Generation (PCG)
+- Data Layers
+- Level Instances
+- Landscape Sculpting
+- Spline Tools
+- Road Generation
+- Set Dressing
+- Environmental Storytelling
+- Composition
+- Leading Lines
+- Value Hierarchy
+- Color Scripting
+- Silhouette Readability
+- Scale Reference
+- Clutter / Props
+
+Performance
+- Frame Budget
+- GPU Profiling
+- Draw Call Batching
+- Async Compute
+- Shader Caching
+- PSO Precaching
+- Variable Rate Shading
+- Overdraw Reduction
+- Memory Streaming
+- Bindless Rendering
+- Render Graph
+
+Game feel
+
+- Coyote time
+- Jump buffering
+- Input buffering
+- Hitstop
+- Impact frame
+- Screen shake / trauma
+- Camera lead / look-ahead
+- Camera damping / smoothing
+- Acceleration curves
+- Deceleration / friction curves
+- Air control
+- Variable jump height
+- Apex hang / gravity modulation
+- Fast fall
+- Corner correction
+- Ledge forgiveness
+- Step-up / step offset
+- Slope handling
+- Animation cancelling
+- Animation principles (anticipation, follow-through, overshoot)
+- Squash and stretch
+- Easing curves
+- Root motion
+- Motion matching
+- Inverse kinematics (IK) / foot planting
+- Procedural animation
+- Ragdoll / active ragdoll
+- Juice
+- Feedback layering (sound + visual + haptic)
+- Haptics / rumble
+- Adaptive triggers
+- Aim assist / magnetism
+- Input dead zones / response curves
+- Turn rate / sensitivity curves
+- Readability / telegraphing
+- Weight / heft
+- Momentum preservation
+
+Fun and motivation
+
+- Core loop
+- Meta loop
+- Flow
+- Emergence
+- Systemic design
+- Affordance
+- Signifiers
+- Discoverability / secrets
+- Variable reward
+- Intrinsic vs extrinsic motivation
+- Mastery curve
+- Difficulty curve / pacing
+- Rubber-banding (difficulty)
+- Risk vs reward
+- Meaningful choice
+- Player agency
+- Player expression
+- Sandbox / toybox
+- Environmental storytelling
+- Ambient life
+- Points of interest density
+- Weenies / landmarks (navigation magnets)
+- Golden path
+- Breadcrumbing
+-Onboarding / first-time user experience (FTUE)
+- Teach by doing
+- Diegetic UI
+- Social presence
+- Collections / completionism
+- Daily rhythm / day-night routines
+- Photo mode
+- Replayability
+
+Responsiveness
+
+- Perceived latency
+- Optimistic UI
+- Graceful degradation
+- Progressive enhancement
+- Skeleton screens / placeholders
+- Instant feedback
+- Debounce / throttle
+- Prefetching
+- Loading masking (corridors, elevators, fades)
+
+Interface
+
+- Progressive disclosure
+- Information scent
+- Visual hierarchy
+- Gestalt principles
+- Fitts's law
+- Hick's law
+- Recognition over recall
+- Consistency / standards
+- Mental model
+- Wayfinding
+- Minimap / compass
+- Waypoints / markers
+- Contextual prompts
+- Focus states / controller navigation
+- Readable text at distance (legibility)
+- Safe area / overscan
+- Accessibility (remapping, subtitles, colour-blind modes, motion comfort)
+- Localization
+
+Responsiveness and multiplayer
+
+- Client-side prediction
+- Server reconciliation
+- Rubber-banding (network)
+- Entity interpolation
+- Extrapolation / dead reckoning
+- Lag compensation / rewind
+- Rollback netcode
+- Authoritative server
+- Tick rate
+- Snapshot compression / delta encoding
+- Interest management / relevancy
+- Jitter buffer
+- Clock synchronization
+- Input-to-photon latency
+- Bandwidth budget
+- Cheat resistance
+- Systems correctness
+- Liveness
+- Deadlock freedom
+- Livelock
+- Starvation
+- Race conditions
+- Linearizability
+- Serializability
+- Eventual consistency
+- Idempotency
+- Atomicity
+- Determinism
+- Fixed timestep
+- Floating-point determinism
+- Large-world coordinates / origin rebasing
+- Invariants
+- Vacuously true
+- Fuzzing
+- Property-based testing
+- Golden / snapshot tests
+- Regression gates
+
+Performance
+
+- Frame budget
+- Frame pacing
+- Percentile frame times (p99 / 1 % lows)
+- Hitches / stutter
+- CPU-bound vs GPU-bound
+- Bandwidth-bound / fill-rate-bound
+- Draw calls
+- State changes
+- Instancing / batching
+- GPU-driven rendering
+- Indirect draws
+- LOD (level of detail)
+- HLOD
+- Impostors
+- Culling (frustum, occlusion, distance, small-object)
+- Hierarchical Z-buffer (HZB)
+- Streaming
+- Asset compression (texture, mesh)
+- Shader precompilation / pipeline cache
+- Shader permutations
+- Register pressure / occupancy
+- Async compute
+- Time slicing / amortization
+- Job system / multithreading
+- Data-oriented design / cache locality
+- Memory pools / allocation-free frames
+- Dynamic resolution / upscaling
+Variable rate shading (VRS)
+- Profiling / GPU timers
+- Overdraw
+- Thermal throttling
+
+Light
+
+- PBR (physically based rendering)
+- Linear colour space
+- HDR rendering
+- Global illumination (GI)
+- Multi-bounce GI
+- Path tracing
+- Ray tracing (hardware ray queries)
+- BVH / BLAS / TLAS
+- Radiance cache / irradiance cache
+- DDGI (dynamic diffuse GI probes)
+- Surfels
+- Voxel GI
+- Screen-space GI (SSGI)
+- ReSTIR (DI / GI)
+- Importance sampling
+- Next-event estimation
+- Russian roulette
+- Light probes / reflection probes
+- Image-based lighting (IBL)
+- Area lights
+- Photometric lights / IES profiles
+- Light clustering / tiled lighting
+- Emissive surfaces
+- Caustics
+- Physically based sun and sky intensity
+
+Shadows and darkness
+
+- Shadow maps
+- Cascaded shadow maps
+- Virtual shadow maps
+- Ray-traced shadows
+- PCF / PCSS soft shadows
+- Contact shadows
+- Shadow bias / acne / peter-panning
+- Ambient occlusion (SSAO / GTAO / RTAO)
+- Specular occlusion
+- Bent normals
+- Capsule shadows (characters)
+
+Materials and surfaces
+
+- BRDF
+- GGX / microfacet model
+- Multi-scatter / energy compensation
+- Clear coat
+- Sheen
+- Anisotropy
+- Subsurface scattering (SSS)
+- Translucency / transmission
+- Thin-film interference
+- Fresnel
+- Roughness / metalness workflow
+- Normal mapping
+- Parallax occlusion mapping (POM)
+- Displacement / tessellation
+- Detail maps
+- Triplanar mapping
+- Texture bombing / anti-tiling
+- Decals
+- Weathering / wear masks
+- Wetness / puddles
+- Snow / dust accumulation
+- Texel density
+- Virtual texturing
+- Scanned / photogrammetry materials
+- Material layering / blending
+
+Reflections
+
+- Screen-space reflections (SSR)
+- Ray-traced reflections
+- Planar reflections
+- Reflection probes / box projection
+- Glossy reflections
+- Hybrid reflections (screen-space + ray traced + probe fallback)
+
+Sky, air and water
+
+- Physically based sky / atmospheric scattering
+- Aerial perspective
+- Volumetric fog / froxels
+- God rays / light shafts
+- Volumetric clouds
+- Participating media
+- Height fog
+- Rain / rain streaks / splashes
+- FFT ocean
+- Foam / whitecaps
+- Shoreline wetness
+- Underwater scattering / absorption
+- Refraction
+
+Camera
+
+- Tone mapping (ACES / AgX)
+- Exposure / eye adaptation
+- Colour grading / LUT
+- White balance
+- Physical camera (aperture, shutter, ISO)
+- Depth of field / bokeh
+- Motion blur
+- Bloom / glare
+- Lens flare
+- Chromatic aberration
+- Vignetting
+- Film grain / sensor noise
+- Lens distortion
+- Halation
+- Image stability
+- TAA (temporal anti-aliasing)
+- TAAU / temporal upscaling
+- MSAA / FXAA / SMAA
+- Ghosting
+- Disocclusion
+- Motion vectors
+- Denoising (SVGF / a-trous)
+- Specular aliasing
+- Mip mapping
+- Anisotropic filtering
+- Temporal stability / flicker
+- Blue noise / dithering
+
+Geometry and detail
+
+- Virtualized geometry / meshlets
+- Mesh shaders
+- Alpha to coverage
+- Alpha testing vs alpha blending
+- Order-independent transparency
+- Hair and fur strands
+- Cloth simulation
+- Skinning / blend shapes
+- Silhouette detail
+- Bevelled edges / edge wear
+
+Nature
+
+- Foliage translucency
+- Wind animation (trunk, branch, leaf)
+- Grass blades
+- Procedural scattering
+- Biome / ecotope rules
+- Tree growth models (space colonization, L-systems)
+- Leaf litter
+- Terrain blending (objects into ground)
+- Erosion / hydrology
+
+Audio
+
+- Spatial audio / HRTF
+- Occlusion / obstruction
+- Reverb zones / convolution reverb
+- Doppler effect
+- Ambience beds
+- Randomized variation (pitch, volume)
+- Audio LOD
+- Adaptive / dynamic music
+- Sound priority / voice limiting
+
+Production and quality
+
+- Kill switches / feature flags
+- A/B captures
+- Blind review
+- Reference matching (photo targets)
+- Look development
+- Telemetry / heatmaps
+- Playtesting
+- Crash reporting
+- Bisecting regressions
+- Visual regression testing</pre></details>
+</main></article>
+<script>
+const $=s=>document.querySelector(s),id=s=>$('#'+s),show=(s,v)=>id(s).style.display=v?'':'none'
+const lessons=[
+['Coyote time','Walk off an edge and you still have a moment to jump. Try shrinking the purple window until the same late press misses.','Use it when players keep missing jumps by a few pixels. Too much grace lets them launch from empty air.','Allow a jump up to 100 ms after walking off a ledge. Consume the grace period on takeoff.','Jump buffering saves an early press before landing.'],
+['Jump buffering','Press jump just before landing and the game remembers it. The teal window shows how early you can press.','Useful for chaining jumps. A long buffer can trigger a jump after you’ve changed your mind.','Queue jump presses for 100 ms and consume the queued press once on landing.','Coyote time forgives a late press after leaving the edge.'],
+['Hitstop','Both hits have the same knockback. Watch the lower pair freeze at contact. Which blow feels heavier?','Give heavy blows a distinct beat. Long pauses on every strike can make a fast combo feel sluggish.','Freeze both fighters for 65 ms on heavy hits. Keep camera and input sampling active. Preserve knockback.','Hitstun limits how long the target can’t act. Knockback moves it away.']]
+const norm=s=>s.toLowerCase().replace(/colour/g,'color').replace(/[^a-z0-9]/g,'')
+const entries=new Map(),alias={}
+for(const group of ['Variable rate shading|Variable rate shading (VRS)','Animation Canceling|Animation cancelling','Squash & Stretch|Squash and stretch','Camera Look-Ahead|Camera lead / look-ahead','Mipmapping|Mip mapping','RT Reflections|Ray-Traced Reflections','RT Shadows|Ray-Traced Shadows','Multi-Bounce Indirect Light|Multi-bounce GI','Voxel GI (VXGI)|Voxel GI','DDGI (Dynamic Diffuse Global Illumination)|DDGI (dynamic diffuse GI probes)','TAA (Temporal Anti-Aliasing)|TAA (temporal anti-aliasing)','Vignette|Vignetting','Metallic / Roughness Workflow|Roughness / metalness workflow','GGX / Microfacet BRDF|GGX / microfacet model','Thin-Film Iridescence|Thin-film interference','Normal Maps|Normal mapping','Risk vs reward|Risk/reward','Aerial Perspective|Atmospheric perspective','Cascaded Shadow Maps (CSM)|Cascaded shadow maps','Specular Anti-Aliasing|Specular anti aliasing','Ray-Traced Reflections|RT Reflections']){
+ for(const a of group.split('|'))alias[norm(a)]=norm(group.split('|')[0])
+}
+function add(name,cat){
+ const key=alias[norm(name)]||norm(name)
+ if(!entries.has(key))entries.set(key,{name,cat,key,aliases:new Set()})
+ entries.get(key).aliases.add(name)
+}
+lessons.forEach(l=>add(l[0],'Game feel'))
+let cat
+for(let line of id('raw').textContent.split('\n')){
+ line=line.trim();if(!line)continue
+ if(line.startsWith('-')||line.startsWith('Variable rate shading ('))add(line.replace(/^- */,''),cat)
+ else cat=line
+}
+for(const word of 'Hitstun|Knockback|Recovery frames|Active frames|Weight transfer|Stance phase|Foot sliding|Counter-rotation|Eye lead|Z-fighting|Cloth penetration|Skin weights|Groom LOD|Light falloff|Value grouping|Focal hierarchy|Ducking|Frame pacing|Jump cut-off|Input consumption'.split('|'))add(word,'Further study')
+const list=[...entries.values()],search=$('input'),nav=$('nav'),side=$('aside')
+let index=0,frame,press=70,time=0,live=false,playing=false,start,origin
+function renderNav(){
+ nav.replaceChildren()
+ const matches=list.map((e,i)=>({...e,i})).filter(e=>norm([...e.aliases,e.cat].join(' ')).includes(norm(search.value)))
+ for(const [label,items] of [['Interactive labs',matches.filter(e=>e.i<3)],['Study backlog',matches.filter(e=>e.i>=3)]]){
+ const h=document.createElement('small');h.textContent=label+' · '+items.length;nav.append(h)
+ for(const e of items){
+ const btn=document.createElement('button');btn.innerHTML='<b>'+(e.i<3?'0'+(e.i+1):'○')+'</b>';btn.append(e.name)
+ btn.className=index===e.i?'current':'';btn.onclick=()=>openTerm(e.i);nav.append(btn)
+ }}
+}
+search.oninput=renderNav
+id('menu').onclick=()=>{side.classList.add('open');search.focus()}
+id('closeNav').onclick=()=>side.classList.remove('open')
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),C=id('coyote'),B=id('buffer'),D=id('delay'),S=id('scrub')
+function openTerm(i){
+ stop();index=i;side.classList.remove('open');renderNav();scrollTo(0,0)
+ const e=list[i],lesson=lessons[i]
+ $('h1').textContent=e.name;id('category').textContent=e.cat
+ id('stage').value='Unfamiliar';try{id('stage').value=localStorage[e.key]||'Unfamiliar'}catch{}
+ $('section').hidden=!lesson
+ id('info').replaceChildren()
+ if(!lesson){id('intro').textContent='Study backlog · No demo yet.';id('info').textContent=[...e.aliases].join(' • ');return}
+ id('intro').textContent=lesson[1]
+ id('info').innerHTML='<h3>When it helps</h3><p>'+lesson[2]+'</p><h3>Give this direction</h3><p>“'+lesson[3]+'”</p><h3>Compare with</h3><p>'+lesson[4]+'</p>'
+ for(const name of i===2?['Hitstun','Knockback']:[lessons[1-i][0],'Input buffering']){
+ const btn=document.createElement('button');btn.textContent=name+' ↗';btn.onclick=()=>openTerm(list.findIndex(e=>e.key===norm(name)));id('info').append(btn,' ')
+ }
+ for(const s of ['hint','tracks','windows','live','jump'])show(s,i<2)
+ show('freeze',i===2);id('run').textContent=i===2?'↻ Replay both':'↻ Replay'
+ canvas.ariaLabel=i===2?'Two impacts, lower pair pauses on contact':'Fox running from a high ledge to a lower platform'
+ press=i===1?430:70;time=i===2?530:press;resetQuiz();update()
+}
+id('stage').onchange=()=>{try{localStorage[list[index].key]=id('stage').value}catch{alert('Progress only lasts until you leave this entry.')}}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function landscape(){
+ const g=ctx.createLinearGradient(0,0,0,100)
+ ;['#393179','#92539e','#ff968e','#ffcc92'].forEach((c,i)=>g.addColorStop(i/3,c));rect(0,0,400,114,g)
+ for(let i=0;i<55;i++)rect(i*113%400,i*i*7%40,1,1,'#ffefe9aa')
+ for(let y=-19;y<=19;y++){let r=Math.round(Math.sqrt(380-y*y));rect(305-r,38+y,2*r,1,'#ffebae')}
+ for(let i=0;i<20;i++)rect(i*89%400,24+i*29%33,12+i%6*7,1+i%2,'#ffd7bc66')
+ for(let j=0;j<3;j++){
+ for(let x=0;x<400;x+=2){
+ let y=63+17*j+11*Math.sin(x*.044+j)+6*Math.sin(x*.08)+3*Math.sin(x*.21)
+ rect(x,y,2,114,['#955390','#613e80','#3a2a63'][j])
+ if(j===2&&x%8===0)pine(x,y,5+x*13%19,'#3a2a63')
+ }}
+ for(let x of [3,20,37,358,375,392])pine(x,x<50?61:94,19+x%25,'#281e4c')
+ for(const [x,y,w] of [[0,61,120],[120,94,280]]){
+ rect(x,y,w,60,'#241c42')
+ for(let n=0;n<w;n+=5){rect(x+n,y,5,5+n*17%11,'#4e3168');rect(x+n,y,5,2+n*13%5,'#ad5483');if(n%3===0)rect(x+n,y-3,1,3,'#ffad89')}
+ rect(x,y,w,2,'#ffca91')
+ }}
+function pine(x,y,h,c){rect(x,y-h,2,h,c);for(let k=1;k<4;k++)for(let r=0;r<h*.38;r++)rect(x-r*.55,y-h+k*h*.19+r,1+Math.floor(r*1.1),1,c)}
+const fox=['...........o...o.','..........ooo.oo.','..........oooooo.','w........oooooko.','wwo....ooooooowwwk','.woooooooooowwww.','..roooooooooww...','....rroooooow....','......ko..ok.....','......k....k.....']
+function drawFox(x,y,air){
+ fox.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')rect(x+(i-11)*2+(j>7&&(air||Math.sin(time/40)>0)?i<9?-3:3:0),y-20+j*2,2,2,{o:'#ff8737',r:'#c14324',w:'#fff4d6',k:'#221833'}[a])}))
+}
+function resolveJump(p){
+ if(p===null)return null
+ if(p<=+C.value||p>=500)return p
+ return p>=500-B.value?500:null
+}
+function draw(){
+ landscape()
+ if(index===2){
+ rect(0,0,400,114,'#1d144aa6')
+ for(let i=0;i<2;i++){
+ let u=time-500,d=i*D.value,v=Math.max(0,Math.min(1,(u-d)/450)),y=31+i*53
+ rect(78,y+12,310,1,'#fafaff88');ctx.fillStyle='white';ctx.font='bold 11px monospace';ctx.fillText(d+' ms',12,y+4)
+ ctx.beginPath();ctx.arc(191+Math.min(0,u)*.2-v*23,y,10,0,7);ctx.fillStyle='#ffae57';ctx.fill()
+ rect(201+120*v*(2-v),y-10,20,20,u>=0&&u<d?'white':'#8af7dd')
+ }return}
+ const j=resolveJump(press),fall=t=>33*Math.min(1,Math.max(0,t/500))**2
+ let x=120+time*.15,y=61+fall(time)
+ if(j!==null&&time>=j){let dt=(time-j)/400;y=Math.min(94,61+fall(j)+36*dt*(dt-2))}
+ if(press!==null&&time>=press){
+ const px=120+press*.15
+ for(let k=0;k<6;k++)rect(px,61+fall(press)-27-k*5,1,3,'#ffdc87')
+ rect(px-2,61+fall(press)-31,5,5,'#ffe294')
+ }
+ drawFox(x,y,time>0&&y<94)
+ S.value=time;id('clock').value=(time>0?'+':'')+time+' ms'
+}
+function update(){
+ for(const el of [C,B,D])el.previousElementSibling.querySelector('output').value=el.value+' ms'
+ const [a,b]=$('#rail').querySelectorAll('span')
+ a.style.left='25%';a.style.width=C.value/20+'%';b.style.left=50-B.value/20+'%';b.style.width=B.value/20+'%'
+ const mark=$('#rail b');mark.hidden=press===null;mark.style.left=(500+press)/20+'%'
+ const j=resolveJump(press)
+ id('result').textContent=index===2?'Top row always plays without a freeze.':press===null?(live?'Press Jump as the fox reaches the edge.':'No press recorded. Start another run.'):(press<=0?-press+' ms before leaving':press<=250?press+' ms after leaving':press<500?500-press+' ms before landing':press-500+' ms after landing')+' · '+(j===null?'Missed both windows':j!==press?'Buffered → jumps on landing':press>0&&press<500?'Coyote jump':'Ground jump')
+ draw()
+}
+function stop(){cancelAnimationFrame(frame);live=playing=false;id('live').textContent='Start run';id('jump').disabled=true}
+function tickTime(){return Math.min(index===2?1200:1500,origin+Math.round((performance.now()-start)*id('speed').value))}
+function play(isLive=false){
+ stop();live=isLive;playing=true;origin=index===2?0:-500;time=origin
+ if(live){id('jump').disabled=false;press=null;id('live').textContent='Restart'}
+ start=performance.now();update()
+ function tick(){time=tickTime();draw();if(time<(index===2?1200:1500))frame=requestAnimationFrame(tick);else{stop();update()}}
+ frame=requestAnimationFrame(tick)
+}
+function jump(){if(index>1)return
+ if(!playing||!live){play(true);return}
+ press=tickTime();time=press;live=false;id('jump').disabled=true;update()
+}
+id('live').onclick=()=>play(true);id('run').onclick=()=>play()
+id('jump').onpointerdown=e=>{e.preventDefault();jump()}
+id('jump').onclick=e=>{if(!e.detail)jump()}
+document.onkeydown=e=>{
+ if(e.key==='Escape')side.classList.remove('open')
+ if(e.code==='Space'&&index<2&&!side.classList.contains('open')&&!e.target.matches('input[type=search],select,summary')&&(live||!e.target.matches('button')||e.target===id('jump')||e.target===id('live'))){e.preventDefault();if(!e.repeat)jump()}
+}
+S.oninput=()=>{stop();time=+S.value;update()}
+id('speed').onchange=()=>play(live)
+for(const el of [C,B,D])el.oninput=()=>{stop();resetQuiz();update();if(press!==null||index===2)play()}
+function resetQuiz(){
+ const q=id('quiz')
+ if(index===2){q.innerHTML='<details style="margin:0"><summary>Does the longer freeze push the target farther?</summary>No. Watch where both squares stop. Only the time of separation changes.</details>';return}
+ let early=index===1,margin=early?+B.value:+C.value
+ let offset=Math.max(5,margin+[0,15,-15,30,-30][Math.floor(Math.random()*5)])
+ let sample=early?500-offset:offset
+ q.innerHTML='<p><strong>Will it jump?</strong> Press '+offset+' ms '+(early?'before landing.':'after leaving the edge.')+'</p><button>Yes</button><button>No</button>'
+ q.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+ const ok=resolveJump(sample)!==null
+ q.innerHTML='<p role=status><strong>'+((i===0)===ok?'Correct.':'Try again.')+'</strong> '+offset+' ms '+(ok?'fits inside':'exceeds')+' the '+margin+' ms '+(early?'buffer':'grace period')+'.</p><button>Next prediction</button>'
+ q.querySelector('button').onclick=resetQuiz;press=sample;play()
+ })
+}
+openTerm(0)
+</script></html>
