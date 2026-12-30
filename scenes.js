@@ -443,6 +443,36 @@ function litFox(shade){
 const facingLight=(n,l)=>Math.max(0,(n[0]*l[0]+n[1]*l[1]+n[2]*l[2])/Math.hypot(...l))
 // Light from behind only catches the parts that turn away from you.
 const edgeLight=(n,x,y)=>Math.max(0,(n[0]*x+n[1]*y)/Math.hypot(x,y))**1.5*(1-n[2])*2
+// Paint a picture, then light every spot of it. light gets a place and gives back how much red, green and blue lands there.
+const lightUp=(paint,light)=>develop(paint,eachPixel((r,g,b,to,i,x,y)=>{const l=light(x,y);to[i]=r*l[0];to[i+1]=g*l[1];to[i+2]=b*l[2]}))
+// Light thrown back by a lit patch, given as points. Boxes stand in its way.
+function bounced(points,x,y,reach=2600,boxes=[]){
+ let sum=0
+ for(const [px,py] of points)if(!boxes.length||clear(px,py,x,y,boxes))sum+=1/(1+((x-px)**2+(y-py)**2)/reach)/points.length
+ return sum
+}
+const floorPatch=(x,wide=48,y=110)=>Array.from({length:7},(_,k)=>[x+(k/6-.5)*wide,y])
+// A plain pale room, and a beam of sun through a hole in its roof that lands at x.
+function paleRoom(){
+ rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,114,320,28,'#cc958a');rect(0,112,320,3,'#ecc8a8')
+}
+const inPatch=(x,y,at,wide=52)=>y>=112&&Math.abs(x-at+(y-112)*-.4)<wide/2+(y-112)*.2
+function sunBeam(from,to,wide=52){
+ if(noted)return
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,226,160,.24)';ctx.beginPath();ctx.moveTo(from-wide*.4,0);ctx.lineTo(from+wide*.4,0);ctx.lineTo(to+wide/2,112);ctx.lineTo(to-wide/2,112);ctx.fill();ctx.restore();rect(from-wide*.4,0,wide*.8,4,'#fff6d0')
+}
+// Paint something on see-through ground and let light of the given colour fall on it, spot by spot.
+function glaze(paint,light){
+ if(noted)return
+ const p=picture(paint),image=p.getImageData(0,0,320,142),d=image.data
+ for(let i=0;i<d.length;i+=4)if(d[i+3]){const l=light(i/4%320,Math.floor(i/1280));d[i]*=l[0];d[i+1]*=l[1];d[i+2]*=l[2]}
+ p.putImageData(image,0,0);ctx.drawImage(p.canvas,0,0)
+}
+const rgb=(c,a=1)=>`rgba(${c.map(v=>Math.round(Math.min(255,v)))},${a})`
+// A small ball that remembers the light around it.
+function probe(x,y,r,c){disc(x,y,r+1,'#120d26');disc(x,y,r,rgb(c));disc(x-Math.round(r*.3),y-Math.round(r*.3),Math.round(r*.35),rgb(blend(c,[255,255,255],.55)))}
+// Stickers for the surfel scene, worked out once.
+const drawSurfels={}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -1801,6 +1831,197 @@ const scenes={
   return !on?'Always noon':hour<6.2?'Before sunrise':hour<9?'Morning':hour<17?'Day':hour<20?'Sunset':'Night, lamp on'
  },
  beat:t=>({say:t<1000?'The sun comes up, low and pink':t<3000?'High sun, clear colours':t<3800?'It sinks, and everything turns orange':'Night. Blue light, and the lamp comes on'})},
+'Real-time GI':{plainFirst:true,still:3300,
+ draw(on,time){
+  if(noted)return
+  // The sun patch slides over the floor. Without the rule, the bounced light stays where it was worked out.
+  const go=ms=>70+180*(.5-.5*Math.cos(ms/4800*6.283)),at=go(time),glow=on?at:70,points=floorPatch(glow)
+  lightUp(()=>{paleRoom();dummy(20,114);paintFox(292,114,false,0)},(x,y)=>{
+   const k=.08+bounced(points,x,Math.min(y,111),2300)*.95+(inPatch(x,y,at)?.9:0);return [k*1.04,k*.94,k*.84]
+  })
+  sunBeam(at-22,at)
+  return on?'The bounced light follows the sun':'The bounced light is stuck in place'
+ },
+ beat:()=>({say:'The sun patch moves over the floor. Watch the glow on the wall: does it come along?'})},
+'Baked GI':{plainFirst:true,still:2350,
+ draw(on,time){
+  if(noted)return
+  const done=on?clamp((time-1700)/1100):0,slide=smooth(clamp((time-3500)/800)),box=[166,82,196,112],points=floorPatch(92)
+  lightUp(()=>{paleRoom();paintFox(40,114,false,0)},(x,y)=>{
+   const cell=Math.floor(y/16)*20+Math.floor(x/16),stored=cell<done*180
+   const k=.08+(stored?bounced(points,x,Math.min(y,111),4200,x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3]?[]:[box])*.95:0)+(inPatch(x,y,92)?.9:0)
+   return [k*1.04,k*.94,k*.84]
+  })
+  sunBeam(70,92)
+  if(done>0&&done<1){const c=Math.floor(done*180);corners(c%20*16,Math.floor(c/20)*16,16,16)}
+  const x=166+92*slide;rect(x,82,30,32,on&&done>.6?'#5fb8a6':'#1d3a3c');eyes(x+6,90)
+  if(on){rect(108,122,104,18,'#120d26');if(done<1){rect(112,133,96,4,'#372c66');rect(112,133,96*done,4,'#59ffd2');write(160,131,'BEFORE YOU PLAY','#ffedab',9)}else write(160,135,'▶ PLAYING','#59ffd2',11)}
+  return !on?'No bounced light':done<1?'Working out the light, spot by spot':time>=3700?'The block moved, its old shadow stayed':'Saved. Now it costs nothing'
+ },
+ beat:t=>({say:t<2800?'All the bounced light is worked out before the game starts, and saved':t<3700?'While you play, the saved light is only shown':'Saved light can’t change. The block moves, and its shadow stays behind'})},
+'Color Bleeding':{plainFirst:true,still:2600,
+ draw(on,time){
+  if(noted)return
+  const u=smooth(clamp((time-3025)/350)),wall=blend([226,42,48],[40,190,84],u),points=Array.from({length:7},(_,k)=>[45,24+k*13]),tone=wall.map(v=>v/255)
+  lightUp(()=>{
+   rect(0,0,320,142,'#d8d4dc');rect(0,112,320,30,'#e4dfe2');rect(0,111,320,2,'#f4f0f0')
+   for(let x=0;x<44;x++)rect(x,0,1,112+(44-x)*.66,`rgb(${wall.map(Math.round)})`)
+   disc(98,97,20,'#f4f2f4');rect(158,72,34,46,'#f4f2f4');paintFox(262,118,false,0)
+  },(x,y)=>{
+   const own=x<44&&y<112+(44-x)*.66,ball=Math.hypot(x-98,y-97)<20.5
+   let k=.62,near=0
+   if(own)k=1.02
+   else{
+    near=bounced(points,x,y,3000)*.9
+    // The side that faces the wall catches most of it.
+    if(ball){k=.42+.4*clamp((118-y)/42);near*=clamp(.75-(x-98)/24)}
+    else if(x>=158&&x<192&&y>=72&&y<118){k=.66;near*=clamp(1.3-(x-158)/26)}
+    else if(y>=112)k=Math.hypot((x-100)/24,(y-119)/4)<1||Math.hypot((x-176)/24,(y-119)/4)<1?.42:.7
+   }
+   return on?tone.map(c=>k+near*(c*1.5-.42)):[k,k,k]
+  })
+  if(on)for(let k=0;k<5;k++){const v=(time/900+k*.2)%1;for(let j=0;j<4;j++){const q=v-j*.03;if(q>0)rect(46+q*(40+k*14),26+k*16+q*18,3,3,`rgba(${wall.map(Math.round)},${1-q})`)}}
+  return !on?'White things stay plain white':u<.5?'The red wall turns them pink':'A green wall turns them green'
+ },
+ beat:t=>({say:t<3200?'The ball and the block are white. Light from the red wall lands on them and brings its colour along':'Paint the wall green, and the tint turns green too'})},
+'Lightmaps':{plainFirst:true,still:3700,
+ draw(on,time){
+  if(noted)return
+  const at=[1700,2300,2900],go=k=>on?smooth(clamp((time-at[k])/450)):0
+  // Light saved for each face of the room, in blocks: back wall, side wall, floor.
+  const saved=(face,u,v)=>{
+   u=(Math.floor(u*22)+.5)/22;v=(Math.floor(v*14)+.5)/14
+   if(face===0)return .2+1.05*Math.exp(-((u-.78)**2*9+(v-.2)**2*4))
+   if(face===1)return .18+.55*v*(1-u*.4)
+   const a=u+v*.25;return (Math.abs(a-.62)<.17&&Math.abs(v-.5)<.32&&Math.abs(a-.62)>.015&&Math.abs(v-.5)>.03?1.25:.24)+.3*Math.exp(-((u-.6)**2*8+(v-.5)**2*6))
+  }
+  const own=(face,u,v)=>face===0?((v*8%1)<.1||((u*7+(Math.floor(v*8)%2)*.5)%1)<.05?[142,92,120]:[196,140,158]):face===1?((v*8%1)<.1?[126,84,116]:[176,126,150]):(u*8%1)<.07?[112,72,70]:[206,150,116]
+  rect(0,0,320,142,'#120d26')
+  for(let y=6;y<130;y++)for(let x=14;x<182;x++){
+   let face,u,v
+   if(x>=58&&y<84&&y>=14){face=0;u=(x-58)/124;v=(y-14)/70}
+   else if(x<58&&y>=14-(58-x)*.18&&y<84+(58-x)){face=1;u=(58-x)/44;v=(y-14+(58-x)*.18)/(70+(58-x)*1.18)}
+   else if(y>=84&&y<128&&x>=58-(y-84)){face=2;v=(y-84)/44;u=(x-58+(y-84))/(124+y-84)}
+   else continue
+   const k=go(face)===1?saved(face,u,v):.5,c=own(face,u,v);rect(x,y,1,1,rgb([c[0]*k*1.05,c[1]*k*.97,c[2]*k*.9]))
+  }
+  paintFox(112,112,false,0)
+  // The flat picture on the right holds the light for all three.
+  rect(200,8,114,118,'#372c66');rect(202,10,110,114,'#120d26')
+  const sheet=[[206,14,102,48],[206,68,36,52],[248,68,60,52]],room=[[58,14,124,70],[14,14,44,90],[36,84,146,44]]
+  sheet.forEach(([x,y,w,h],f)=>{
+   const u=go(f),fly=u>0&&u<1
+   for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=on?saved(f,(a+.5)/22,(b+.5)/14):.12;rect(x+a*w/22,y+b*h/14,Math.ceil(w/22),Math.ceil(h/14),rgb([255*k,238*k,205*k]))}
+   if(fly){const p=blend([x,y,w,h],room[f],u);ctx.save();ctx.globalAlpha=.85;for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=saved(f,(a+.5)/22,(b+.5)/14);rect(p[0]+a*p[2]/22,p[1]+b*p[3]/14,Math.ceil(p[2]/22),Math.ceil(p[3]/14),rgb([255*k,238*k,205*k]))}ctx.restore();corners(...p)}
+  })
+  write(257,137,'LIGHT PICTURE',on?'#59ffd2':'#8577b8',10)
+  return !on?'Every wall equally bright':go(2)===1?'Light from a picture':'Laying the light on the walls'
+ },
+ beat:t=>({say:t<1700?'All the light in the room is saved in one flat picture':t<3350?'Each piece is laid over its own wall or floor':'The room looks lit, and no lamp has to be worked out'})},
+'Light Probes':{plainFirst:true,still:1500,
+ draw(on,time){
+  if(noted)return
+  const warm=[1.25,.62,.26],cool=[.24,.5,1.2],spots=[34,97,160,223,286]
+  const there=x=>blend(warm,cool,smooth(clamp((x-70)/180))).map(v=>v*(.42+.62*Math.abs(x-160)/160))
+  lightUp(()=>{rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,112,320,30,'#d0a8a0')},x=>there(x).map(v=>v*.75))
+  disc(6,96,16,'#ff9a3c');disc(6,99,9,'#ffe08a');rect(300,18,20,46,'#a8d4ff');rect(300,40,20,2,'#28406c')
+  const saved=x=>{const k=Math.min(3,Math.max(0,Math.floor((x-34)/63)));return [k,clamp((x-34)/63-k)]}
+  const u=(time%4800)/4800,x=52+216*(.5-.5*Math.cos(u*6.283)),back=u>.5,[k,part]=saved(x),tone=on?blend(there(spots[k]),there(spots[k+1]),part).map(v=>v*1.25):[.8,.8,.8]
+  if(on){spots.forEach((s,n)=>probe(s,44,8,there(s).map(v=>v*235)));for(const n of [k,k+1])line(spots[n],55,x,78,n===k?1+3*(1-part):1+3*part,rgb(there(spots[n]).map(v=>v*235)))}
+  glaze(()=>{if(back){ctx.save();ctx.translate(2*Math.round(x),0);ctx.scale(-1,1)}scaled(Math.round(x),114,2,()=>paintFox(0,0,false,time));if(back)ctx.restore()},()=>tone)
+  return on?'The fox takes light from the two nearest':'The fox never changes colour'
+ },
+ beat:()=>({say:'Each ball has saved the light at its own spot. The fox mixes the two nearest, so it fits in wherever it goes'})},
+'Irradiance Volumes':{plainFirst:true,still:2700,
+ draw(on,time){
+  if(noted)return
+  const there=(x,y)=>{const hot=Math.exp(-(120-y)/34)*1.35,sky=Math.exp(-y/50)*1.4,gem=Math.exp(-((x-290)**2+(y-66)**2)/2600)*.9;return [.1+hot+sky*.3+gem*.2,.1+hot*.48+sky*.62+gem*1,.14+hot*.16+sky*1.1+gem*.55]}
+  lightUp(()=>{rect(0,0,320,142,'#b7a6c8');for(let k=0;k<60;k++)rect(chance(k,1)*320-10,chance(k,2)*118,16+k%4*7,6,k%2?'#c7b8d8':'#a392b8')},(x,y)=>there(x,y).map(v=>v*.55))
+  for(let x=0;x<320;x+=2){const y=122+2*Math.sin(x*.09+time/300);rect(x,y,2,30,'#ff7a2c');rect(x,y,2,3,'#ffe08a')}
+  for(let j=0;j<22;j++){rect(300-j*.4,58+j,1+j*.8,1,'#6affc0')}
+  const y=78-32*Math.cos(time/4800*6.283),gx=32,gy=26,left=16,top=10
+  const corner=(a,b)=>[left+a*gx,top+b*gy],a=4,b=Math.min(3,Math.floor((y-20-top)/gy))
+  rect(158,0,2,y-44,'#4b3b66');rect(134,y,54,4,'#e6dcff');line(138,y,159,y-44,1,'#4b3b66');line(184,y,159,y-44,1,'#4b3b66')
+  if(on){
+   for(let j=0;j<5;j++)for(let i=0;i<10;i++){const [px,py]=corner(i,j);probe(px,py,i===a||i===a+1?3:2,there(px,py).map(v=>v*220))}
+   const [cx,cy]=corner(a,Math.max(0,b));ctx.save();ctx.globalAlpha=.8;for(const [q,w,h] of [[[cx,cy],gx,1],[[cx,cy+gy],gx,1],[[cx,cy],1,gy],[[cx+gx,cy],1,gy]])rect(q[0],q[1],w,h,'#fff6da');ctx.restore()
+  }
+  glaze(()=>scaled(164,Math.round(y),2,()=>paintFox(0,0,false,0)),(px,py)=>on?there(px,py).map(v=>v*1.25+.12):[.72,.62,.68])
+  if(on)for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const [px,py]=corner(a+i,Math.max(0,b)+j);probe(px,py,5,there(px,py).map(v=>v*235))}
+  return !on?'One colour for the whole cave':y>88?'Orange from the lava':y<62?'Blue from the sky':'A mix of both'
+ },
+ beat:()=>({say:'A grid of saved light fills the whole space. The fox mixes the corners of the box it is in, so height counts too'})},
+'DDGI (Dynamic Diffuse Global Illumination)':{plainFirst:true,still:3300,
+ draw(on,time){
+  if(noted)return
+  const warm=[1.2,.62,.28],cool=[.3,.6,1.25],lamp=time<2300?warm:cool,late=(x,y)=>on?smooth(clamp((time-2350-Math.hypot(x-46,y-40)*2.4)/500)):0
+  const far=(x,y)=>.16+1/(1+((x-46)**2+(y-40)**2)/9000),glow=(x,y)=>blend(warm,cool,late(x,y)).map(v=>v*far(x,y))
+  lightUp(()=>{paleRoom();rect(206,70,40,44,'#c4b4d6');paintFox(150,114,false,0);dummy(270,114)},(x,y)=>{const g=glow(x,y),d=.55/(1+((x-46)**2+(y-40)**2)/700);return g.map((v,k)=>v*.75+lamp[k]*d)})
+  rect(45,0,3,30,'#241a3c');disc(46,38,9,rgb(lamp.map(v=>v*220)));disc(46,38,5,'#fffbe8')
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+   const x=86+i*30,y=18+j*32;if(x>200&&x<250&&y>66)continue
+   if(on){const turn=Math.floor(time/220)*1.1+i+j*2;for(let k=0;k<6;k++){const a=turn+k*1.047,u=time%220/220;line(x+6*Math.cos(a),y+6*Math.sin(a),x+(7+7*u)*Math.cos(a),y+(7+7*u)*Math.sin(a),1,`rgba(255,246,218,${1-u*.7})`)}}
+   probe(x,y,4,glow(x,y).map(v=>v*300))
+  }
+  return time<2300?(on?'Every ball keeps looking around':'Saved balls'):!on?'New lamp colour, old light':time<3450?'They notice, one after the other':'The whole room has changed'
+ },
+ beat:t=>({say:t<2300?'Each ball keeps sending out a few rays to check the light around it':t<3450?'The lamp turns blue. The balls notice, and slide over to the new colour':'The room follows the lamp, a moment later'})},
+'Radiance Cache':{still:4000,
+ draw(on,time){
+  if(noted)return
+  const start=300,gap=440,rays=9,cells=[[118,112],[214,112],[300,70]]
+  // Nine looks into the room land in three places, a little apart. The zigzag is everything a look has to work out after that.
+  const hit=n=>{const c=cells[n%3],o=(Math.floor(n/3)-1)*12;return c[0]===300?[300,c[1]+o]:[c[0]+o,112]}
+  const zig=n=>{const [x,y]=hit(n),s=n%2?1:-1;return [[x,y],[Math.min(290,Math.max(60,x+s*46)),14],[Math.min(296,Math.max(50,x+s*88)),112],[x-s*30<40?70:x-s*30>296?280:x-s*30,14],[x+s*20>296?250:x+s*20,112]]}
+  rect(0,0,320,142,'#241a40');rect(34,12,270,102,'#3a2c60');rect(34,112,270,4,'#8577b8');rect(34,10,270,4,'#8577b8');rect(300,12,4,102,'#8577b8')
+  rect(14,54,20,16,'#e6dcff');rect(34,58,6,8,'#a79fbd')
+  let steps=0;const n=Math.min(rays-1,Math.floor((time-start)/gap)),u=clamp((time-start-n*gap)/(gap*.8))
+  for(let k=0;k<=n;k++){
+   const known=on&&k>=3,path=[[40,62],...(known?[hit(k)]:zig(k))],now=k===n,seen=now?u*(path.length-1):path.length-1
+   steps+=Math.ceil(seen)
+   ctx.save();ctx.globalAlpha=now?1:.22
+   for(let s=0;s<path.length-1&&s<seen;s++){const part=Math.min(1,seen-s),[ax,ay]=path[s],[bx,by]=path[s+1];line(ax,ay,ax+(bx-ax)*part,ay+(by-ay)*part,now?2:1,s===0?'#fff6da':'#ff9a52')}
+   ctx.restore()
+  }
+  if(on)cells.forEach(([x,y],k)=>{if(n>k||n===k&&u===1){const c=['#ff9a52','#ffdf91','#8fc4ff'][k];ctx.save();ctx.globalAlpha=.35;disc(x,y,21,c);ctx.restore();ring(x,y,21,c,2,.1);disc(x,y,5,c);if(n>=3&&n%3===k&&u===1)ring(x,y,26,'#59ffd2',2,.12)}})
+  rect(92,122,136,20,'#120d26');write(160,137,'WORK DONE '+steps,on?'#59ffd2':'#ff9a52',13)
+  return n<0?'Looking into a room':on&&n>=3?'Light is known here, so stop':n<3?'Working out the light':'Doing all of it again'
+ },
+ beat:t=>({say:t<1620?'The first looks have to follow the light all the way around the room':'The answer is remembered near each spot. Later looks land close by, read it, and stop'})},
+'Surfel GI':{plainFirst:true,still:2700,
+ draw(on,time){
+  if(noted)return
+  const melt=on?smooth(clamp((time-3300)/600)):0
+  // Which surface a spot belongs to, and where on it, measured so that stickers look flat on it.
+  const face=(x,y)=>{
+   const d=Math.hypot(x-206,y-88)/27;if(d<1){const k=1+d*d*.5;return ['ball',(x-206)*k,(y-88)*k]}
+   if(x<54&&y<104+(54-x)*.7)return ['red',x*1.8,y-(54-x)*.35]
+   return y>=104?['floor',x+(y-104)*.35,(y-104)*2.4+200]:['wall',x,y]
+  }
+  const red=Array.from({length:7},(_,k)=>[54,18+k*13]),glow=(f,x,y)=>{
+   if(f==='red')return [.95,.95,.95]
+   let k=bounced(red,x,y,5200)*1.1,s=.24
+   if(f==='ball'){k*=clamp(1.05-(x-186)/44);s=.2+.3*clamp((112-y)/50)}
+   if(f==='floor'&&Math.hypot((x-208)/32,(y-117)/5)<1)s=.1
+   return [s+k*1.2,s+k*.32,s+k*.34]
+  }
+  if(!drawSurfels.list){
+   drawSurfels.list=[]
+   for(let n=0;n<1500;n++){const x=chance(n,7)*320,y=chance(n,8)*142,[f,a,b]=face(x,y);if(drawSurfels.list.every(s=>s[0]!==f||Math.hypot(s[1]-a,s[2]-b)>13))drawSurfels.list.push([f,a,b,x,y,chance(n,9)])}
+  }
+  const list=drawSurfels.list,born=s=>on?clamp((time-1650-s[5]*1200)/160):0
+  lightUp(()=>{rect(0,0,320,142,'#dcd6e2');for(let x=0;x<54;x++)rect(x,0,1,104+(54-x)*.7,'#e8323c');rect(54,104,266,38,'#e8e0e2');for(let x=0;x<54;x++)rect(x,104+(54-x)*.7,1,60,'#e8e0e2');disc(206,88,27,'#f4f0f4');paintFox(280,118,false,0)},(x,y)=>{
+   const [f,a,b]=face(x,y),base=f==='red'?[.95,.95,.95]:f==='ball'?[.17+.2*clamp((112-y)/50),.17+.2*clamp((112-y)/50),.2+.2*clamp((112-y)/50)]:[.2,.19,.23]
+   if(!on)return base
+   if(melt===1)return glow(f,x,y)
+   let best,far=99
+   for(const s of list)if(s[0]===f){const d=Math.hypot(s[1]-a,s[2]-b);if(d<far&&d<9.5*born(s)){far=d;best=s}}
+   const now=best?(far>8.2?[.12,.08,.14]:glow(f,best[3],best[4]).map(v=>v*1.08)):base
+   return melt?blend(now,glow(f,x,y),melt):now
+  })
+  return !on?'No light bounces off the red wall':melt>.5?'Blended together: soft red light':'Round stickers catch the light'
+ },
+ beat:t=>({say:t<3600?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
 }
 
 // What explains a scene without sentences.

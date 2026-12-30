@@ -1,6 +1,15 @@
 // What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
+'Real-time GI':'new',
+'Baked GI':'new',
+'Lightmaps':'new',
+'Light Probes':'new',
+'Irradiance Volumes':'new',
+'DDGI (Dynamic Diffuse Global Illumination)':'new',
+'Radiance Cache':'new',
+'Surfel GI':'new',
+'Color Bleeding':'new',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it. seen: the same idea outside games.
@@ -596,4 +605,67 @@ const words={
  when:'Good for open worlds and farming games. Each level has to look good at every hour, so for a short, directed game, choose one hour and polish that.',
  prompt:'Add a time of day from 0 to 24, where a full day takes 20 minutes. Drive these from curves over the day: sun angle, sun colour (2,000 K at sunrise, 5,500 K at noon), sun strength, sky colour, fog colour and exposure. Swap to a dim blue moon at night, turn lamps on below a set sun height, and add a slider to jump to any hour.',
  versus:{'Physical Sun & Sky':'works out the colours of the sky from where the sun is. Time of day is what moves the sun.','Color Grading':'tints the finished picture. Here the light itself changes.'}},
+'Real-time GI':{
+ is:'Bounced light that is worked out again while you play, so it follows every change.',
+ why:'Saved light is only right for the moment it was saved. Open a door, move the sun or blow up a wall, and the glow in the room should change with it. Real-time GI keeps working it out, a little each frame.',
+ seen:['Opening the curtains and seeing the whole room get brighter','A room that flickers in the colours of the TV'],
+ when:'Use it when the sun moves or players can build and break things. It costs a lot of time every frame, and it can lag a moment behind. If nothing changes, baked light looks better and is almost free.',
+ prompt:'Turn on real-time global illumination. Use what the engine already has (Lumen in Unreal, SDFGI in Godot, a probe-based one otherwise). Budget 4 ms per frame at 1080p on our target machine. Update the bounced light a little each frame and let it settle within 0.5 s of a change. Add a test level with a moving sun and a door, and a switch to compare with it off.',
+ versus:{'Baked GI':'works it out once, before you play. Free to show, but it can’t change.','DDGI (Dynamic Diffuse Global Illumination)':'is one way to do it, with a grid of balls that keep measuring.'}},
+'Baked GI':{
+ is:'Bounced light that is worked out before the game starts, and saved.',
+ why:'Following light through a room takes minutes or hours. If the room never changes, you only have to do it once. The game then shows the saved answer, which looks great and costs almost nothing.',
+ seen:['Shadows painted onto the scenery in a theatre','Cooking on Sunday and heating it up all week'],
+ when:'Best for indoor levels where walls and lamps stay put, and for phones and VR. Moving things need light probes, or they won’t fit in. Every change to the level means baking again.',
+ prompt:'Bake the global illumination for this level. Mark walls, floors and big furniture as static. Bake 3 bounces into lightmaps at 10 texels per metre while I test, and 40 for the final version. Place light probes every 2 m where characters walk. Keep moving objects out of the bake, and give me one button or command that bakes everything again.',
+ versus:{'Lightmaps':'are the pictures the baked light is saved in.','Real-time GI':'keeps up with changes, and costs time in every frame.'}},
+'Lightmaps':{
+ is:'Flat pictures that hold the light for walls and floors, laid over them like wrapping paper.',
+ why:'Light on a wall that never changes is just a picture. So the game unfolds all the walls onto one sheet, works out the light for each spot once, and lays that sheet on top of the normal colours.',
+ seen:['The paper pattern for a dress, all its parts laid flat','A faded patch on the wallpaper where a picture used to hang'],
+ when:'Use them for things that never move. They take memory, and blocks that are too big make shadows look like stairs. Each surface needs its own place on the sheet, or light turns up on the wrong wall.',
+ prompt:'Set up lightmaps for the static geometry. Generate a second UV set with no overlaps and at least 4 texels of padding between pieces. Use 20 texels per metre, 2048×2048 pages and a denoiser. Multiply the lightmap with the surface colour in the shader. Add a debug view that shows the texels as a checkerboard, so I can find surfaces with too few.',
+ versus:{'Light Probes':'save light in the open air, for things that move. Lightmaps save it on surfaces.','Baked GI':'is the light itself. A lightmap is where it is kept.'}},
+'Light Probes':{
+ is:'Points in the air that have saved the light around them, so moving things can borrow it.',
+ why:'A wall can keep its light in a picture, but a fox walks around. So the level has points that remember how light it is there, and from which side. Wherever the fox goes, it mixes the nearest ones.',
+ seen:['Reading the temperature at two weather stations and guessing for the town between them','Your face turning orange as you walk up to a campfire'],
+ when:'Use them together with lightmaps, for characters and loose objects. Put more of them where the light changes quickly, such as doorways. One on the wrong side of a wall makes a character glow in the dark.',
+ prompt:'Add light probes for characters and other moving objects. Place them every 2 m along the paths at 0.5 m and 2 m above the floor, with extra ones on both sides of each door and shadow edge. Bake the bounced light into them as spherical harmonics. Each object blends the nearest probes at its centre, smoothed over 0.2 s. Add a debug view that draws them as lit balls.',
+ versus:{'Irradiance Volumes':'put the same saved light in an even grid, so nobody has to place points by hand.','Lightmaps':'save the light on walls and floors.','Reflection Probes':'save a picture of the surroundings, for shiny things.'}},
+'Irradiance Volumes':{
+ is:'A box filled with an even grid of saved light, so anything inside knows how light it is there.',
+ why:'Placing light probes by hand takes long, and gaps are easy to miss. An even grid is quick to look up: find which small box you are in, and mix its corners. Each part of a big object can even get its own light.',
+ seen:['A weather map with a number in every square','A swimming pool that is warm at the top and cold at the bottom'],
+ when:'Good for large spaces, fog and big moving things. An even grid also spends points on empty air, and a wall thinner than one box lets light through.',
+ prompt:'Add an irradiance volume to this area. Cover it with a 3D grid with 1 m between points, stored in 3D textures as first-order spherical harmonics. Sample it per pixel with trilinear filtering, for moving objects and fog. Move points that ended up inside walls to the nearest open spot. Draw the grid as small coloured balls in a debug view.',
+ versus:{'Light Probes':'are often placed by hand, and a whole character shares one mix.','DDGI (Dynamic Diffuse Global Illumination)':'is this kind of grid, but it keeps updating while you play.'}},
+'DDGI (Dynamic Diffuse Global Illumination)':{
+ is:'A grid of small balls that keep checking the light around them, so the bounced light follows changes.',
+ why:'Following light for every pixel is too expensive. DDGI does it for a few thousand points instead. Each one sends out a few rays every frame and slowly mixes in what they find, so old answers fade into new ones.',
+ seen:['Smoke detectors in every room that never stop checking','Your eyes noticing one by one that the shop signs have changed colour'],
+ when:'Good for moving suns and lamps when the graphics card can trace rays. Small details are lost between the points, and a sudden change takes a moment to spread.',
+ prompt:'Add DDGI. Use a 22×12×22 grid that follows the camera, 1.5 m between probes. Trace 128 rays per probe per frame in directions that rotate each frame. Store colour in 8×8 octahedral tiles and distance in 16×16, and blend 97% old with 3% new. Use the stored distance to stop light leaking through walls, and move probes that are inside geometry.',
+ versus:{'Irradiance Volumes':'use the same kind of grid, but the light is saved beforehand.','Surfel GI':'puts its points on surfaces instead of in the air.'}},
+'Radiance Cache':{
+ is:'A memory for light. Once it is known how much light is at a spot, the next look nearby reads the answer and stops.',
+ why:'To know how bright a wall is, you must follow light around the room, over and over. But two spots a hand apart get nearly the same light. So work it out once, remember it, and let the neighbours use it.',
+ seen:['Asking a colleague who already looked it up','Writing down a phone number so you don’t have to search again'],
+ when:'Useful in any system that sends out rays. The memory must forget, or light from a lamp you turned off hangs around. Spots that share too widely make light smear past corners.',
+ prompt:'Add a world-space radiance cache to the ray-traced lighting. Store results in a hash grid with cells of 0.25 m near the camera, twice as big for every doubling of distance. When a ray lands in a cell that has an answer, use it and stop. Refresh each cell with a few new samples per frame, and drop cells unused for 60 frames. Show the hit rate and the cells in a debug view.',
+ versus:{'Light Probes':'are placed first and filled in. A cache fills up wherever rays happen to land.','Multi-Bounce Indirect Light':'gets cheap this way, because each stored answer already holds earlier bounces.'}},
+'Surfel GI':{
+ is:'Small round stickers cover the surfaces you can see. Each one remembers the light that lands on it.',
+ why:'Points floating in the air can miss what happens right at the wall. Stickers sit exactly where the light is needed. They appear as you look around, and are more tightly packed close to you. The word is short for “surface element”.',
+ seen:['Scales on a fish','A mosaic that turns into a picture when you step back'],
+ when:'Good for big worlds where things change, because nothing has to be prepared. New places look rough for a moment until their stickers have settled. Thin things such as grass are hard to cover.',
+ prompt:'Add surfel-based global illumination. Spawn discs from the depth and normal buffers wherever coverage is low, sized to about 40 pixels on screen, with at most 100,000. Store them in a hash grid. Each frame trace a few rays per surfel, blend the result over about 30 frames, and let surfels read each other for more bounces. Shade each pixel from the nearby ones, weighted by distance and normal. Add a view that shows the discs.',
+ versus:{'DDGI (Dynamic Diffuse Global Illumination)':'keeps its points in a grid in the air.','Lightmaps':'also store light on surfaces, but beforehand and for things that never move.'}},
+'Color Bleeding':{
+ is:'Light picks up the colour of what it bounces off, and carries it to the things nearby.',
+ why:'A red wall looks red because it sends back red light. That light doesn’t only go to your eyes. It also lands on the white ball next to it. We are so used to this that a picture without it looks cut out and glued together.',
+ seen:['Holding a buttercup under your chin','A white shirt that looks green when you lie in the grass'],
+ when:'It comes along for free with global illumination. Strong colours next to white show it best. If a whole room turns pink, make the wall a little less colourful.',
+ prompt:'Show colour bleeding in the test room. Use the engine’s global illumination with at least 2 bounces, and make sure the bounced light is multiplied by the surface colour. Keep wall colours at 80% brightness or less, so light fades with each bounce. Build a white room with one red and one green wall, a white ball and a box, and compare it with GI off.',
+ versus:{'Global Illumination (GI)':'is all of the bounced light. This is the colour it brings along.','Bounce Card / Fill Light':'uses the same thing on purpose, with a white or gold board.'}},
 }
