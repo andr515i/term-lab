@@ -8,7 +8,7 @@ async function shoot(browser,start,n){
  const page=await browser.newPage({viewport:{width:1500,height:1000}})
  await page.goto(pathToFileURL(path.join(__dirname,'../index.html')).href)
  const term=await page.evaluate(start=>{
-  const i=list.findIndex(e=>e.name.startsWith(start));if(i<0||!animated(i))return
+  const i=list.findIndex((e,i)=>animated(i)&&e.name.startsWith(start));if(i<0)return
   openTerm(i);stop()
   // The key press and the frame counter stay, because they are part of the picture.
   for(const c of document.querySelectorAll('figcaption'))c.style.visibility='hidden'

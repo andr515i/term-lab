@@ -10,5 +10,93 @@
    "The lamp turns blue, and the glow follows a moment later"
   ],
   "told": "Retold every step from the pictures alone, and why: the balls record the colour that reaches them, surfaces near them copy it, so the light reaches places the lamp does not shine on. Unclear to them: whether the box on the tripod is a lamp, what the grey lines hit, and that the balls are invisible. Baked light, trace rays and the lamp on the wall were not explained in the text, and were reworded afterwards. The new wording was not tested again. The learner explained DDGI back correctly before that."
+ },
+ "Light Portals": {
+  "fingerprint": "699f92eb67",
+  "steps": [
+   "rays in all directions mostly miss the window, specks",
+   "a frame tells rays to go to the window",
+   "clean light"
+  ],
+  "told": "A dark room with a small window to blue sky. From a dot on the floor, lines shoot out. Without, they go every direction, mostly ending in red squares; only one or two (yellow) reach toward the window; the room is speckled noise. With, all lines go toward a box marked AIM HERE around the window, and the room is smooth. Why: With sends every line at the window, where the light is, so none are wasted; Without rarely hits it by luck. Unclear to them: Lines travel out from the floor, though a beginner expects light to come from the window. Red end squares only clear in the last moment. Flying lines end short of the window."
+ },
+ "Sky Light": {
+  "fingerprint": "69df8b0386",
+  "steps": [
+   "shade is black",
+   "the sky shines from every side",
+   "soft blue shade"
+  ],
+  "told": "Sunny field with a pillar, fox, tree and block. Without, the shadow and pillar's shaded side are pitch black and the fox is a black shape. With, small pale arrows rain down from the blue sky toward the fox and ground; shadows show dark green and blue, the fox is visible, and everything is brighter. Why: Light from the whole blue sky also falls on things, so the parts the sun misses still get some. Unclear to them: Sunlit areas brighten a lot too, so the difference seems like a general brightness slider. Arrows come from a limited patch of sky and are small and faint."
+ },
+ "Practical Lights": {
+  "fingerprint": "9b11ae7a40",
+  "steps": [
+   "visible lamps in the room really light it",
+   "each lamp lights its own surroundings in its colour"
+  ],
+  "told": "A living room with a lamp, TV and string lights. Without, everything is evenly, flatly lit and nothing turns on. With, it starts dark; the lamp comes on with a warm glow, then the TV with a blue glow, then the string lights with their own colours. Why: With, each object that shines casts its own coloured light on what is near it. Unclear to them: Without has lights that stay off and no TV picture, so it looks like switches were not pressed rather than a missing feature. Without is brighter than the dark start. String lights cast little glow."
+ },
+ "Next-event estimation": {
+  "fingerprint": "4d4166bc23",
+  "steps": [
+   "a randomly bouncing path almost never hits the small lamp",
+   "at every stop one extra ray straight at the lamp",
+   "the picture is no longer black with specks"
+  ],
+  "told": "A side view of a room with a small lamp on the ceiling and a small square on the left wall firing a line that bounces around. Without, the \"LAMP FOUND\" count stays 0 and the picture is black with white dots. With, at every bounce an extra yellow arrow goes straight to the lamp; the count rises and the picture is smooth with a fox. Why: Each bounce asks the lamp directly instead of hoping to bump into it, so light is found every time. Unclear to them: Square is unlabelled and looks like a light. Link between bounces and picture is unshown. Smooth picture is there from the first moment, before any arrow. Some arrows stop mid-flight."
+ },
+ "Skylight Occlusion": {
+  "fingerprint": "b8d6d761ff",
+  "steps": [
+   "cave as bright as outside",
+   "rays ask for open sky",
+   "fewer open, darker"
+  ],
+  "told": "A fox walks from open sky to under a rock overhang. Without it stays bright everywhere. With, lines fan out from the fox upward; white ones reach the sky, orange dotted ones end at the underside of the rock. Fewer white ones as it goes under, and the fox and the area darken; at the end none are white. Why: The fox looks around for open sky; the more of its view is blocked by the rock, the darker it gets. Clearly shown. Unclear to them: Orange rays are thin and dim on the dark background. The dark shade on With is a soft smear that starts before the overhang and covers the ground, looking like fog. White rays vs orange dots is not labelled but readable."
+ },
+ "Irradiance Volumes": {
+  "fingerprint": "7b332a6c34",
+  "steps": [
+   "one colour everywhere",
+   "even grid of saved light",
+   "fox mixes the corners of its box, also by height"
+  ],
+  "told": "A fox on a hanging platform lowers from blue air toward orange lava and back up; green glowing shape at right. Without: the fox's colours never change. With: a grid of small coloured balls fills the air, each tinted like its surroundings; the four balls around the fox grow big and join with lines; the fox turns bluish up high, orange down low. Why: each ball holds the colour of light at that spot, and the fox takes a mix from the four nearest. Unclear to them: how balls got their colours is not shown; balls cover the fox; small balls tiny and dim."
+ },
+ "Ray tracing (hardware ray queries)": {
+  "fingerprint": "644ba056d8",
+  "steps": [
+   "the picture only knows what the camera sees",
+   "a ray goes out, finds the first thing, goes on",
+   "true mirror and shadows"
+  ],
+  "told": "A grey ball and orange ball on a checkered floor, with a small diagram beside. Without: one arrow goes from a box to the grey ball and stops; the ball stays dull, no shadows. With: the arrow goes to the grey ball, bounces to the orange ball, then up to the sun; a line sweeps down the picture and the grey ball turns mirror-like and shadows appear. Why: following the line further finds what the ball reflects and whether the sun reaches it. Unclear to them: \"ONE RAY\" on both sides while With has three segments; diagram small; no floor/shadow ray shown."
+ },
+ "Light Leaking Prevention": {
+  "fingerprint": "11b9bd673a",
+  "steps": [
+   "a ball outside brightens the dark room through the wall",
+   "check if a wall is between, leave it out",
+   "room stays dark"
+  ],
+  "told": "Outdoors with sun left, a dark room right, a wall between. Balls: yellow outside, dark inside. A white dot moves, linked to one inside and one outside ball. Without: the yellow line reaches through the wall, and a light smear appears on the inside of the wall. With: a red X stops the line at the wall; the room stays dark. Why: a point must not listen to a ball it cannot see because a wall is in the way. Unclear to them: white dot floats in mid-air; the smear stays put as the dot moves; the outdoor side also darkens near the wall."
+ },
+ "Multi-Bounce Indirect Light": {
+  "fingerprint": "dff8f4fbd1",
+  "steps": [
+   "one bounce lights only the first room",
+   "bounce again",
+   "reaches the next rooms, weaker each time"
+  ],
+  "told": "A light beam enters the first of four rooms, lighting it; a fox sits in the dark far room. Without: stays at \"BOUNCES 1\", only the first room lit. With: the line zigzags floor-ceiling, count climbs to 4, each step lighting one more room until the fox shows. Why: letting light bounce more times carries it further. Unclear to them: walls between rooms have gaps that are hard to see; bounce count does not match the number of zigzag corners."
+ },
+ "Physically Based Light Units (Lux, Lumens, Candela)": {
+  "fingerprint": "4cd4b16a66",
+  "steps": [
+   "lumen all light, candela one direction, lux what lands",
+   "narrow beam more candela, further away less lux"
+  ],
+  "told": "Three lamps. Left: a dotted circle all round. Middle: a shade closes and narrows the light. Right: a floor bar moves farther and nearer. Without: every label says \"BRIGHTNESS 5\". With: LUMEN stays 800; CANDELA rises 60 to 1,040 as the shade narrows; LUX falls 780 to 160 as the floor moves away. Why: each number measures something different: total out of lamp, strength in one direction, amount landing on a surface. Unclear to them: cyan ring highlight is faint meaning \"all of it\"; candela not marked with a direction."
  }
 }
