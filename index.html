@@ -972,8 +972,10 @@ function tileView(card,i){
  paint(tile,stillOf(i))
  return view
 }
+// These two only make sense next to the plain picture, so a tile starts without them.
+const appears=new Set([4,5])
 function paint(tile,ms){
- ctx=tile.canvas.getContext('2d');scene(true,tile.i,ms,true)
+ ctx=tile.canvas.getContext('2d');scene(!appears.has(tile.i)||ms>=1600,tile.i,ms,true)
  signal(signalOf(tile.i),ms,true,tile.key,tile.strip)
 }
 const signalOf=i=>signals[list[i].name]||{}
