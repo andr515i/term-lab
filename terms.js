@@ -6,6 +6,7 @@ const changed={
  'Real-time GI':'updated',
  'Baked GI':'updated',
  'Lightmaps':'updated',
+ 'Light Probes':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -623,10 +624,10 @@ const words={
  prompt:'Set up lightmaps for the static geometry. Generate a second UV set with no overlaps and at least 4 texels of padding between pieces. Use 20 texels per metre, 2048×2048 pages and a denoiser. Multiply the lightmap with the surface colour in the shader. Add a debug view that shows the texels as a checkerboard, so I can find surfaces with too few.',
  versus:{'Light Probes':'save light in the open air, for things that move. Lightmaps save it on surfaces.','Baked GI':'is the light itself. A lightmap is where it is kept.'}},
 'Light Probes':{
- is:'Points in the air that have saved the light around them, so moving things can borrow it.',
- why:'A wall can keep its light in a picture, but a fox walks around. So the level has points that remember how light it is there, and from which side. Wherever the fox goes, it mixes the nearest ones.',
+ is:'Points in the air that have saved the light around them, so things that move can use it.',
+ why:'A fox by the fire should look orange, and by the window blue. Walls stand still, so their light can be saved on them. The fox walks around, so that doesn’t work.\nSo the level gets points in the air, drawn here as balls. Before the game starts, each one looks around and saves what it saw, such as “orange from the left, a little blue from the right”.\nWhile you play, the fox asks the points nearest to it and mixes their answers. The closer one counts more. You never see the points, only a fox that fits in.',
  seen:['Reading the temperature at two weather stations and guessing for the town between them','Your face turning orange as you walk up to a campfire'],
- when:'Use them together with lightmaps, for characters and loose objects. Put more of them where the light changes quickly, such as doorways. One on the wrong side of a wall makes a character glow in the dark.',
+ when:'Use them for characters and loose objects, in levels where the light is saved beforehand. Put more of them where the light changes quickly, such as doorways. One on the wrong side of a wall makes a character glow in the dark. If a fire goes out, the saved light is no longer right.',
  prompt:'Add light probes for characters and other moving objects. Place them every 2 m along the paths at 0.5 m and 2 m above the floor, with extra ones on both sides of each door and shadow edge. Bake the bounced light into them as spherical harmonics. Each object blends the nearest probes at its centre, smoothed over 0.2 s. Add a debug view that draws them as lit balls.',
  versus:{'Irradiance Volumes':'put the same saved light in an even grid, so nobody has to place points by hand.','Lightmaps':'save the light on walls and floors.','Reflection Probes':'save a picture of the surroundings, for shiny things.'}},
 'Irradiance Volumes':{

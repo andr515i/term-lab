@@ -200,5 +200,16 @@
    "It is laid over the walls, and the game only shows it"
   ],
   "told": "Two viewers retold every step and why: brightness is checked once per spot, saved as pictures and laid back over the room. Unclear to them: why anyone would bother, why the lamp Without lights nothing, and why the crate gets brighter without a piece of its own. The words got one or two clearer sentences after that, not tested again."
+ },
+ "Light Probes": {
+  "fingerprint": "e0ebaaee84",
+  "steps": [
+   "The fox keeps one colour between fire and window",
+   "Before the game, one ball looks around and remembers a colour per side",
+   "All the balls do the same",
+   "While playing, the fox mixes the two nearest, the closer one counts more",
+   "The balls are invisible in the game"
+  ],
+  "told": "Two viewers retold every step and why: light is measured at fixed points beforehand, and the moving fox borrows a mix from the nearest two. Unclear to them: that the balls are not real things in the room, what the percentages are a share of, and in the middle the fox looks a bit muddy."
  }
 }

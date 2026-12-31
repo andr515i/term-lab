@@ -2129,20 +2129,45 @@ const scenes={
   return time<3700?'Lay the walls out flat':time<5800?'Does the lamp reach this square?':time<7700?'Here the crate is in the way':time<9700?'Every square gets its answer':back(2)<1?'Lay the light over the walls':'The game only shows the picture'
  },
  beat:t=>({say:t<1800?'The walls have their own colours, but no light or shadow yet':t<3700?'Before the game starts, the walls and the floor are laid out flat, like a paper box that you unfold':t<5800?'Every small square belongs to one place in the room. Can the lamp reach that place? Yes, so the square becomes bright':t<7700?'For this one the crate is in the way, so it becomes dark':t<9700?'All squares together make a picture of nothing but light':t<12100?'Fold it back. Each piece lies over its own wall and makes it brighter or darker':'While you play, nobody has to ask the lamp anymore. The picture already knows'})},
-'Light Probes':{plainFirst:true,still:1800,
+'Light Probes':{plainFirst:true,still:9300,loop:18000,
  draw(on,time){
   if(noted)return
-  const warm=[1.25,.62,.26],cool=[.24,.5,1.2],spots=[34,97,160,223,286]
-  const there=x=>blend(warm,cool,smooth(clamp((x-70)/180))).map(v=>v*(.42+.62*Math.abs(x-160)/160))
-  lightUp(()=>{rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,112,320,30,'#d0a8a0')},x=>there(x).map(v=>v*.75))
-  disc(6,96,16,'#ff9a3c');disc(6,99,9,'#ffe08a');rect(300,18,20,46,'#a8d4ff');rect(300,40,20,2,'#28406c')
-  const saved=x=>{const k=Math.min(3,Math.max(0,Math.floor((x-34)/63)));return [k,clamp((x-34)/63-k)]}
-  const u=(time%4800)/4800,x=52+216*(.5-.5*Math.cos(u*6.283)),back=u>.5,[k,part]=saved(x),tone=on?blend(there(spots[k]),there(spots[k+1]),part).map(v=>v*1.25):[.8,.8,.8]
-  if(on){spots.forEach((s,n)=>probe(s,44,8,there(s).map(v=>v*235)));for(const n of [k,k+1])line(spots[n],55,x,78,n===k?1+3*(1-part):1+3*part,rgb(there(spots[n]).map(v=>v*235)))}
-  glaze(()=>{if(back){ctx.save();ctx.translate(2*Math.round(x),0);ctx.scale(-1,1)}scaled(Math.round(x),114,2,()=>paintFox(0,0,false,time));if(back)ctx.restore()},()=>tone)
-  return on?'The fox takes light from the two nearest':'The fox never changes colour'
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),spots=[40,100,160,220,280],high=44
+  // Firelight comes from the left and daylight from the right. Both get weaker further away.
+  const fire=x=>[1.5,.68,.2].map(v=>v/(1+(Math.max(0,x-16)/78)**2)),day=x=>[.26,.6,1.3].map(v=>v/(1+(Math.max(0,304-x)/78)**2))
+  const flick=1+.05*Math.sin(time/90),both=x=>fire(x).map((v,k)=>.16+v*flick*.8+day(x)[k]*.8)
+  lightUp(()=>{rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,112,320,30,'#d0a8a0')},(x,y)=>both(x))
+  line(4,118,28,110,4,'#3b2741');line(4,110,28,118,4,'#3b2741');for(let k=0;k<3;k++){const h=[26,18,10][k]+3*Math.sin(time/70+k);for(let j=0;j<h;j++)rect(16-(1-j/h)*[9,7,4][k],112-j,(1-j/h)*[18,14,8][k]+1,1,['#ff7a2c','#ffb347','#fff0b0'][k])}
+  rect(298,22,22,56,'#3a2a50');rect(301,25,19,50,'#cfe6ff');rect(301,48,19,3,'#3a2a50')
+  // First a walk to see what is wrong, then the balls get their colours, then two more walks.
+  const first=time<1700,play=time>7200,out=clamp((time-7900)/4600),home=clamp((time-14400)/3300),x=first?60+200*time/1700:60+200*(out-home),left=play&&home>0
+  const show=on?between(1800,2100)*(1-between(13300,13900)):0,known=n=>n===1?between(3900,4300):between(5300+n*250,5700+n*250)
+  if(on){
+   if(time<4300)lookAround(100,high,[[18,100,'#ff9a3c'],[24,88,'#ff9a3c'],[16,78,'#ff9a3c'],[70,116,'#b5785e'],[130,116,'#6f5f80'],[110,6,'#6f5f80'],[300,40,'#8fc4ff']],clamp((time-2200)/500),clamp((time-3300)/800))
+   ctx.save();ctx.globalAlpha=show
+   spots.forEach((s,n)=>{
+    const u=clamp((time-4700-n*250)/600);if(n!==1&&u>0&&u<1)for(let k=0;k<8;k++){const a=k*.785;line(s+11*Math.cos(a),high+11*Math.sin(a),s+(11+14*u)*Math.cos(a),high+(11+14*u)*Math.sin(a),1,'#fff6da')}
+    // Each ball remembers what came from its left and what came from its right.
+    const l=blend([96,90,112],fire(s).map(v=>40+v*200),known(n)),r=blend([96,90,112],day(s).map(v=>40+v*200),known(n))
+    disc(s,high,11,'#120d26');for(let i=-9;i<=9;i++){const h=Math.round(Math.sqrt(81-i*i));rect(s+i,high-h,1,h*2+1,rgb(blend(l,r,smooth(clamp((i+5)/10)))))}
+   })
+   ctx.restore()
+  }
+  const k=Math.min(3,Math.max(0,Math.floor((x-40)/60))),part=clamp((x-40)/60-k),mix=f=>blend(f(spots[k]),f(spots[k+1]),part)
+  if(on&&play&&show>0){
+   ctx.save();ctx.globalAlpha=show*clamp((time-7300)/300)
+   for(const [n,w] of [[k,1-part],[k+1,part]]){line(spots[n],high+12,x,74,1+4*w,'#fff6da');if(w>.04){rect(spots[n]-15,16,30,14,'#120d26');write(spots[n],27,Math.round(w*100)+'%','#59ffd2',11)}}
+   ctx.restore()
+  }
+  if(first||play){
+   const walk=first||out>0&&out<1||home>0&&home<1,l=on&&play?mix(fire):[.42,.42,.42],r=on&&play?mix(day):[.42,.42,.42]
+   glaze(()=>{if(left){ctx.save();ctx.translate(2*Math.round(x),0);ctx.scale(-1,1)}scaled(Math.round(x)+4,120,3,()=>paintFox(0,0,false,walk?time:0));if(left)ctx.restore()},px=>{const u=clamp((px-x+30)/60);return blend(l,r,u).map(v=>v*1.8+.38)})
+  }
+  if(!first)banner(play?'▶ PLAYING':'BEFORE YOU PLAY',play?'#59ffd2':'#ffedab')
+  if(!on)return first||play?'The fox never changes colour':'Nothing is prepared'
+  return time<4300?'One ball looks around':time<7200?'So do the others. This is saved':time<13300?'The fox mixes the two nearest':'You never see the balls in the game'
  },
- beat:()=>({say:'Each ball has saved the light at its own spot. The fox mixes the two nearest, so it fits in wherever it goes'})},
+ beat:t=>({say:t<1800?'Orange fire on the left, blue daylight on the right. The fox walks from one to the other, but its colour stays the same':t<4300?'Before the game starts, one ball looks around. It remembers: orange from the left, hardly any blue from the right':t<7200?'All the balls do the same, each from its own place. The answers are saved':t<13300?'While you play, the fox asks the two nearest balls and mixes their answers. The closer one counts more':'In the game the balls are invisible. You only see a fox that fits in wherever it goes'})},
 'Irradiance Volumes':{plainFirst:true,still:2700,
  draw(on,time){
   if(noted)return
