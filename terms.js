@@ -4,6 +4,7 @@ const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Color Bleeding':'updated',
  'Real-time GI':'updated',
+ 'Baked GI':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -608,9 +609,9 @@ const words={
  versus:{'Baked GI':'works it out once, before you play. Free to show, but it can’t change.','DDGI (Dynamic Diffuse Global Illumination)':'is one way to do it, with a grid of balls that keep measuring.'}},
 'Baked GI':{
  is:'Bounced light that is worked out before the game starts, and saved.',
- why:'Following light through a room takes minutes or hours. If the room never changes, you only have to do it once. The game then shows the saved answer, which looks great and costs almost nothing.',
+ why:'Sunlight hits the floor, and the floor throws some of it onto the walls. To know how much, every spot on the walls has to look around the whole room. That takes minutes or hours, and a game has to show a new picture 60 times a second.\nSo the work is done once, before anyone plays, and the answer for every spot is saved. That is called baking. While you play, the game only shows what was saved, and that is almost no work.\nThe price is that the answer never changes. Move a block, and its old shadow stays behind.',
  seen:['Shadows painted onto the scenery in a theatre','Cooking on Sunday and heating it up all week'],
- when:'Best for indoor levels where walls and lamps stay put, and for phones and VR. Moving things need light probes, or they won’t fit in. Every change to the level means baking again.',
+ when:'Best for indoor levels where walls and lamps stay put, and for phones, which can’t do much work per picture. Things that move can’t have their light saved on them, so they need light probes: points in the air that remember the light. If you change the level, you have to bake again.',
  prompt:'Bake the global illumination for this level. Mark walls, floors and big furniture as static. Bake 3 bounces into lightmaps at 10 texels per metre while I test, and 40 for the final version. Place light probes every 2 m where characters walk. Keep moving objects out of the bake, and give me one button or command that bakes everything again.',
  versus:{'Lightmaps':'are the pictures the baked light is saved in.','Real-time GI':'keeps up with changes, and costs time in every frame.'}},
 'Lightmaps':{

@@ -602,10 +602,6 @@ const mapRoom={
   face([[a[0],b[1],b[2]],[b[0],b[1],b[2]],[b[0],0,b[2]],[a[0],0,b[2]]],c.map(v=>v*k[1]))
  }
 }
-function sunBeam(from,to,wide=52){
- if(noted)return
- ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,226,160,.24)';ctx.beginPath();ctx.moveTo(from-wide*.4,0);ctx.lineTo(from+wide*.4,0);ctx.lineTo(to+wide/2,112);ctx.lineTo(to-wide/2,112);ctx.fill();ctx.restore();rect(from-wide*.4,0,wide*.8,4,'#fff6d0')
-}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -2009,22 +2005,44 @@ const scenes={
   return time<5500?'A spot looks where light comes from':time<7000?'The sun moves':time<9200?'The spots look again':moving?'Always looking, so always right':'The glow has moved along'
  },
  beat:t=>({say:t<1700?'Sunlight lands on the floor, and the floor throws some of it onto the wall':t<5500?'How bright is a spot on the wall? It looks around. Close to the sunny floor it finds a lot, far away only a little':t<7000?'Now the sun moves':t<9200?'With: the spots look around again, and find something else. Without: nobody looks, so the old glow stays':t<12300?'Now the glow fits the sun again. In a game this takes a blink':'All spots keep looking while you play, a few in every picture. That is why the glow follows, and why it costs so much'})},
-'Baked GI':{plainFirst:true,still:2350,
+'Baked GI':{plainFirst:true,still:10600,loop:16400,
  draw(on,time){
   if(noted)return
-  const done=on?clamp((time-1700)/1100):0,slide=smooth(clamp((time-3500)/800)),box=[166,82,196,112],points=floorPatch(92)
-  lightUp(()=>{paleRoom();paintFox(40,114,false,0)},(x,y)=>{
-   const cell=Math.floor(y/16)*20+Math.floor(x/16),stored=cell<done*180
-   const k=.08+(stored?bounced(points,x,Math.min(y,111),4200,[box])*.95:0)+(inPatch(x,y,92)?.9:0)
-   return [k*1.04,k*.94,k*.84]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),sun=92,box=[166,78,200,112],points=floorPatch(sun)
+  // The bounced light for every block of the room, worked out once.
+  const name=scenes['Baked GI'];name.light??=Array.from({length:40*16},(_,k)=>bounced(points,k%40*8+4,Math.min(110,Math.floor(k/40)*8+4+8),4200,[box]))
+  const asks=[[108,60,1800],[232,76,3900]],done=on?clamp((time-6000)/2200):0,moved=between(12600,13800)
+  const cell=(x,y)=>Math.max(0,Math.floor((y-8)/8))*40+Math.floor(x/8)
+  sunnyRoom(sun,()=>{},(x,y)=>{
+   const c=cell(x,y),known=on&&(c<80+done*480||asks.some(([ax,ay,at])=>time>at+1650&&Math.abs(x-ax)<8&&Math.abs(y-ay)<8))
+   return known?.17+name.light[c]*.9:.36
   })
-  sunBeam(70,92)
-  if(done>0&&done<1){const c=Math.floor(done*180);corners(c%20*16,Math.floor(c/20)*16,16,16)}
-  const x=166+92*slide;rect(x,82,30,32,on&&done>.6?'#5fb8a6':'#1d3a3c');eyes(x+6,90)
-  if(on){rect(108,122,104,18,'#120d26');if(done<1){rect(112,133,96,4,'#372c66');rect(112,133,96*done,4,'#59ffd2');write(160,131,'BEFORE YOU PLAY','#ffedab',9)}else write(160,135,'▶ PLAYING','#59ffd2',11)}
-  return !on?'No bounced light':done<1?'Working out the light, spot by spot':time>=3700?'The block moved, its old shadow stayed':'Saved. Now it costs nothing'
+  const x=box[0]+76*moved,play=time>8300
+  rect(x,box[1],34,34,'#5fb8a6');rect(x,box[1],34,4,'#a4ecd8');eyes(x+8,88);eyes(x+20,88)
+  if(moved>.05)for(let k=0;k<34;k+=6){rect(box[0]+k,box[1],3,2,'#fff6da');rect(box[0]+k,110,3,2,'#fff6da');rect(box[0],box[1]+k,2,3,'#fff6da');rect(198,box[1]+k,2,3,'#fff6da')}
+  if(on){
+   const sunny='#ffd98a',dim='#8d7ba6'
+   for(const [ax,ay,at] of asks){
+    const out=clamp((time-at)/500),back=clamp((time-at-900)/700);if(out<=0||time>6000)continue
+    // The second spot is behind the block, so its lines to the sunny floor stop there.
+    lookAround(ax,ay,ax<160?[[78,116,sunny],[92,116,sunny],[106,116,sunny],[60,32,dim],[150,30,dim],[20,70,dim]]:[[200,88,dim],[200,98,dim],[200,108,dim],[210,32,dim],[290,34,dim],[300,96,dim]],out,back)
+    if(ax>160&&out===1)for(const s of [1,-1])line(195,98-6*s,207,98+6*s,3,'#ff5a4a')
+    rect(ax-9,ay-9,18,2,'#fff6da');rect(ax-9,ay+7,18,2,'#fff6da');rect(ax-9,ay-9,2,18,'#fff6da');rect(ax+7,ay-9,2,18,'#fff6da')
+   }
+   if(done>0&&done<1){const c=80+Math.floor(done*480);corners(c%40*8-2,Math.floor(c/40)*8+6,12,12)}
+  }
+  if(play){const run=((time-8300)/4300)%2,u=clamp(run),step=time<12400;ctx.save();if(!step){ctx.translate(560,0);ctx.scale(-1,1)}scaled(Math.round(20+260*u),122,2,()=>paintFox(0,0,false,step?time:0));ctx.restore()}
+  if(time>=1700&&!play){
+   if(on){
+    banner('BEFORE YOU PLAY:  2 HOURS OF WORK');disc(48,132,8,'#fff6da');const a=time<6000?0:(time-6000)/70;line(48,132,48+6*Math.sin(a),132-6*Math.cos(a),2,'#351642');line(48,132,48+4*Math.sin(a/12),132-4*Math.cos(a/12),2,'#351642')
+   }else banner('BEFORE YOU PLAY:  NOTHING','#a79fbd')
+  }
+  if(play)banner('▶ PLAYING:  NO LIGHT WORK','#59ffd2')
+  if(time<1700)return 'Everything outside the sun is the same grey'
+  if(!on)return play?'Flat and grey':'Nothing is prepared'
+  return time<3900?'One spot looks for light':time<6000?'This one is behind the block':time<8300?'Every spot gets its turn':time<12600?'Saved, so it is only shown':'The block moved, its shadow stayed'
  },
- beat:t=>({say:t<2800?'All the bounced light is worked out before the game starts, and saved':t<3700?'While you play, the saved light is only shown':'Saved light can’t change. The block moves, and its shadow stays behind'})},
+ beat:t=>({say:t<1700?'Sun falls on the floor. Without bounced light, all the rest is one flat grey':t<3900?'Before the game starts, one spot looks around the room. It finds the sunny floor, and saves how bright that makes it':t<6000?'The next one is behind the block and can’t see the sunny floor. It saves “dark”':t<8300?'Every spot does this. It takes hours, so it can’t happen while you play':t<12600?'While you play, the game only shows what was saved. That is no work at all':'The price: saved light can’t change. The block moves, and its shadow stays behind'})},
 'Color Bleeding':{plainFirst:true,still:7200,loop:15200,
  draw(on,time){
   if(noted)return

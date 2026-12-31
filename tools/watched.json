@@ -176,5 +176,17 @@
    "All spots keep looking, so the glow follows, and it is always work"
   ],
   "told": "STILL A MISS. Two viewers retold that the light is checked again while playing, so the glow follows the sun, but both called it half explained. The first did not see how a spot's rays become its brightness, so labels were added (found a lot, found little, old glow). The second still did not know what the circles are. The text now says they are spots on the wall, not tested again. The learner has to judge this one."
+ },
+ "Baked GI": {
+  "fingerprint": "a71e608d72",
+  "steps": [
+   "Without bounced light all shade is one flat grey",
+   "Before the game, one spot looks around and finds the sunny floor",
+   "A spot behind the block can't see it and saves dark",
+   "Every spot does this, which takes hours",
+   "While playing it is only shown, without work",
+   "The block moves and its shadow stays"
+  ],
+  "told": "Two viewers retold every step and why: worked out once beforehand, free while playing, and it can't follow changes. Unclear to them: that the sunny floor is what lights the wall, so the shadow seems to fall the wrong way, and why the fox stays bright in the shadow."
  }
 }
