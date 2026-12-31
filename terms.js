@@ -5,6 +5,7 @@ const changed={
  'Color Bleeding':'updated',
  'Real-time GI':'updated',
  'Baked GI':'updated',
+ 'Lightmaps':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -615,10 +616,10 @@ const words={
  prompt:'Bake the global illumination for this level. Mark walls, floors and big furniture as static. Bake 3 bounces into lightmaps at 10 texels per metre while I test, and 40 for the final version. Place light probes every 2 m where characters walk. Keep moving objects out of the bake, and give me one button or command that bakes everything again.',
  versus:{'Lightmaps':'are the pictures the baked light is saved in.','Real-time GI':'keeps up with changes, and costs time in every frame.'}},
 'Lightmaps':{
- is:'Flat pictures that hold the light for walls and floors, laid over them like wrapping paper.',
- why:'Light on a wall that never changes is just a picture. So the game unfolds all the walls onto one sheet, works out the light for each spot once, and lays that sheet on top of the normal colours.',
+ is:'Pictures of nothing but light, laid over the walls and floors.',
+ why:'A wall has its own colours, such as bricks. How bright it is depends on which lamps reach it. If the wall and the lamps never move, that never changes, so you can save it as a picture.\nBefore the game starts, all walls and floors are laid out flat, like a paper box you unfold. Together these flat pieces are the light picture. For every small square of it, the computer checks how much light reaches that place in the room. Something in the way makes the square dark.\nIn the game, each piece lies over its own wall. A bright square shows the bricks brightly, a dark one makes a shadow. No lamp has to be checked anymore, so even a room full of lamps costs almost nothing to show.',
  seen:['The paper pattern for a dress, all its parts laid flat','A faded patch on the wallpaper where a picture used to hang'],
- when:'Use them for things that never move. They take memory, and blocks that are too big make shadows look like stairs. Each surface needs its own place on the sheet, or light turns up on the wrong wall.',
+ when:'Use them for things that never move, lit by lamps that never move. The pictures take up memory, and if the squares are too big, shadows look like stairs. Every wall needs its own place in the picture, or light turns up on the wrong wall.',
  prompt:'Set up lightmaps for the static geometry. Generate a second UV set with no overlaps and at least 4 texels of padding between pieces. Use 20 texels per metre, 2048×2048 pages and a denoiser. Multiply the lightmap with the surface colour in the shader. Add a debug view that shows the texels as a checkerboard, so I can find surfaces with too few.',
  versus:{'Light Probes':'save light in the open air, for things that move. Lightmaps save it on surfaces.','Baked GI':'is the light itself. A lightmap is where it is kept.'}},
 'Light Probes':{

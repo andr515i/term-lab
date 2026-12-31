@@ -188,5 +188,17 @@
    "The block moves and its shadow stays"
   ],
   "told": "Two viewers retold every step and why: worked out once beforehand, free while playing, and it can't follow changes. Unclear to them: that the sunny floor is what lights the wall, so the shadow seems to fall the wrong way, and why the fox stays bright in the shadow."
+ },
+ "Lightmaps": {
+  "fingerprint": "59e6c87488",
+  "steps": [
+   "Walls have colours but no light yet",
+   "Walls and floor are laid out flat",
+   "One square: the lamp reaches it, so bright",
+   "One square: the crate is in the way, so dark",
+   "All squares together are a picture of only light",
+   "It is laid over the walls, and the game only shows it"
+  ],
+  "told": "Two viewers retold every step and why: brightness is checked once per spot, saved as pictures and laid back over the room. Unclear to them: why anyone would bother, why the lamp Without lights nothing, and why the crate gets brighter without a piece of its own. The words got one or two clearer sentences after that, not tested again."
  }
 }

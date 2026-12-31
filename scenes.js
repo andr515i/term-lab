@@ -2085,40 +2085,50 @@ const scenes={
   return time<3300?'White light hits a red wall':time<4100?'Red is thrown back, the rest is not':time<5400?'The red light lands on the ball':time<7900?'White things near the wall turn pink':time<12000?'A green wall throws back green':'Now they turn green'
  },
  beat:t=>({say:t<1900?'A white lamp shines at a red wall. The ball and the block are white':t<3300?'White light is really red, green and blue light together':t<4100?'The red wall swallows the green and the blue. Only red is thrown back. That is why the wall looks red':t<5400?'That red light flies on and lands on the ball. The side facing the wall turns pink':t<7900?'It lands everywhere, most of all close to the wall':t<12000?'Paint the wall green, and it throws back green instead':'So the same white things now look green'})},
-'Lightmaps':{plainFirst:true,still:3700,
+'Lightmaps':{plainFirst:true,still:13200,loop:16200,
  draw(on,time){
   if(noted)return
-  const at=[1700,2300,2900],go=k=>on?smooth(clamp((time-at[k])/450)):0
-  // Light saved for each face of the room, in blocks: back wall, side wall, floor.
-  const saved=(face,u,v)=>{
-   u=(Math.floor(u*22)+.5)/22;v=(Math.floor(v*14)+.5)/14
-   if(face===0)return .2+1.05*Math.exp(-((u-.78)**2*9+(v-.2)**2*4))
-   if(face===1)return .18+.55*v*(1-u*.4)
-   const a=u+v*.25;return (Math.abs(a-.62)<.17&&Math.abs(v-.5)<.32&&Math.abs(a-.62)>.015&&Math.abs(v-.5)>.03?1.25:.24)+.3*Math.exp(-((u-.6)**2*8+(v-.5)**2*6))
+  const m=mapRoom,between=(from,to)=>smooth(clamp((time-from)/(to-from))),off=f=>on?between(1800+f*550,2500+f*550):0,back=f=>on?between(9800+f*800,10500+f*800):0
+  rect(0,0,320,142,'#120d26');still('lightmap room',()=>{for(const f of [0,1,2])m.paint(f,false)})
+  for(const f of [0,1,2])if(back(f)===1)still('lightmap lit '+f,()=>m.paint(f,true))
+  // Each face is a sheet of 22 by 14 blocks that can lie on the wall or flat in the picture.
+  const asks=[[0,15,4,4000],[2,17,6,5800]],filled=clamp((time-7700)/1700)*924
+  const blockAt=(f,i,j,u)=>{
+   const [sx,sy,w,h]=m.sheet[f],flat=[sx+i*w/22,sy+j*h/14,w/22,h/14];if(u===0)return flat
+   const a=m.at(...m.place(f,i/22,j/14)),b=m.at(...m.place(f,(i+1)/22,(j+1)/14));return blend(flat,[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])],u)
   }
-  const own=(face,u,v)=>face===0?((v*8%1)<.1||((u*7+(Math.floor(v*8)%2)*.5)%1)<.05?[142,92,120]:[196,140,158]):face===1?((v*8%1)<.1?[126,84,116]:[176,126,150]):(u*8%1)<.07?[112,72,70]:[206,150,116]
-  rect(0,0,320,142,'#120d26')
-  for(let y=6;y<130;y++)for(let x=14;x<182;x++){
-   let face,u,v
-   if(x>=58&&y<84&&y>=14){face=0;u=(x-58)/124;v=(y-14)/70}
-   else if(x<58&&y>=14-(58-x)*.18&&y<84+(58-x)){face=1;u=(58-x)/44;v=(y-14+(58-x)*.18)/(70+(58-x)*1.18)}
-   else if(y>=84&&y<128&&x>=58-(y-84)){face=2;v=(y-84)/44;u=(x-58+(y-84))/(124+y-84)}
-   else continue
-   const k=go(face)===1?saved(face,u,v):.5,c=own(face,u,v);rect(x,y,1,1,rgb([c[0]*k*1.05,c[1]*k*.97,c[2]*k*.9]))
+  const sheet=(f,u)=>{
+   for(let j=0;j<14;j++)for(let i=0;i<22;i++){
+    const [x,y,w,h]=blockAt(f,i,j,u),known=f*308+j*22+i<filled||asks.some(([g,a,b,at])=>g===f&&a===i&&b===j&&time>at+1100),k=m.block(f,i,j)
+    rect(x,y,Math.ceil(w+.4),Math.ceil(h+.4),known?rgb([222*k,208*k,180*k]):(i+j)%2?'#40346e':'#382c62')
+   }
   }
-  paintFox(112,112,false,0)
-  // The flat picture on the right holds the light for all three.
-  rect(200,8,114,118,'#372c66');rect(202,10,110,114,'#120d26')
-  const sheet=[[206,14,102,48],[206,68,36,52],[248,68,60,52]],room=[[58,14,124,70],[14,14,44,90],[36,84,146,44]]
-  sheet.forEach(([x,y,w,h],f)=>{
-   const u=go(f),fly=u>0&&u<1
-   for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=on?saved(f,(a+.5)/22,(b+.5)/14):.12;rect(x+a*w/22,y+b*h/14,Math.ceil(w/22),Math.ceil(h/14),rgb([255*k,238*k,205*k]))}
-   if(fly){const p=blend([x,y,w,h],room[f],u);ctx.save();ctx.globalAlpha=.85;for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=saved(f,(a+.5)/22,(b+.5)/14);rect(p[0]+a*p[2]/22,p[1]+b*p[3]/14,Math.ceil(p[2]/22),Math.ceil(p[3]/14),rgb([255*k,238*k,205*k]))}ctx.restore();corners(...p)}
-  })
-  write(257,137,'LIGHT PICTURE',on?'#59ffd2':'#8577b8',10)
-  return !on?'Every wall equally bright':go(2)===1?'Light from a picture':'Laying the light on the walls'
+  m.box(back(2)===1)
+  const [lx,ly]=m.at(...m.lamp);rect(lx-1,10,2,ly-14,'#2b2048');disc(Math.round(lx),Math.round(ly),5,'#ffe9a8');disc(Math.round(lx),Math.round(ly),3,'#ffffff')
+  if(on){
+   for(const f of [0,1,2]){
+    if(off(f)===0)continue
+    sheet(f,1-off(f))
+    if(back(f)>0&&back(f)<1)sheet(f,back(f))
+   }
+   // Two blocks as an example: one can see the lamp, for the other the crate is in the way.
+   for(const [f,i,j,at] of asks){
+    if(time<at||time>at+1700)continue
+    const [x,y,w,h]=blockAt(f,i,j,0),[px,py]=m.at(...m.place(f,(i+.5)/22,(j+.5)/14)),ask=clamp((time-at-200)/300),look=clamp((time-at-550)/400)
+    corners(x-5,y-5,w+10,h+10);line(x+w/2,y+h/2,x+w/2+(px-x-w/2)*ask,y+h/2+(py-y-h/2)*ask,1,'#59ffd2')
+    if(ask===1)disc(Math.round(px),Math.round(py),3,'#59ffd2')
+    if(time>at+1100)write(x+w/2,y-9,f===0?'BRIGHT':'DARK',f===0?'#fff3a8':'#ff9a52',10)
+    if(f===0)ray(px,py,lx,ly,look,'#fff3a8')
+    else if(look>0){const u=Math.min(look,.34);line(px,py,px+(lx-px)*u,py+(ly-py)*u,2,'#ff9a52');if(look>=.34){const x=px+(lx-px)*.34,y=py+(ly-py)*.34;line(x-5,y-5,x+5,y+5,3,'#ff5a4a');line(x-5,y+5,x+5,y-5,3,'#ff5a4a')}}
+   }
+   if(time>3400)write(257,16,'LIGHT PICTURE','#59ffd2',10)
+  }
+  if(time>1700)write(time<9700?98:98,139,time<9700?'BEFORE YOU PLAY':'▶ PLAYING',time<9700?'#ffedab':'#59ffd2',10)
+  if(time<1800)return 'Every wall equally bright'
+  if(!on)return time<9700?'Nothing is prepared':'Still equally bright'
+  return time<3700?'Lay the walls out flat':time<5800?'Does the lamp reach this square?':time<7700?'Here the crate is in the way':time<9700?'Every square gets its answer':back(2)<1?'Lay the light over the walls':'The game only shows the picture'
  },
- beat:t=>({say:t<1700?'All the light in the room is saved in one flat picture':t<3350?'Each piece is laid over its own wall or floor':'The room looks lit, and no lamp has to be worked out'})},
+ beat:t=>({say:t<1800?'The walls have their own colours, but no light or shadow yet':t<3700?'Before the game starts, the walls and the floor are laid out flat, like a paper box that you unfold':t<5800?'Every small square belongs to one place in the room. Can the lamp reach that place? Yes, so the square becomes bright':t<7700?'For this one the crate is in the way, so it becomes dark':t<9700?'All squares together make a picture of nothing but light':t<12100?'Fold it back. Each piece lies over its own wall and makes it brighter or darker':'While you play, nobody has to ask the lamp anymore. The picture already knows'})},
 'Light Probes':{plainFirst:true,still:1800,
  draw(on,time){
   if(noted)return
