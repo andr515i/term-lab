@@ -167,7 +167,7 @@
   "told": "Two viewers retold every step and why: the wall returns one colour, and it lands on nearby things. After the first one, Without stopped crossing out all three colours. Unclear to them: the tint on the back wall looks like coloured fog, the fox hardly takes any, and for a moment the wall is already green while the pink fades. The words got one or two clearer sentences after that, not tested again."
  },
  "Real-time GI": {
-  "fingerprint": "49921853e5",
+  "fingerprint": "e35e8757a0",
   "steps": [
    "The sunny floor throws light onto the wall",
    "A spot on the wall looks around, close by it finds a lot, far away little",
@@ -175,10 +175,10 @@
    "The spots look again and change their brightness",
    "All spots keep looking, so the glow follows, and it is always work"
   ],
-  "told": "STILL A MISS. Two viewers retold that the light is checked again while playing, so the glow follows the sun, but both called it half explained. The first did not see how a spot's rays become its brightness, so labels were added (found a lot, found little, old glow). The second still did not know what the circles are. The text now says they are spots on the wall, not tested again. The learner has to judge this one."
+  "told": "STILL A MISS. Two viewers retold that the light is checked again while playing, so the glow follows the sun, but both called it half explained. The first did not see how a spot's rays become its brightness, so labels were added (found a lot, found little, old glow). The second still did not know what the circles are. The text now says they are spots on the wall, not tested again. The learner has to judge this one. Small faults the review found were fixed after this, not tested again."
  },
  "Baked GI": {
-  "fingerprint": "a71e608d72",
+  "fingerprint": "7b45eb5bae",
   "steps": [
    "Without bounced light all shade is one flat grey",
    "Before the game, one spot looks around and finds the sunny floor",
@@ -187,10 +187,10 @@
    "While playing it is only shown, without work",
    "The block moves and its shadow stays"
   ],
-  "told": "Two viewers retold every step and why: worked out once beforehand, free while playing, and it can't follow changes. Unclear to them: that the sunny floor is what lights the wall, so the shadow seems to fall the wrong way, and why the fox stays bright in the shadow."
+  "told": "Two viewers retold every step and why: worked out once beforehand, free while playing, and it can't follow changes. Unclear to them: that the sunny floor is what lights the wall, so the shadow seems to fall the wrong way, and why the fox stays bright in the shadow. Small faults the review found were fixed after this, not tested again."
  },
  "Lightmaps": {
-  "fingerprint": "59e6c87488",
+  "fingerprint": "0d6527ad3e",
   "steps": [
    "Walls have colours but no light yet",
    "Walls and floor are laid out flat",
@@ -199,10 +199,10 @@
    "All squares together are a picture of only light",
    "It is laid over the walls, and the game only shows it"
   ],
-  "told": "Two viewers retold every step and why: brightness is checked once per spot, saved as pictures and laid back over the room. Unclear to them: why anyone would bother, why the lamp Without lights nothing, and why the crate gets brighter without a piece of its own. The words got one or two clearer sentences after that, not tested again."
+  "told": "Two viewers retold every step and why: brightness is checked once per spot, saved as pictures and laid back over the room. Unclear to them: why anyone would bother, why the lamp Without lights nothing, and why the crate gets brighter without a piece of its own. The words got one or two clearer sentences after that, not tested again. Small faults the review found were fixed after this, not tested again."
  },
  "Light Probes": {
-  "fingerprint": "e0ebaaee84",
+  "fingerprint": "de076b7014",
   "steps": [
    "The fox keeps one colour between fire and window",
    "Before the game, one ball looks around and remembers a colour per side",
@@ -210,6 +210,6 @@
    "While playing, the fox mixes the two nearest, the closer one counts more",
    "The balls are invisible in the game"
   ],
-  "told": "Two viewers retold every step and why: light is measured at fixed points beforehand, and the moving fox borrows a mix from the nearest two. Unclear to them: that the balls are not real things in the room, what the percentages are a share of, and in the middle the fox looks a bit muddy."
+  "told": "Two viewers retold every step and why: light is measured at fixed points beforehand, and the moving fox borrows a mix from the nearest two. Unclear to them: that the balls are not real things in the room, what the percentages are a share of, and in the middle the fox looks a bit muddy. Small faults the review found were fixed after this, not tested again."
  }
 }

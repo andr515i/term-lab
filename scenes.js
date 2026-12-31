@@ -1985,6 +1985,11 @@ const scenes={
     })
    }
    if(time>1700&&time<12300)for(const [x,y] of spots)ring(x,y,12,'#fff6da',2,.2)
+   // Every spot keeps looking, a few of them in each picture.
+   if(time>9200)for(let k=0;k<40;k++){
+    const x=20+k%10*31,y=36+Math.floor(k/10)*20,u=(time/600+chance(k,5)*3)%3;if(u>2)continue
+    const far=Math.hypot(at-x,114-y),go=(u<1?u:2-u)*Math.min(1,46/far),px=x+(at-x)*go,py=y+(114-y)*go;line(x,y,px,py,1,u<1?'#fff6da':'#ffd98a');rect(px-1,py-1,3,3,u<1?'#fff6da':'#ffd98a')
+   }
    // What a spot found decides how bright it is.
    spots.forEach(([x,y],n)=>{
     const near=time<7000?n===0:n===1,asked=time<7000?1700+n*1900:7000
@@ -1992,16 +1997,11 @@ const scenes={
     if(time<asked+1700)write(x,y-16,'?','#fff6da',14)
     else{rect(x-42,y-31,84,14,'#120d26');write(x,y-20,near?'FOUND A LOT':'FOUND LITTLE',near?'#ffd98a':'#a79fbd',10)}
    })
-   // Every spot keeps looking, a few of them in each picture.
-   if(time>9200)for(let k=0;k<40;k++){
-    const x=20+k%10*31,y=36+Math.floor(k/10)*20,u=(time/600+chance(k,5)*3)%3;if(u>2)continue
-    const far=Math.hypot(at-x,114-y),go=(u<1?u:2-u)*Math.min(1,46/far),px=x+(at-x)*go,py=y+(114-y)*go;line(x,y,px,py,1,u<1?'#fff6da':'#ffd98a');rect(px-1,py-1,3,3,u<1?'#fff6da':'#ffd98a')
-   }
   }
   if(time>6700&&time<(on?8600:12300)){rect(58,86,60,14,'#120d26');write(88,97,'OLD GLOW','#ff9a52',10)}
   if(time>=1700)banner(on?'▶ PLAYING:  LIGHT WORK ALL THE TIME':'▶ PLAYING:  NO LIGHT WORK',on?'#59ffd2':'#a79fbd')
   if(time<1700)return 'The floor throws sunlight onto the wall'
-  if(!on)return time<5600?'The glow was saved earlier':at<home+30?'Right again, by luck':'The sun moved, the glow did not'
+  if(!on)return time<5600?'The glow was saved earlier':time>12300&&at<home+30?'Right again, by luck':'The sun moved, the glow did not'
   return time<5500?'A spot looks where light comes from':time<7000?'The sun moves':time<9200?'The spots look again':moving?'Always looking, so always right':'The glow has moved along'
  },
  beat:t=>({say:t<1700?'Sunlight lands on the floor, and the floor throws some of it onto the wall':t<5500?'How bright is a spot on the wall? It looks around. Close to the sunny floor it finds a lot, far away only a little':t<7000?'Now the sun moves':t<9200?'With: the spots look around again, and find something else. Without: nobody looks, so the old glow stays':t<12300?'Now the glow fits the sun again. In a game this takes a blink':'All spots keep looking while you play, a few in every picture. That is why the glow follows, and why it costs so much'})},
@@ -2031,7 +2031,7 @@ const scenes={
    }
    if(done>0&&done<1){const c=80+Math.floor(done*480);corners(c%40*8-2,Math.floor(c/40)*8+6,12,12)}
   }
-  if(play){const run=((time-8300)/4300)%2,u=clamp(run),step=time<12400;ctx.save();if(!step){ctx.translate(560,0);ctx.scale(-1,1)}scaled(Math.round(20+260*u),122,2,()=>paintFox(0,0,false,step?time:0));ctx.restore()}
+  if(play){const run=((time-8300)/4300)%2,u=clamp(run),step=time<12600;ctx.save();if(!step){ctx.translate(560,0);ctx.scale(-1,1)}scaled(Math.round(20+260*u),122,2,()=>paintFox(0,0,false,step?time:0));ctx.restore()}
   if(time>=1700&&!play){
    if(on){
     banner('BEFORE YOU PLAY:  2 HOURS OF WORK');disc(48,132,8,'#fff6da');const a=time<6000?0:(time-6000)/70;line(48,132,48+6*Math.sin(a),132-6*Math.cos(a),2,'#351642');line(48,132,48+4*Math.sin(a/12),132-4*Math.cos(a/12),2,'#351642')
@@ -2121,7 +2121,7 @@ const scenes={
     if(f===0)ray(px,py,lx,ly,look,'#fff3a8')
     else if(look>0){const u=Math.min(look,.34);line(px,py,px+(lx-px)*u,py+(ly-py)*u,2,'#ff9a52');if(look>=.34){const x=px+(lx-px)*.34,y=py+(ly-py)*.34;line(x-5,y-5,x+5,y+5,3,'#ff5a4a');line(x-5,y+5,x+5,y-5,3,'#ff5a4a')}}
    }
-   if(time>3400)write(257,16,'LIGHT PICTURE','#59ffd2',10)
+   if(time>3400)write(257,139,'LIGHT PICTURE','#59ffd2',10)
   }
   if(time>1700)write(time<9700?98:98,139,time<9700?'BEFORE YOU PLAY':'▶ PLAYING',time<9700?'#ffedab':'#59ffd2',10)
   if(time<1800)return 'Every wall equally bright'
@@ -2165,7 +2165,7 @@ const scenes={
   }
   if(!first)banner(play?'▶ PLAYING':'BEFORE YOU PLAY',play?'#59ffd2':'#ffedab')
   if(!on)return first||play?'The fox never changes colour':'Nothing is prepared'
-  return time<4300?'One ball looks around':time<7200?'So do the others. This is saved':time<13300?'The fox mixes the two nearest':'You never see the balls in the game'
+  return first?'The fox never changes colour':time<4300?'One ball looks around':time<7200?'So do the others. This is saved':time<13300?'The fox mixes the two nearest':'You never see the balls in the game'
  },
  beat:t=>({say:t<1800?'Orange fire on the left, blue daylight on the right. The fox walks from one to the other, but its colour stays the same':t<4300?'Before the game starts, one ball looks around. It remembers: orange from the left, hardly any blue from the right':t<7200?'All the balls do the same, each from its own place. The answers are saved':t<13300?'While you play, the fox asks the two nearest balls and mixes their answers. The closer one counts more':'In the game the balls are invisible. You only see a fox that fits in wherever it goes'})},
 'Irradiance Volumes':{plainFirst:true,still:2700,
