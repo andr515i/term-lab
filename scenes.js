@@ -1964,18 +1964,51 @@ const scenes={
   return !on?'Always noon':hour<6.2?'Before sunrise':hour<9?'Morning':hour<17?'Day':hour<20?'Sunset':'Night, lamp on'
  },
  beat:t=>({say:t<1000?'The sun comes up, low and pink':t<3000?'High sun, clear colours':t<3800?'It sinks, and everything turns orange':'Night. Blue light, and the lamp comes on'})},
-'Real-time GI':{plainFirst:true,still:3300,
+'Real-time GI':{plainFirst:true,still:10400,loop:16600,
  draw(on,time){
   if(noted)return
-  // The sun patch slides over the floor. Without the rule, the bounced light stays where it was worked out.
-  const go=ms=>70+180*(.5-.5*Math.cos(ms/4800*6.283)),at=go(time),glow=on?at:70,points=floorPatch(glow)
-  lightUp(()=>{paleRoom();dummy(20,114);paintFox(292,114,false,0)},(x,y)=>{
-   const k=.08+bounced(points,x,Math.min(y,111),2300)*.95+(inPatch(x,y,at)?.9:0);return [k*1.04,k*.94,k*.84]
-  })
-  sunBeam(at-22,at)
-  return on?'The bounced light follows the sun':'The bounced light is stuck in place'
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),home=88,away=236
+  // The sun moves once, slowly enough to see what happens, and then travels back while the light keeps up.
+  const path=ms=>home+(away-home)*(smooth(clamp((ms-5600)/1200))-smooth(clamp((ms-12300)/3200))),at=path(time)
+  const spots=[[96,58],[238,58]],moving=time>12300,glow=moving?path(time-300):away
+  const again=(x,y)=>{
+   if(!on||time<8600)return 0
+   if(moving)return 1
+   return Math.max(...spots.map(([sx,sy])=>Math.hypot(x-sx,y-sy)<13?between(8600,9000):0),smooth(clamp((time-9300-Math.min(...spots.map(([sx,sy])=>Math.hypot(x-sx,y-sy)))*7)/400)))
+  }
+  const from=floorPatch(home),to=floorPatch(glow),shine=(p,x,y)=>.15+bounced(p,x,y,2300)*.88
+  sunnyRoom(at,()=>{scaled(282,120,2,()=>paintFox(0,0,false,0));dummy(24,116)},(x,y)=>{const s=again(x,y);return s===1?shine(to,x,y):s?shine(from,x,y)*(1-s)+shine(to,x,y)*s:shine(from,x,y)})
+  if(on){
+   // Two spots on the wall look for light: once before the sun moves, and once after.
+   const dim='#8d7ba6',sunny='#ffd98a'
+   for(const start of [1700,7000]){
+    const patch=start<5000?home:away
+    spots.forEach(([x,y],n)=>{
+     const wait=start<5000?n*1900:0,out=clamp((time-start-wait)/500),back=clamp((time-start-wait-1000)/700),close=Math.abs(x-patch)<60
+     lookAround(x,y,[[patch-14,116,close&&sunny],[patch+14,116,close&&sunny],[x-46,30,dim],[x+40,34,dim],[x-60,104,dim]].map(([a,b,c])=>[a,b,c||'#c9a878']),out,back)
+    })
+   }
+   if(time>1700&&time<12300)for(const [x,y] of spots)ring(x,y,12,'#fff6da',2,.2)
+   // What a spot found decides how bright it is.
+   spots.forEach(([x,y],n)=>{
+    const near=time<7000?n===0:n===1,asked=time<7000?1700+n*1900:7000
+    if(time<asked||time>11400||time>5600&&time<7000)return
+    if(time<asked+1700)write(x,y-16,'?','#fff6da',14)
+    else{rect(x-42,y-31,84,14,'#120d26');write(x,y-20,near?'FOUND A LOT':'FOUND LITTLE',near?'#ffd98a':'#a79fbd',10)}
+   })
+   // Every spot keeps looking, a few of them in each picture.
+   if(time>9200)for(let k=0;k<40;k++){
+    const x=20+k%10*31,y=36+Math.floor(k/10)*20,u=(time/600+chance(k,5)*3)%3;if(u>2)continue
+    const far=Math.hypot(at-x,114-y),go=(u<1?u:2-u)*Math.min(1,46/far),px=x+(at-x)*go,py=y+(114-y)*go;line(x,y,px,py,1,u<1?'#fff6da':'#ffd98a');rect(px-1,py-1,3,3,u<1?'#fff6da':'#ffd98a')
+   }
+  }
+  if(time>6700&&time<(on?8600:12300)){rect(58,86,60,14,'#120d26');write(88,97,'OLD GLOW','#ff9a52',10)}
+  if(time>=1700)banner(on?'▶ PLAYING:  LIGHT WORK ALL THE TIME':'▶ PLAYING:  NO LIGHT WORK',on?'#59ffd2':'#a79fbd')
+  if(time<1700)return 'The floor throws sunlight onto the wall'
+  if(!on)return time<5600?'The glow was saved earlier':at<home+30?'Right again, by luck':'The sun moved, the glow did not'
+  return time<5500?'A spot looks where light comes from':time<7000?'The sun moves':time<9200?'The spots look again':moving?'Always looking, so always right':'The glow has moved along'
  },
- beat:()=>({say:'The sun patch moves over the floor. Watch the glow on the wall: does it come along?'})},
+ beat:t=>({say:t<1700?'Sunlight lands on the floor, and the floor throws some of it onto the wall':t<5500?'How bright is a spot on the wall? It looks around. Close to the sunny floor it finds a lot, far away only a little':t<7000?'Now the sun moves':t<9200?'With: the spots look around again, and find something else. Without: nobody looks, so the old glow stays':t<12300?'Now the glow fits the sun again. In a game this takes a blink':'All spots keep looking while you play, a few in every picture. That is why the glow follows, and why it costs so much'})},
 'Baked GI':{plainFirst:true,still:2350,
  draw(on,time){
   if(noted)return

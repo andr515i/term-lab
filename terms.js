@@ -3,6 +3,7 @@
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Color Bleeding':'updated',
+ 'Real-time GI':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -599,10 +600,10 @@ const words={
  prompt:'Add a time of day from 0 to 24, where a full day takes 20 minutes. Drive these from curves over the day: sun angle, sun colour (2,000 K at sunrise, 5,500 K at noon), sun strength, sky colour, fog colour and exposure. Swap to a dim blue moon at night, turn lamps on below a set sun height, and add a slider to jump to any hour.',
  versus:{'Physical Sun & Sky':'works out the colours of the sky from where the sun is. Time of day is what moves the sun.','Color Grading':'tints the finished picture. Here the light itself changes.'}},
 'Real-time GI':{
- is:'Bounced light that is worked out again while you play, so it follows every change.',
- why:'Saved light is only right for the moment it was saved. Open a door, move the sun or blow up a wall, and the glow in the room should change with it. Real-time GI keeps working it out, a little each frame.',
+ is:'Bounced light that is worked out again and again while you play, so it follows every change.',
+ why:'Sunlight hits the floor, and the floor throws some of it onto the walls. A spot on the wall is bright when it is close to that sunny floor.\nIf you save that answer once, it is only right for that moment. Move the sun, and the glow stays behind in the wrong place. Real-time means while you play. The screen shows a new picture 60 times a second, and for each one some of the spots on the wall look around again (the circles in the animation are two of them). They find the light where it is now, and change their brightness.\nGI is short for global illumination: counting the light that bounced too, not only the light straight from a lamp.',
  seen:['Opening the curtains and seeing the whole room get brighter','A room that flickers in the colours of the TV'],
- when:'Use it when the sun moves or players can build and break things. It costs a lot of time every frame, and it can lag a moment behind. If nothing changes, baked light looks better and is almost free.',
+ when:'Use it when the sun moves, or when players can build and break things. It is work in every single picture, so it needs a strong machine, and the glow can lag a moment behind. If nothing ever changes, work the light out before the game starts, which is called baked GI. That looks better and costs almost nothing.',
  prompt:'Turn on real-time global illumination. Use what the engine already has (Lumen in Unreal, SDFGI in Godot, a probe-based one otherwise). Budget 4 ms per frame at 1080p on our target machine. Update the bounced light a little each frame and let it settle within 0.5 s of a change. Add a test level with a moving sun and a door, and a switch to compare with it off.',
  versus:{'Baked GI':'works it out once, before you play. Free to show, but it can’t change.','DDGI (Dynamic Diffuse Global Illumination)':'is one way to do it, with a grid of balls that keep measuring.'}},
 'Baked GI':{
