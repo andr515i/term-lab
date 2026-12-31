@@ -58,6 +58,8 @@
 
 - New animations and explanations have to follow this standard: “it's happened once, it will happen again. So we need to make sure that it doesn't happen again.” (2026-12-30)
 
+- “i want to instead host this on github pages.” (2026-12-30)
+
 - The redrawn Caustics, LTC Area Lights, Image-Based Lighting, Linear colour space and MegaLights: “All five good.” (2026-12-31)
 
 ## Trying
