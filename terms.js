@@ -2,6 +2,7 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
+ 'Color Bleeding':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -655,9 +656,9 @@ const words={
  versus:{'DDGI (Dynamic Diffuse Global Illumination)':'keeps its points in a grid in the air.','Lightmaps':'also store light on surfaces, but beforehand and for things that never move.'}},
 'Color Bleeding':{
  is:'Light picks up the colour of what it bounces off, and carries it to the things nearby.',
- why:'A red wall looks red because it sends back red light. That light doesn’t only go to your eyes. It also lands on the white ball next to it. We are so used to this that a picture without it looks cut out and glued together.',
+ why:'White light is red, green and blue light together. A red wall swallows the green and the blue, and throws back the red. That is why it looks red.\nThe red light doesn’t only fly to your eyes. It also lands on the white ball next to the wall, and turns that side pink. Paint the wall green, and the ball turns green.\nWe are so used to this that a picture without it looks cut out and glued together.',
  seen:['Holding a buttercup under your chin','A white shirt that looks green when you lie in the grass'],
- when:'It comes along for free with global illumination. Strong colours next to white show it best. If a whole room turns pink, make the wall a little less colourful.',
+ when:'You get it when a game works out bounced light, which is called global illumination. Strong colours next to white show it best. If a whole room turns pink, make the wall a little less colourful.',
  prompt:'Show colour bleeding in the test room. Use the engine’s global illumination with at least 2 bounces, and make sure the bounced light is multiplied by the surface colour. Keep wall colours at 80% brightness or less, so light fades with each bounce. Build a white room with one red and one green wall, a white ball and a box, and compare it with GI off.',
  versus:{'Global Illumination (GI)':'is all of the bounced light. This is the colour it brings along.','Bounce Card / Fill Light':'uses the same thing on purpose, with a white or gold board.'}},
 'Voxel GI (VXGI)':{

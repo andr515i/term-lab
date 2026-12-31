@@ -153,5 +153,17 @@
    "Blending in the last pictures takes most of the grain away"
   ],
   "told": "The first viewer took the drawing of lamps for random blinking, so dice were added. The second retold every step and why: a random few is much less work, and averaging fills in what each one missed. Unclear to them: whether blending 16 pictures is really cheaper. The sentence now says every new picture still costs two rays per spot. Small faults that later viewers and the review found were fixed after this, and that last version was not tested again."
+ },
+ "Color Bleeding": {
+  "fingerprint": "16ac8e7a07",
+  "steps": [
+   "A white lamp shines at a red wall, white things stay white",
+   "White light is red, green and blue together",
+   "The red wall keeps green and blue and throws red back",
+   "The red lands on the ball, on the side facing the wall",
+   "Then on everything else, most of all close by",
+   "A green wall throws green back instead"
+  ],
+  "told": "Two viewers retold every step and why: the wall returns one colour, and it lands on nearby things. After the first one, Without stopped crossing out all three colours. Unclear to them: the tint on the back wall looks like coloured fog, the fox hardly takes any, and for a moment the wall is already green while the pink fades. The words got one or two clearer sentences after that, not tested again."
  }
 }
