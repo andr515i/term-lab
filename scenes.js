@@ -2582,7 +2582,7 @@ const scenes={
   const sky=a=>blend([255,136,52],[54,112,255],smooth(clamp(-Math.sin(a)*1.5-.35)))
   const look=(x,n)=>{let free=0,dx=0,dy=0;for(let k=0;k<n;k++){const a=-Math.PI+(k+.5)*Math.PI/n;if(clear(x,111,x+340*Math.cos(a),111+340*Math.sin(a),boxes)){free++;dx+=Math.cos(a);dy+=Math.sin(a)}}return {share:free/n,angle:Math.atan2(dy,dx)}}
   still('bent sky',()=>{squares(2,(x,y)=>sky(Math.atan2(Math.min(-1,y-112),x-spot[0])),0,112);rect(118,52,182,60,'#2f2550');rect(300,36,20,76,'#4b3b66');rect(118,36,202,16,'#6b5a90');rect(118,36,202,3,'#9a8cc8')})
-  const floor=(name,bent)=>still(name,()=>{for(let x=0;x<320;x+=2){const o=x<300?look(x,24):{share:.05,angle:-1.57},c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.45+.75*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
+  const floor=(name,bent)=>still(name,()=>{for(let x=0;x<320;x+=2){const o=x<300?look(x,24):{share:.05,angle:-1.57},c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.38+.82*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
   floor('bent floor plain')
   const spread=eased(time,9800,12400)
   if(spread>0){ctx.save();ctx.beginPath();ctx.rect(0,112,320*spread,30);ctx.clip();floor('bent floor '+on,on);ctx.restore()}
@@ -2604,11 +2604,11 @@ const scenes={
   // Every other spot has its own arrow.
   if(time>9800)for(let x=24;x<300;x+=34){if(Math.abs(x-spot[0])<10||x>320*spread)continue;const b=on?look(x,24).angle:-Math.PI/2;ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,'#120d26',5);ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,on?'#59ffd2':'#ffffff',2)}
   disc(...spot,8,'#ffffff');disc(...spot,6,time>9100?rgb(color):'#2f2550');if(time<9100&&time<1200)write(spot[0],spot[1]+4,'?','#ffffff',10)
-  const say=time<1200?'WHAT LIGHT GETS IN HERE?':!on?(time<7100?'ARROW: STRAIGHT UP':time<9800?'UP THERE IS BLUE':'BLUE LIGHT, THROUGH THE ROOF'):time<5600?'LOOK FOR OPEN SKY':time<7100?'BEND THE ARROW THAT WAY':time<9800?'OVER THERE IS ORANGE':'ORANGE LIGHT, FROM THE OPENING'
+  const say=time<1200?'WHAT LIGHT GETS IN HERE?':!on?(time<7100?'ARROW: STRAIGHT UP':time<9800?'UP THERE IS BLUE':'BLUE LIGHT: IT FORGOT THE ROOF'):time<5600?'LOOK FOR OPEN SKY':time<7100?'BEND THE ARROW THAT WAY':time<9800?'OVER THERE IS ORANGE':'ORANGE LIGHT, FROM THE OPENING'
   plate(210,136,say,on||time<1200?'#59ffd2':'#ff9a52')
   return time<1200?'What light reaches the spot?':!on?(time<7100?'The arrow points up, at the roof':'It takes blue light from above the roof'):time<5600?'Which ways are open?':time<7100?'The arrow bends to the opening':time<9800?'It takes the light from over there':'Every spot has its own bent arrow'
  },
- beat:t=>({say:t<1200?'A spot under a balcony. The sky is orange low down and blue high up. Which light can get in here?':t<5600?'The game keeps an arrow for every spot, and takes the light from where it points. Without: it points straight up. With: first, lines look which ways are open. A red cross means blocked':t<7100?'With: the arrow bends to the middle of the open lines, and that arrow is saved':t<9800?'The arrow fetches the colour of the sky it points at. Without: that is the blue above the roof, which can’t really get in. With: it is the orange from the side':'Every spot on the ground does the same with its own arrow. With: the ground under the balcony gets the orange light that really comes in'})},
+ beat:t=>({say:t<1200?'A spot under a balcony. The sky is orange low down and blue high up. Which light can get in here?':t<5600?'The game keeps an arrow for every spot, and takes the light from where it points. Without: it points straight up. With: first, lines look which ways are open. A red cross means blocked':t<7100?'With: the arrow bends to the middle of the open lines, and that arrow is saved':t<9800?'The arrow fetches the colour of the sky it points at. Without: that is the blue above the roof, which can’t really get in. The arrow knows nothing about the roof. With: it is the orange from the side':'Every spot on the ground does the same with its own arrow. With: the ground under the balcony gets the orange light that really comes in'})},
 'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:12000,loop:17600,
  draw(on,time){
   if(noted)return
