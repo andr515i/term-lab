@@ -3325,31 +3325,44 @@ const scenes={
   return on?'At every stop, look straight at the lamp':'Bouncing around, hoping to hit the lamp'
  },
  beat:()=>({say:'The path bounces around by chance, and the lamp is tiny. So at every stop, one extra ray goes straight to the lamp and asks: can I see you?'})},
-'Russian roulette':{still:4300,
+'Russian roulette':{still:7600,loop:18000,
  draw(on,time){
   if(noted)return
-  rect(0,0,320,142,'#17112e')
-  const lanes=6,steps=13,at=clamp((time-300)/3300)*steps;let work=0
-  for(let n=0;n<lanes;n++){
-   const top=8+n*18,x=k=>14+k*19.5,y=k=>top+(k%2?12:0);let power=1,alive=true
-   rect(8,top-3,272,1,'#2b2150');rect(8,top+15,272,1,'#2b2150')
-   for(let k=0;k<steps&&alive&&at>k;k++){
-    const go=Math.min(1,at-k),bright=clamp(power*1.05),c=rgb(blend([44,34,80],[255,223,90],bright));work+=go===1?1:0
-    line(x(k),y(k),x(k)+(x(k+1)-x(k))*go,y(k)+(y(k+1)-y(k))*go,power>.6?3:power>.12?2:1,c)
-    if(go<1){disc(Math.round(x(k)+(x(k+1)-x(k))*go),Math.round(y(k)+(y(k+1)-y(k))*go),power>.4?4:2,c);break}
-    power*=.7
-    // From the third bounce on, a throw of the dice. Those who go on carry the light of those who stopped.
-    if(on&&k>=2){
-     if(chance(n,k,11)<.34){alive=false;const px=x(k+1),py=y(k+1);for(let j=-3;j<=3;j++){rect(px+j-1,py+j-1,2,2,'#ff6b6b');rect(px+j-1,py-j-1,2,2,'#ff6b6b')}}
-     else power=Math.min(1,power/.66)
+  // Four light paths. Each bounce takes half of the light. What the dice say is fixed, so every loop tells the same story.
+  const rolls=[[5,1],[2],[3],[6,4,2]],x=k=>18+k*22,lane=n=>21+n*26,y=(n,k)=>lane(n)+(k%2?19:3)
+  const rollAt=[4300,9800,13500],show=900
+  const number=v=>v>=1?String(Math.round(v*10)/10):v.toFixed(1)
+  rect(0,0,320,142,'#17112e');let work=0
+  for(let n=0;n<4;n++){
+   rect(8,lane(n),304,1,'#4b3b72');rect(8,lane(n)+22,304,1,'#4b3b72')
+   let power=80,alive=true,hx=x(0),hy=y(n,0),end
+   for(let k=0;k<10&&alive;k++){
+    // The first path goes alone. The others follow faster.
+    const begin=k<3?(n?2700+k*400:k*900):on?(k===3?8200:k===4?12300:1e9):4300+(k-3)*1250,long=k<3&&n?400:900,u=clamp((time-begin)/long);if(!u)break
+    end=undefined
+    const c=rgb(blend([66,54,112],[255,223,90],clamp(power/40)**.6));line(x(k),y(n,k),x(k)+(x(k+1)-x(k))*u,y(n,k)+(y(n,k+1)-y(n,k))*u,power>=40?4:power>=15?3:power>=8?2:1,c)
+    hx=x(k)+(x(k+1)-x(k))*u;hy=y(n,k)+(y(n,k+1)-y(n,k))*u;if(u<1)break
+    work++;power/=2
+    const r=k-2,roll=on&&r>=0?rolls[n][r]:0
+    if(roll){
+     const t=time-rollAt[r]-(r?0:n?1100+n*250:0);if(t<0)break
+     const face=t<show?1+Math.floor(time/90+n)%6:roll;end=[face,t>=show,roll>3]
+     if(t<show)break
+     if(roll>3)power*=2;else{alive=false;power=0}
     }
    }
+   if(alive){disc(Math.round(hx),Math.round(hy),5,'#120d26');disc(Math.round(hx),Math.round(hy),power>=15?4:power>=4?3:2,power>=4?'#ffdf5a':'#8c7cc0')}else redCross(hx,hy)
+   if(end){
+    const [face,ready,go]=end,dx=Math.round(hx+20),dy=lane(n)+11;rect(dx-9,dy-9,18,18,ready?(go?'#59ffd2':'#ff6b5a'):'#fff6da');for(const [a,b] of [[[0,0]],[[-4,-4],[4,4]],[[-4,-4],[0,0],[4,4]],[[-4,-4],[4,4],[4,-4],[-4,4]],[[-4,-4],[4,4],[0,0],[4,-4],[-4,4]],[[-4,-4],[4,4],[4,-4],[-4,4],[-4,0],[4,0]]][face-1])rect(dx+a-1,dy+b-1,3,3,'#120d26')
+    if(ready)write(dx+48,dy+4,go?number(power)+' LIGHT':'STOP',go?'#59ffd2':'#ff6b5a',11);else write(dx+40,dy+4,number(power)+' LIGHT','#fff6da',11)
+   }else if(alive)write(hx+40,lane(n)+15,number(power)+' LIGHT','#fff6da',11)
   }
-  rect(0,120,320,22,'#120d26');write(66,135,'STEPS '+work,on?'#59ffd2':'#ff9a52',12);rect(124,125,186,10,'#372c66');rect(124,125,186*work/(lanes*steps),10,on?'#59ffd2':'#ff9a52')
-  if(on){rect(290,40,22,22,'#fff6da');for(const [a,b] of [[-5,-5],[5,5],[0,0],[5,-5],[-5,5]].slice(0,1+Math.floor(time/160)%5))disc(301+a,51+b,2,'#231735')}
-  return !on?(at>8?'Still going, with almost no light':'Every path goes on and on'):at<3?'Six paths of light':'The dice stop some paths early'
+  const title=time<2700?'EACH BOUNCE TAKES HALF THE LIGHT':!on?(time<4300?'FOUR PATHS':'THEY GO ON, WITH ALMOST NO LIGHT'):time<4200?'ROLL A DIE FOR EACH PATH':time<6900?'1 2 3 STOP.  4 5 6 GO ON, DOUBLED':time<8200?'BEFORE 4 x 10 = 40.  NOW 2 x 20 = 40':time<9700?'ANOTHER BOUNCE, ANOTHER DIE':time>10900&&time<12300?'BEFORE 2 x 10 = 20.  NOW 1 x 20 = 20':time<14900?'1 2 3 STOP.  4 5 6 GO ON, DOUBLED':'ALL DONE, AFTER FEW BOUNCES'
+  plate(160,14,title,on&&time>=2700?'#59ffd2':time<2700?'#ffedab':'#ff9a52')
+  workBar('BOUNCES',work,40,on)
+  return time<2700?'Light gets weaker with every bounce':!on?'Much work for almost no light':time<4200?'Which paths are worth going on with?':time<6900?'The die decides who stops':time<8200?'Fewer paths, but the same light in all':time<14900?'The same again after the next bounce':'Far less work'
  },
- beat:t=>({say:t<1100?'Light gets weaker with every bounce':t<3000?'After a few bounces, throw dice: stop here, or go on? Those who go on get brighter to make up for the others':'Much less work, and on average the same light'})},
+ beat:t=>({say:t<2700?'Light bounces along between two walls. Each bounce takes half of it, so it gets weaker and weaker':t<4200?'Four of these paths have 10 left each, 40 together. Following them all takes time':t<6900?'With: every path rolls a die. 1, 2 or 3 stops it. With 4, 5 or 6 it goes on and its light counts double. Without: all four go on':t<8200?'With: two stopped, and the two others took over their light. Before it was 4 times 10, now it is 2 times 20. That is 40 both times':t<14900?'With: after the next bounce the dice roll again. Sometimes more paths stop, sometimes fewer, but on average no light is lost':'Without: 40 bounces, most of them for almost nothing. With: far fewer, and on average the picture is just as bright'})},
 'Caustics':{plainFirst:true,still:10500,loop:12600,
  draw(on,time){
   if(noted)return

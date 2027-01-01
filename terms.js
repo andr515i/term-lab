@@ -8,6 +8,7 @@ const changed={
  'IES Light Profiles':'updated',
  'Motivated Lighting':'updated',
  'Bounce Card / Fill Light':'updated',
+ 'Russian roulette':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -864,7 +865,7 @@ const words={
  versus:{'Many-Light Sampling':'answers which lamp to aim at, when there are many.','Russian roulette':'decides when a path should stop.'}},
 'Russian roulette':{
  is:'Throw dice to decide if a weak light path goes on. Those that go on count for more.',
- why:'Light could bounce for ever, and each bounce adds less. If you always stop at bounce 5, the picture gets a bit too dark. If you never stop, it takes for ever. So stop some by chance, and make the others a bit stronger to make up for it. On average, nothing is lost.',
+ why:'Some games and most film programs make a picture by following light as it bounces around. Each bounce leaves less of it, but it is never quite zero. If you never stop, it takes for ever. If you always stop at bounce 5, all the light after that is missing, and the picture is too dark.\nSo throw dice. Say half of the paths stop, and the other half count double. Four paths with 10 light each are 40 together, and two paths with 20 are also 40. One throw can turn out a bit too bright or too dark, but over thousands of paths it evens out. You do much less work and lose no light.\nReal programs let strong paths stop less often than weak ones.',
  seen:['Asking every third visitor and counting each answer three times','A game show where some drop out each round and the prize grows for the rest'],
  when:'In renderers that follow light paths, from about the third bounce. Stop too many and you get more noise, so let bright paths live longer. In a game with only one or two bounces you don’t need it.',
  prompt:'Add Russian roulette to the path tracer. From the 3rd bounce on, set the chance to go on to the brightest channel of the path’s throughput, kept between 0.05 and 0.95. Draw a random number, stop if it is higher, otherwise divide the throughput by that chance. Check that the average brightness of a 4,096-sample picture stays within 0.5% of one without it, and report the time saved.',
