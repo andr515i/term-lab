@@ -2,11 +2,6 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
- 'Color Bleeding':'updated',
- 'Real-time GI':'updated',
- 'Baked GI':'updated',
- 'Lightmaps':'updated',
- 'Light Probes':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
