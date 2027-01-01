@@ -2753,7 +2753,7 @@ const scenes={
   }
   paintFox(spot[0]-4,114,false,0)
   write(84,81,'AIR','#c8dcff',10);write(wide-24,16,'SPACE','#8f86b8',10)
-  const low=high<.5;if(time>2200&&(high===1||high===0)){if(low)plate(128,110,on?'LONG WAY THROUGH':'NOTHING LOST',on?'#59ffd2':'#ff9a52');else plate(108,98,on?'SHORT WAY THROUGH':'NOTHING LOST',on?'#59ffd2':'#ff9a52')}
+  const low=high<.5;if(time>2200&&(high===1||high===0)){if(low)plate(128,110,on?'LONG WAY THROUGH':'AIR IS LEFT OUT',on?'#59ffd2':'#ff9a52');else plate(108,98,on?(time<3900||time>8000?'SHORT WAY THROUGH':'BLUE FILLS THE SKY'):'AIR IS LEFT OUT',on?'#59ffd2':'#ff9a52')}
   // What is left of the three colours when they land.
   if(grow===1){write(40,134,'WHAT LANDS',on?'#59ffd2':'#ff9a52',10);colors.forEach((c,k)=>{rect(82+k*13,121,9,18,'#2b2150');const h=Math.round(18*arrive[k]);rect(82+k*13,139-h,9,h,rgb(c))});write(132,134,'=','#ffffff',12);disc(150,130,8,rgb(mix))}
   // The same moment in the game.
@@ -2766,10 +2766,10 @@ const scenes={
   },0,112)
   disc(292,sy,8,rgb(mix));const l=on?blend([.95,.6,.42],[1,1,1],day):[1,1,1]
   glaze(()=>{for(let x=x0;x<320;x+=2)rect(x,98+6*Math.sin(x*.05),2,44,'#8fb48c');rect(x0,112,118,30,'#7fae66');pine(214,114,44,'#4f8a5c');scaled(262,124,2,()=>paintFox(0,0,false,0))},()=>l)
-  rect(wide,0,4,142,'#120d26')
-  return time<2200?'Sunlight is all colours mixed':!on?(high<.5?'Low sun, and the sky is still blue':'The air does nothing'):high>.95?'The air throws blue all over the sky':high<.05?'A long way: the blue is gone, orange lands':'The way through the air changes'
+  rect(wide,0,4,142,'#120d26');plate(261,138,on?'SKY: WORKED OUT':'SKY: PAINTED BLUE',on?'#59ffd2':'#ff9a52')
+  return time<2200?'Sunlight is all colours mixed':!on?(high<.5?'Low sun, and the sky is still blue':'The sky is just painted blue'):high>.95?'The air throws blue all over the sky':high<.05?'A long way: the blue is gone, orange lands':'The way through the air changes'
  },
- beat:t=>({say:t<2200?'On the left you look from the side: the sun, the air, and a fox on the ground. Sunlight is red, green and blue mixed, which looks white. On the right is the game at the same moment':t<5600?'With: on the way through the air, blue bits get thrown out of the light. They fly all over the sky, so the sky is blue. The rest lands on the fox, nearly white':t<7800?'The sun goes down. Its light now comes in at a slant':t<13800?'A slanted way through the air is much longer. With: nearly all the blue is lost before it lands, and much of the green. What is left is orange. Without: nothing is lost, so the sky stays as it was':'The sun goes up again. With: the way gets short, and the blue comes back'})},
+ beat:t=>({say:t<2200?'On the left you look from the side: the sun, the air, and a fox on the ground. Sunlight is red, green and blue mixed, which looks white. On the right is the game at the same moment. Without: somebody painted its sky blue. With: it is worked out from the light on the left':t<5600?'With: on the way through the air, blue bits get thrown out of the light. They fly all over the sky, so the sky is blue. The rest lands on the fox, nearly white':t<7800?'The sun goes down. Its light now comes in at a slant':t<13800?'A slanted way through the air is much longer. With: nearly all the blue is lost before it lands, and much of the green. What is left is orange. Without: the game leaves the air out, so the painted sky stays blue':'The sun goes up again. With: the way gets short, and the blue comes back'})},
 'LTC Area Lights':{plainFirst:true,still:8600,loop:14400,
  draw(on,time){
   if(noted)return
