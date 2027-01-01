@@ -70,6 +70,8 @@
 
 - DDGI with its new text: “it looks good. send it. keep it.” (2027-01-01)
 
+- The redrawn Bent Normals, Spherical Harmonics, HDRI, Physical Sun & Sky, IES Light Profiles, Motivated Lighting, Bounce Card and Russian roulette: “All good, merge.” (2027-01-01)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
