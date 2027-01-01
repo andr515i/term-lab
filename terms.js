@@ -6,6 +6,7 @@ const changed={
  'Clustered Forward / Deferred Lighting':'updated',
  'Many-Light Sampling':'updated',
  'ReSTIR':'updated',
+ 'BVH / BLAS / TLAS':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -847,10 +848,10 @@ const words={
  prompt:'Add hardware ray tracing for sun shadows and reflections. Build one BLAS per mesh, and one TLAS per frame. Use inline ray queries in a compute shader: 1 shadow ray per pixel to the sun, and 1 reflection ray for surfaces with roughness below 0.4, at half resolution, then denoise. Fall back to shadow maps and screen-space reflections when the hardware can’t do it. Show the time of each pass.',
  versus:{'BVH / BLAS / TLAS':'is the ordering of the world that makes the question quick to answer.','Path tracing':'keeps following rays from bounce to bounce, for all of the light.'}},
 'BVH / BLAS / TLAS':{
- is:'Pack the world in boxes inside boxes, so a ray can skip almost everything.',
- why:'A level has millions of triangles, and a ray hits only one of them first. Checking each would take forever. If the ray misses a big box, nothing inside can be hit. So you check a few boxes, and end up with a handful of triangles. BVH means “bounding volume hierarchy”.',
+ is:'Pack the world in boxes inside boxes, so a line of sight can skip almost everything.',
+ why:'Everything in a game is made of triangles, often millions. With ray tracing, the game follows a line from the eye for every dot on the screen, and asks which triangle it hits first. Trying them one by one would take forever.\nSo put a box around each thing, and bigger boxes around those. If the line misses a big box, it can’t hit anything in it, and all of that is skipped with one check. If it goes in, look at the smaller boxes inside. Only at the end do you try a few triangles. Once something is hit, everything behind it can be skipped too.\nBVH is short for bounding volume hierarchy: boxes around things, in levels.',
  seen:['Finding a word in a dictionary: letter first, then page','Looking for your keys: not in the kitchen, so skip every kitchen drawer'],
- when:'All ray tracing uses it, and so does most physics and mouse picking. A BLAS is the boxes inside one object, the TLAS is the boxes around all objects. Moving an object is cheap, bending its shape is not.',
+ when:'All ray tracing uses it. So do many games to find out what bumps into what, or what you clicked on. The boxes are made before the lines are followed. A BLAS is the boxes inside one object (the B is for bottom), the TLAS is the boxes around all objects (the T is for top). Moving an object is cheap, bending its shape is not.',
  prompt:'Set up acceleration structures for ray tracing. Build one BLAS per static mesh, once, for fast tracing, and compact it. For animated characters, refit the BLAS each frame and rebuild it every 30 frames, spread over time. Rebuild the TLAS every frame from the instance transforms. Merge small static props that stand together. Report memory and build time for each, and add a view that shows how many boxes each pixel tests.',
  versus:{'Ray tracing (hardware ray queries)':'asks the question. The BVH helps find the answer.','Clustered Forward / Deferred Lighting':'sorts lamps into boxes, not triangles.'}},
 'Next-event estimation':{

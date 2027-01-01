@@ -309,5 +309,17 @@
    "Without starts from zero for every picture"
   ],
   "told": "A viewer retold every step and why: lucky squares tell their neighbours, who pass it on. Unclear: one yellow lamp did not fit a picture with many colours, so it is now green like the real lamp there, and the sentence says other places have another good lamp. Also unclear: that finds are kept for the next picture, which is only said in words. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "BVH / BLAS / TLAS": {
+  "fingerprint": "4c8dabebcb",
+  "steps": [
+   "What does the line from the eye hit first?",
+   "It misses the big top box, so 24 triangles are skipped",
+   "It goes into the bottom box, so look at the smaller boxes",
+   "It misses the rock and goes into the house",
+   "Only 6 triangles are tried, and what is behind is skipped",
+   "12 checks against 48"
+  ],
+  "told": "A viewer retold every step and why: if the line misses a box, everything inside it is ignored. Unclear: why Without goes on after a hit, so the caption now says another could be closer, and that the boxes are made beforehand, which is now in the words. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

@@ -544,13 +544,6 @@ function traceRoom(on){
   return out
  })()
 }
-// 48 small triangles in eight heaps, and the boxes around them, inside bigger boxes.
-const heaps=[[36,28],[96,24],[48,100],[106,116],[208,18],[262,40],[218,100],[276,112]].map(([x,y],h)=>Array.from({length:6},(_,k)=>[x+(k%3)*16-18+chance(h,k)*4,y+Math.floor(k/3)*14-9+chance(h,k,2)*4,5]))
-const boxTree=(()=>{
- const box=list=>[Math.min(...list.map(t=>t[0]))-7,Math.min(...list.map(t=>t[1]))-7,Math.max(...list.map(t=>t[0]))+7,Math.max(...list.map(t=>t[1]))+7]
- const make=hs=>{const own=hs.flatMap(h=>heaps[h]);return {box:box(own),kids:hs.length>1?[make(hs.slice(0,hs.length/2)),make(hs.slice(hs.length/2))]:[],own:hs.length>1?[]:own,deep:Math.log2(hs.length)}}
- return make([0,1,2,3,4,5,6,7])
-})()
 // One spot looks around: lines go out, and then what they found comes back in its own colour. An end is [x, y, colour].
 function lookAround(x,y,ends,out,back){
  if(out<=0||back>=1)return
@@ -3172,24 +3165,41 @@ const scenes={
   return !on?'No shadows, and nothing in the mirror':row<142?'Asking the ray at every spot':'Real shadows, real reflections'
  },
  beat:t=>({say:t<1650?'Without rays, the picture knows what is in front of the camera and nothing else':t<3550?'A ray flies out and asks: what do I hit first? From there it goes on to the next thing, and to the sun':'The mirror ball shows the room, and the shadows lie where they should. The graphics card has special parts for this question'})},
-'BVH / BLAS / TLAS':{still:4300,
+'BVH / BLAS / TLAS':{still:12000,loop:16600,
  draw(on,time){
   if(noted)return
-  const from=[8,120],to=[300,14],dir=[to[0]-from[0],to[1]-from[1]],through=b=>!clear(...from,...to,[b]),near=([x,y,r])=>through([x-r,y-r,x+r,y+r])
-  if(!boxTree.order){
-   // Boxes that start behind the closest hit so far can be skipped as well.
-   let first=999;const order=[],go=n=>{const behind=n.box[0]>first,hit=through(n.box)&&!behind;order.push({n,hit,behind});if(hit){n.kids.forEach(go);for(const t of n.own){const h=near(t);if(h)first=Math.min(first,t[0]);order.push({t,hit:h})}}};go(boxTree);boxTree.order=order;boxTree.all=heaps.flat().map(t=>({t,hit:near(t)}))
-  }
-  const order=on?boxTree.order:boxTree.all,at=Math.min(order.length,Math.max(0,Math.floor((time-500)/(on?220:75)))),done=order.slice(0,at),now=order[at-1],out=done.filter(o=>o.n&&!o.hit).map(o=>o.n.box)
   rect(0,0,320,142,'#17112e')
-  line(...from,...to,2,'#ffdf5a');rect(from[0]-6,from[1]-4,10,9,'#e6dcff')
-  const seen=t=>done.find(o=>o.t===t),closest=done.filter(o=>o.t&&o.hit).sort((a,b)=>a.t[0]-b.t[0])[0],color=['#ff9a52','#8fc4ff','#c9a0ff','#59ffd2']
-  for(const t of heaps.flat()){const s=seen(t),gone=out.some(([l,a,r,b])=>t[0]>l&&t[0]<r&&t[1]>a&&t[1]<b);polygon(t[0],t[1],now?.t===t?9:7,3,s?s===closest?'#59ffd2':'#ff7a5c':gone?'#33285a':'#b8aede',-1.57)}
-  if(on)for(const o of done)if(o.n){const [l,t,r,b]=o.n.box,g=o.n.deep*2,c=o.hit?color[o.n.deep]:'#4b3b72';for(const [x,y,w,h] of [[l-g,t-g,r-l+2*g,1],[l-g,b+g,r-l+2*g,1],[l-g,t-g,1,b-t+2*g],[r+g,t-g,1,b-t+2*g]])rect(x,y,o===now?w>1?w:3:w,o===now?h>1?h:3:h,c)}
-  rect(120,54,76,34,'#120d26');write(158,67,'CHECKS','#a79fbd',10);write(158,83,String(at),on?'#59ffd2':'#ff9a52',15)
-  return at===order.length?(on?'Found it, skipping most of them':'Found it, after checking all 48'):on?(now?.behind?'Further away: skip all inside':now?.n&&!now.hit?'Box missed: skip all inside':'Is the ray in this box?'):'Checking every triangle'
+  // Eight things, each made of six triangles: trees, houses and a low rock.
+  const tree=(x,y)=>[0,1,2].flatMap(k=>[-1,1].map(s=>[[x,y-46+k*12],[x+s*(11+k*4),y-28+k*14],[x,y-28+k*14]])),house=(x,y)=>[[[x-20,y-26],[x,y-44],[x,y-26]],[[x+20,y-26],[x,y-44],[x,y-26]],[[x-16,y-26],[x,y-26],[x-16,y]],[[x,y-26],[x,y],[x-16,y]],[[x,y-26],[x+16,y-26],[x,y]],[[x+16,y-26],[x+16,y],[x,y]]],rock=(x,y)=>[0,1,2].flatMap(k=>[[[x-18+k*12,y],[x-12+k*12,y-14],[x-6+k*12,y]],[[x-12+k*12,y-14],[x-6+k*12,y],[x+k*12>x+12?x+18:x+k*12,y-10+k*3]]])
+  const things=[tree(84,54),house(138,54),tree(216,54),tree(274,54),rock(84,118),house(140,118),tree(216,118),house(274,118)],all=things.flat()
+  const around=list=>{const p=list.flat(2).reduce((o,v,n)=>(o[n%2].push(v),o),[[],[]]);return [Math.min(...p[0])-4,Math.min(...p[1])-4,Math.max(...p[0])+4,Math.max(...p[1])+4]}
+  const eye=[20,90],hit=[124,101],goal=32
+  // With: the boxes in the order they are asked. hit says if the line goes through, off which things can be left out after it.
+  const steps=[[[0,1,2,3],1700,false],[[4,5,6,7],3400,true],[[4,5],5000,true],[[4],6500,false],[[5],7900,true]],last=[[6,7],11300]
+  const gone=new Set(),seen=new Map();let checks=0
+  if(on){
+   for(const [own,at,yes] of steps)if(time>at){checks++;if(!yes&&time>at+700)own.forEach(k=>gone.add(k))}
+   if(time>9400)for(let k=0;k<6;k++)if(time>9400+k*250){checks++;seen.set(30+k,30+k===goal?'#59ffd2':'#ff9a52')}
+   if(time>last[1]){checks++;if(time>last[1]+700)last[0].forEach(k=>gone.add(k))}
+  }else for(let k=0;k<48;k++)if(time>1700+k*205){checks++;seen.set(k,k===goal?'#59ffd2':'#ff9a52')}
+  all.forEach((points,k)=>{const dim=gone.has(Math.floor(k/6));ctx.fillStyle=dim?'#2a2150':seen.get(k)||['#a79fbd','#8d83ad'][k%2];ctx.beginPath();for(const p of points)ctx.lineTo(...p);ctx.fill();ctx.strokeStyle=dim?'#1d1740':'#3a2c60';ctx.lineWidth=1;ctx.closePath();ctx.stroke()})
+  const found=on?time>9400+2*250:time>1700+goal*205,end=found?hit:[314,90+11*294/104]
+  line(...eye,...end,2,'#ffdf5a');if(found){disc(...hit,5,'#120d26');disc(...hit,4,'#ffffff')}
+  disc(12,90,8,'#f4f0ff');disc(15,90,4,'#351642')
+  const frame=(own,color,w)=>{const [l,t,r,b]=around(own.flatMap(k=>things[k]));for(const q of [[l,t,r-l,w],[l,b-w,r-l,w],[l,t,w,b-t],[r-w,t,w,b-t]])rect(...q,color);return [l,t,r,b]}
+  if(on){
+   for(const [own,at,yes] of steps)if(time>at){
+    const now=time<at+1450,answer=time>at+400,color=!answer?'#ffffff':yes?'#59ffd2':'#ff7a5c',[l,t,r]=frame(own,color,now?3:1)
+    if(now&&answer)plate(Math.max(92,(l+r)/2),own[0]===0?t+14:t-4,yes?'LINE GOES IN: LOOK INSIDE':`MISSED: SKIP ALL ${own.length*6}`,color)
+   }
+   if(time>last[1]){const [l,t,r]=frame(last[0],time>last[1]+600?'#ff7a5c':'#ffffff',2);if(time>last[1]+600&&time<14400)plate((l+r)/2,t+14,'BEHIND THE HIT: SKIP','#ff7a5c')}
+  }
+  workBar('CHECKS',checks,48,on)
+  if(time<1700)return 'What does the eye see along this line?'
+  if(!on)return checks<=goal?'Try every single triangle':checks<48?'A hit! But another could be closer':'48 triangles, 48 checks'
+  return time<3400?'One box around the whole top row':time<6500?'A box that is hit holds smaller boxes':time<7900?'The line passes over the rock':time<9400?'The house is in the way':time<11300?'Only now look at triangles':time<13500?'What is behind can’t be seen':'The same answer after 12 checks'
  },
- beat:t=>({say:t<500?'Which triangle does the yellow ray hit first?':t<2600?'First check a big box. If the ray misses it, or it lies behind what was already hit, skip everything inside':'Boxes in boxes in boxes. Only a few triangles are left to check, out of 48'})},
+ beat:t=>({say:t<1700?'Everything in a game is made of triangles. With ray tracing, a game draws one dot of the picture like this: it follows a line from the eye, and asks which triangle it hits first':t<3400?'With: there are boxes around everything. The line misses the top box, so none of the 24 triangles in it can be hit. Without: try them one by one':t<6500?'With: the line does go into the bottom box. In there are smaller boxes, and it checks the nearest one':t<9400?'With: it misses the box around the rock, and goes into the box around the house':t<11300?'With: only the 6 triangles of the house are left to try, and one of them is hit':t<13500?'With: the last two things are further away than the hit, so they can’t be seen':'Both sides find the same triangle. With boxes it takes 12 checks instead of 48'})},
 'Next-event estimation':{plainFirst:true,still:3300,
  draw(on,time){
   if(noted)return
