@@ -1,7 +1,6 @@
 // What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
- 'DDGI (Dynamic Diffuse Global Illumination)':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -788,30 +787,30 @@ const words={
  versus:{'Shadow Bias / Slope Bias':'can cause a similar bright gap, at the foot of a shadow.','Skylight Occlusion':'darkens rooms by checking the sky. This checks for walls between points.'}},
 'Tiled Lighting':{
  is:'Cut the screen into squares, and give each square a short list of only the lamps that reach it.',
- why:'With 100 lamps, checking all of them for every pixel is far too much. But most lamps are nowhere near most pixels. So first find out which lamps touch which square. After that each pixel only goes through its own short list.',
+ why:'To know how bright a spot is, the game asks every lamp: do you reach me? Most lamps only light a small circle around them, so almost all of them say no. With 100 lamps, that is 100 questions for every dot on the screen, millions of times.\nDots next to each other get nearly the same answers. So the screen is cut into squares first, and each square writes down the lamps whose light touches it. After that, a spot only asks the lamps on the list of its own square.\nThe picture looks exactly the same. It just takes far fewer questions.',
  seen:['Postmen who each get the letters for a few streets','A supermarket sign that tells you which aisle to walk down'],
  when:'Good when you have many small lamps, such as in cities and dungeons. It is weak where something near stands in front of something far away: that square then gets the lamps of both.',
  prompt:'Add tiled light culling. In a compute shader, split the screen into 16×16 pixel tiles, find the nearest and furthest depth in each from the depth buffer, and test every light’s sphere against the tile’s frustum. Store up to 64 light indices per tile, and loop over only those when shading. Add a heat map view that shows the number of lights per tile, red above 32.',
  versus:{'Clustered Forward / Deferred Lighting':'also cuts by distance, so near and far lamps end up on different lists.','Many-Light Sampling':'picks a few lamps by chance. Here every lamp on the list is counted.'}},
 'Clustered Forward / Deferred Lighting':{
- is:'Cut everything the camera sees into boxes, near to far too, and give each box its own list of lamps.',
- why:'Squares on the screen are really long strips into the distance. A lamp far down the street lands on the same list as one right in front of you. Cut each strip into pieces by distance, and every place keeps only the lamps that are truly close.',
+ is:'Cut the view into boxes, across the screen and into the distance, and give each box its own short list of lamps.',
+ why:'With many lamps, a spot should only ask the ones that are near it. Cutting the screen into squares helps (tiled lighting). But one square of the screen sees a long strip of the world, from right in front of you to far away. So a fox up close still asks lamps that hang far behind it.\nClustered lighting cuts that strip by distance as well. Now every box is a small piece of the world, and its list only has the lamps that reach into it.\nForward and deferred are two ways to draw a game: work out the light while drawing each thing, or draw everything first and do the light afterwards. The boxes work with both.',
  seen:['An address with street, house and floor instead of only the street','Sorting photos by place and by year'],
- when:'A good standard for games with dozens or hundreds of lamps. It also works for glass and smoke, because it doesn’t need the depth of what is behind. For a handful of lamps it isn’t worth it.',
+ when:'A good standard for games with dozens or hundreds of lamps. It also works for glass and smoke, because there is a list for every distance, not only for the wall behind them. For a handful of lamps it isn’t worth it.',
  prompt:'Add clustered lighting. Split the view frustum into 16×9×24 clusters with depth slices that grow exponentially from the near plane to 200 m. In a compute shader, assign point and spot lights to clusters each frame by sphere against box, with up to 100 lights per cluster. Look up the cluster from pixel position and depth, for opaque and transparent things. Add a view that colours clusters by light count.',
  versus:{'Tiled Lighting':'cuts only across the screen, not into the distance.','MegaLights-style Stochastic Lighting':'stops counting every lamp, and traces a fixed number of rays.'}},
 'Many-Light Sampling':{
- is:'Too many lamps to check them all? Pick a few, and mostly pick the ones that matter.',
- why:'If you ask 3 people out of 40, it matters who you ask. A strong lamp nearby gives almost all of the light, a weak one far away gives next to nothing. So strong and near ones get picked more often, and the answer is corrected for that so it stays fair.',
+ is:'Too many lamps to ask them all? Ask a few, and mostly the ones that matter.',
+ why:'Say there are 40 lamps and time for only 3 questions per spot. Pick any 3, and you mostly get weak ones, so the spot seems far too dark. Now and then you hit a strong one and think all lamps are like that, so it seems far too bright. In the picture, those wrong answers are specks.\nSo give strong and close lamps a bigger chance, like a bigger piece of a wheel of fortune. Most picks are then lamps that matter, and the answer is about right each time.\nIt stays fair, because a lamp that is picked more often counts for less each time it is picked. Sampling means: looking at a few to guess the whole.',
  seen:['Asking the neighbours, not the whole town, who left the gate open','Reading the most helpful reviews first'],
- when:'Use it with ray tracing when there are more lamps than you have rays. It needs a clean-up step for the specks that are left. A lamp that looks strong but is behind a wall still wastes picks.',
+ when:'Use it when there are far more lamps than a spot has time to ask. Some specks are left, so games smooth the picture afterwards. A strong lamp behind a wall still wastes picks, because it can’t reach you.',
  prompt:'Add light sampling for many lights. Build a light tree each frame that stores position, bounds, power and direction for groups of lights. Per pixel, walk down the tree and pick lights with a chance that follows power divided by distance squared, then divide the result by that chance. Take 2 samples per pixel, trace a shadow ray for each, and denoise. Compare the noise with uniform picking at the same ray count.',
  versus:{'ReSTIR':'goes on from here: pixels share their best picks with each other.','Next-event estimation':'means aiming at a lamp at all. This is about which one.'}},
 'ReSTIR':{
- is:'Every pixel tells its neighbours which lamp worked best, so all of them quickly find a good one.',
- why:'One pixel with one ray usually picks a bad lamp. But its neighbours look at almost the same spot, and one of them got lucky. Share the best find with those around you and with the next frame, and one ray soon works like hundreds.',
+ is:'Every spot tells its neighbours which lamp worked best, so all of them quickly know a good one.',
+ why:'With thousands of lamps, every spot on the screen can only try one or a few, picked by chance. Most get a weak lamp, and the picture is full of specks. But spots that are close together need almost the same light, and one of them got lucky.\nSo that one tells the spots around it: this lamp is good. They use it too, and pass it on. The good find is also kept for the next picture, and there are 60 of those a second. Soon one try works as well as hundreds.\nThe name is short for a long technical one. What to remember: each spot reuses the good lamp that its neighbours, or the last picture, already found.',
  seen:['Shouting “there are seats over here!” to your friends','A good restaurant that spreads by word of mouth'],
- when:'For ray-traced games with very many lamps. It is hard to get right: shared finds can be wrong around corners, which makes dark edges, and things that move fast leave trails. Needs strong hardware.',
+ when:'For games with very many lamps that use ray tracing, which means following lines of light through the world. It is hard to get right: around a corner, the lamp of your neighbour may not reach you, and things that move fast can leave trails. Needs a strong graphics card.',
  prompt:'Add ReSTIR for direct light. Per pixel, draw 32 candidate lights and keep one with weighted reservoir sampling. Merge with last frame’s reservoir found through motion vectors, with its history capped at 20 times the current one. Then merge with 5 random neighbours within 30 pixels, and reject those whose normal differs by more than 25 degrees or depth by more than 10%. Trace one shadow ray, shade and denoise. Give each step its own switch.',
  versus:{'Many-Light Sampling':'lets every pixel choose alone.','Denoising (SVGF / a-trous)':'smooths the finished picture. ReSTIR makes better picks before there is a picture.'}},
 'MegaLights-style Stochastic Lighting':{
@@ -843,10 +842,10 @@ const words={
  prompt:'Add hardware ray tracing for sun shadows and reflections. Build one BLAS per mesh, and one TLAS per frame. Use inline ray queries in a compute shader: 1 shadow ray per pixel to the sun, and 1 reflection ray for surfaces with roughness below 0.4, at half resolution, then denoise. Fall back to shadow maps and screen-space reflections when the hardware can’t do it. Show the time of each pass.',
  versus:{'BVH / BLAS / TLAS':'is the ordering of the world that makes the question quick to answer.','Path tracing':'keeps following rays from bounce to bounce, for all of the light.'}},
 'BVH / BLAS / TLAS':{
- is:'Pack the world in boxes inside boxes, so a ray can skip almost everything.',
- why:'A level has millions of triangles, and a ray hits only one of them first. Checking each would take forever. If the ray misses a big box, nothing inside can be hit. So you check a few boxes, and end up with a handful of triangles. BVH means “bounding volume hierarchy”.',
+ is:'Pack the world in boxes inside boxes, so a line of sight can skip almost everything.',
+ why:'Everything in a game is made of triangles, often millions. With ray tracing, the game follows a line from the eye for every dot on the screen, and asks which triangle it hits first. Trying them one by one would take forever.\nSo put a box around each thing, and bigger boxes around those. If the line misses a big box, it can’t hit anything in it, and all of that is skipped with one check. If it goes in, look at the smaller boxes inside. Only at the end do you try a few triangles. Once something is hit, everything behind it can be skipped too.\nBVH is short for bounding volume hierarchy: boxes around things, in levels.',
  seen:['Finding a word in a dictionary: letter first, then page','Looking for your keys: not in the kitchen, so skip every kitchen drawer'],
- when:'All ray tracing uses it, and so does most physics and mouse picking. A BLAS is the boxes inside one object, the TLAS is the boxes around all objects. Moving an object is cheap, bending its shape is not.',
+ when:'All ray tracing uses it. So do many games to find out what bumps into what, or what you clicked on. The boxes are made before the lines are followed. A BLAS is the boxes inside one object (the B is for bottom), the TLAS is the boxes around all objects (the T is for top). Moving an object is cheap, bending its shape is not.',
  prompt:'Set up acceleration structures for ray tracing. Build one BLAS per static mesh, once, for fast tracing, and compact it. For animated characters, refit the BLAS each frame and rebuild it every 30 frames, spread over time. Rebuild the TLAS every frame from the instance transforms. Merge small static props that stand together. Report memory and build time for each, and add a view that shows how many boxes each pixel tests.',
  versus:{'Ray tracing (hardware ray queries)':'asks the question. The BVH helps find the answer.','Clustered Forward / Deferred Lighting':'sorts lamps into boxes, not triangles.'}},
 'Next-event estimation':{

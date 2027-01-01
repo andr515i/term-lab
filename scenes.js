@@ -544,13 +544,6 @@ function traceRoom(on){
   return out
  })()
 }
-// 48 small triangles in eight heaps, and the boxes around them, inside bigger boxes.
-const heaps=[[36,28],[96,24],[48,100],[106,116],[208,18],[262,40],[218,100],[276,112]].map(([x,y],h)=>Array.from({length:6},(_,k)=>[x+(k%3)*16-18+chance(h,k)*4,y+Math.floor(k/3)*14-9+chance(h,k,2)*4,5]))
-const boxTree=(()=>{
- const box=list=>[Math.min(...list.map(t=>t[0]))-7,Math.min(...list.map(t=>t[1]))-7,Math.max(...list.map(t=>t[0]))+7,Math.max(...list.map(t=>t[1]))+7]
- const make=hs=>{const own=hs.flatMap(h=>heaps[h]);return {box:box(own),kids:hs.length>1?[make(hs.slice(0,hs.length/2)),make(hs.slice(hs.length/2))]:[],own:hs.length>1?[]:own,deep:Math.log2(hs.length)}}
- return make([0,1,2,3,4,5,6,7])
-})()
 // One spot looks around: lines go out, and then what they found comes back in its own colour. An end is [x, y, colour].
 function lookAround(x,y,ends,out,back){
  if(out<=0||back>=1)return
@@ -567,6 +560,8 @@ function askSpot(x,y,found){
  disc(x,y,8,'#120d26');for(let i=-6;i<=6;i++){const h=Math.round(Math.sqrt(36-i*i));rect(x+i,y-h,1,h*2+1,found[Math.min(found.length-1,Math.floor((i+6)/13*found.length))]||'#6d6288')}
  ring(x,y,11,'#fff6da',2,.2)
 }
+// How much had to be checked, as a number and a bar along the bottom.
+function workBar(label,n,most,on){rect(0,122,320,20,'#120d26');write(50,136,label,on?'#59ffd2':'#ff9a52',10);write(116,137,String(n),'#ffffff',13);rect(136,127,176,10,'#372c66');rect(136,127,176*Math.min(1,n/most),10,on?'#59ffd2':'#ff9a52')}
 // Says whether this happens before the game or during it.
 function banner(text,color='#ffedab'){const w=text.length*6+16;rect(160-w/2,124,w,16,'#120d26');write(160,136,text,color,10)}
 // A room under the sky. The sun shines through a hole in the roof and lands at x. light gives the brightness of everything else.
@@ -2863,87 +2858,175 @@ const scenes={
   return on?'A wall in between, so it doesn’t count':'Sunlight seeps through the wall'
  },
  beat:()=>({say:'Each spot mixes the saved light of the balls around it. The ball outside must not count, because there is a wall in between'})},
-'Tiled Lighting':{plainFirst:true,still:2900,
+'Tiled Lighting':{plainFirst:true,still:12600,loop:15200,
  draw(on,time){
   if(noted)return
-  const size=40,lamps=Array.from({length:12},(_,k)=>({x:22+k*25+6*Math.sin(time/500+k),y:[26,70,46,92,34][k%5],r:27,c:[[255,170,80],[90,200,255],[255,110,170],[120,255,170]][k%4]}))
-  squares(2,(x,y)=>{const own=y>104?[150,120,150]:[92,80,126],l=[.28,.28,.32];for(const q of lamps){const k=clamp(1-Math.hypot(x-q.x,y-q.y)/q.r);if(k)for(let c=0;c<3;c++)l[c]+=q.c[c]/255*k*1.5}return own.map((v,c)=>Math.min(255,v*l[c]))},0,120)
-  for(const q of lamps)disc(Math.round(q.x),Math.round(q.y),3,'#ffffff')
-  let total=0
-  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
-   const x=i*size,y=j*size,n=on?lamps.filter(q=>Math.hypot(Math.max(x-q.x,0,q.x-x-size),Math.max(y-q.y,0,q.y-y-size))<q.r).length:lamps.length;total+=n
-   if(on){rect(x,y,size,1,'#59ffd2');rect(x,y,1,size,'#59ffd2')}
-   rect(x+3,y+24,on?12:19,13,'#120d26');write(x+(on?9:12.5),y+34,String(n),on?'#59ffd2':'#ff9a52',11)
+  const size=40,reach=32,lamps=Array.from({length:12},(_,k)=>[18+k*26,[26,70,44,92,32][k%5],[[255,170,80],[90,200,255],[255,110,170],[120,255,170]][k%4]])
+  const touches=([lx,ly],x,y)=>Math.hypot(Math.max(x-lx,0,lx-x-size),Math.max(y-ly,0,ly-y-size))<reach
+  // Two spots ask how bright they are. They share a square, and so its list.
+  const spots=[[148,62],[130,54]],near=([x,y])=>lamps.filter(q=>Math.hypot(q[0]-x,q[1]-y)<reach),grid=on?clamp((time-4900)/400):0
+  squares(2,(x,y)=>{const own=y>104?[150,120,150]:[92,80,126],l=[.3,.3,.34];for(const [lx,ly,c] of lamps){const k=clamp(1-Math.hypot(x-lx,y-ly)/reach);if(k)for(let n=0;n<3;n++)l[n]+=c[n]/255*k*2}const dim=time>1700&&time<10400?.6:1;return own.map((v,n)=>Math.min(255,v*l[n])*dim)},0,122)
+  for(const [x,y] of lamps)disc(x,y,3,'#ffffff')
+  if(grid){ctx.save();ctx.globalAlpha=grid*.7;for(let x=0;x<320;x+=size)rect(x,0,1,120,'#59ffd2');for(let y=0;y<=120;y+=size)rect(0,y,320,1,'#59ffd2');ctx.restore()}
+  const box=([x,y])=>[Math.floor(x/size)*size,Math.floor(y/size)*size],short=p=>lamps.filter(q=>touches(q,...box(p)))
+  let checks=0
+  // One question: go through the lamps one by one. Green ticks reach the spot, the others were for nothing.
+  const ask=(p,asked,at,gap)=>{
+   if(time<at)return
+   const n=Math.min(asked.length,Math.ceil((time-at)/gap));checks=n
+   for(const q of asked.slice(0,n)){const good=near(p).includes(q);line(...p,q[0],q[1],good?3:1,good?rgb(q[2]):'#ff7a5c');if(!good)redCross(q[0],q[1])}
+   disc(...p,7,'#120d26');disc(...p,5,'#ffffff')
+   if(n===asked.length&&time>at+asked.length*gap+150)plate(160,16,`${asked.length} CHECKED, ${near(p).length} USEFUL`,near(p).length*3>=asked.length?'#59ffd2':'#ffb08a')
   }
-  rect(0,120,320,22,'#120d26');write(68,135,'LAMPS CHECKED',on?'#59ffd2':'#ff9a52',11);rect(130,126,184,9,'#372c66');rect(130,126,184*total/288,9,on?'#59ffd2':'#ff9a52')
-  return on?'Each square checks only its own lamps':'Every spot checks all 12 lamps'
+  if(time>1700&&time<4900)ask(spots[0],lamps,1900,170)
+  else if(!on){if(time>=4900&&time<7500)ask(spots[0],lamps,0,1);else if(time>=7500&&time<10400)ask(spots[1],lamps,7700,170)}
+  else if(time>=4900&&time<7500){
+   // The square looks for lamps whose circle of light touches it, and writes them on its list.
+   const p=spots[0],[x,y]=box(p),list=short(p),turn=(time-5300)/130
+   lamps.forEach((q,k)=>{if(turn<k)return;const yes=list.includes(q);ring(q[0],q[1],reach,yes?rgb(q[2]):'#6d6288',yes?2:1,yes?.07:.14)})
+   for(const r of [[x,y,size,3],[x,y+size-2,size,3],[x,y,3,size],[x+size-2,y,3,size]])rect(...r,'#59ffd2')
+   if(turn>12){plate(x+20,y-5,'LIST: '+list.length+' LAMPS','#59ffd2')}
+  }else if(time>=7500&&time<10400){
+   const p=spots[1],[x,y]=box(p);for(const r of [[x,y,size,3],[x,y+size-2,size,3],[x,y,3,size],[x+size-2,y,3,size]])rect(...r,'#59ffd2')
+   ask(p,short(p),7700,500)
+  }
+  if(time>=10400){
+   // One spot in every square, added up.
+   let total=0;const turn=(time-10400)/70
+   for(let j=0;j<3;j++)for(let i=0;i<8;i++){if(turn<j*8+i)continue;const n=on?lamps.filter(q=>touches(q,i*size,j*size)).length:12;total+=n;rect(i*size+10,j*size+12,22,16,'#120d26');write(i*size+21,j*size+24,String(n),on?'#59ffd2':'#ff9a52',13)}
+   workBar('LAMPS CHECKED',total,288,on)
+  }else workBar('LAMPS CHECKED',on&&time>=4900&&time<7500?0:checks,24,on)
+  if(time<1700)return '12 lamps, each with a small circle of light'
+  if(time<4900)return 'Which lamps light this spot?'
+  if(!on)return time<7500?'12 checks for one tiny spot':time<10400?'The next spot checks all 12 again':'12 checks everywhere'
+  return time<7500?'This square lists the lamps that touch it':time<10400?'Another spot in it only checks the list':'Every square has its own short list'
  },
- beat:()=>({say:'The number says how many lamps each part of the picture has to check. Cut the screen in squares, and each one only keeps the lamps that reach it'})},
-'Clustered Forward / Deferred Lighting':{plainFirst:true,still:2900,
+ beat:t=>({say:t<1700?'The light of every lamp only reaches a little way':t<4900?'How bright is this one spot? The game has to ask every lamp: do you reach me? Almost all say no':t<7500?'With: the screen is cut into squares first. One square writes down the lamps whose light touches it':t<10400?'Now another spot, in the same square. With: it only checks the lamps on the list. Without: it asks all 12 again':'The number is how many lamps one spot has to check there. The picture is the same on both sides, but With is far less work'})},
+'Clustered Forward / Deferred Lighting':{plainFirst:true,still:12600,loop:15400,
  draw(on,time){
   if(noted)return
   rect(0,0,320,142,'#17112e')
-  const ox=6,oy=66,cuts=[34,82,138,202,282],wide=.105,strips=5,sway=3*Math.sin(time/600)
-  const lamps=[[62,64,17],[104,84,15],[110,40,15],[166,70,18],[176,108,16],[168,26,16],[226,56,19],[232,90,18],[282,40,17],[262,120,16],[272,74,18]].map(([x,y,r])=>[x,y+sway,r])
-  const cell=(s,a,b)=>{const p=(s-strips/2)*wide*1.62,q=(s+1-strips/2)*wide*1.62;return {p,q,a,b,mid:(p+q)/2}}
-  const count=c=>lamps.filter(([x,y,r])=>{for(let i=0;i<=5;i++)for(let j=0;j<=12;j++){const t=c.p+(c.q-c.p)*i/5,d=c.a+(c.b-c.a)*j/12;if(Math.hypot(ox+d*Math.cos(t)-x,oy+d*Math.sin(t)-y)<r)return true}return false}).length
-  const cells=[];for(let s=0;s<strips;s++)if(on)for(let k=0;k<4;k++)cells.push(cell(s,cuts[k],cuts[k+1]));else cells.push(cell(s,cuts[0],cuts[4]))
-  const at=(t,d)=>[ox+d*Math.cos(t),oy+d*Math.sin(t)],heat=n=>rgb([[40,32,80],[52,74,110],[120,84,100],[170,84,70],[214,86,52]][Math.min(4,n)])
-  for(const c of cells){
-   c.n=count(c);ctx.fillStyle=heat(c.n);ctx.beginPath();for(const [t,d] of [[c.p,c.a],[c.p,c.b],[c.q,c.b],[c.q,c.a]])ctx.lineTo(...at(t,d));ctx.fill()
-   for(const [u,v] of [[at(c.p,c.a),at(c.p,c.b)],[at(c.q,c.a),at(c.q,c.b)],[at(c.p,c.a),at(c.q,c.a)],[at(c.p,c.b),at(c.q,c.b)]])line(...u,...v,1,on?'#59ffd2':'#ff9a52')
+  const ox=6,oy=62,cuts=[40,92,146,204,270],strips=3,wide=.24,spot=[64,62],mint='#59ffd2'
+  const lamps=[[66,46,17],[116,70,15],[112,24,15],[168,64,18],[180,102,16],[172,20,15],[222,56,19],[232,104,18],[246,16,16],[258,70,17]],colors=[[255,180,90],[110,210,255],[255,120,170]]
+  const cell=(s,a,b)=>({p:(s-strips/2)*wide,q:(s+1-strips/2)*wide,a,b}),at=(t,d)=>[ox+d*Math.cos(t),oy+d*Math.sin(t)]
+  const inside=c=>lamps.filter(([x,y,r])=>{for(let i=0;i<=5;i++)for(let j=0;j<=12;j++){const [px,py]=at(c.p+(c.q-c.p)*i/5,c.a+(c.b-c.a)*j/12);if(Math.hypot(px-x,py-y)<r)return true}return false})
+  const long=cell(1,cuts[0],cuts[4]),parts=[0,1,2,3].map(k=>cell(1,cuts[k],cuts[k+1])),near=parts[0]
+  const shape=(c,fill,edge,w)=>{const points=[at(c.p,c.a),at(c.p,c.b),at(c.q,c.b),at(c.q,c.a)];if(fill){ctx.fillStyle=fill;ctx.beginPath();for(const p of points)ctx.lineTo(...p);ctx.fill()}points.forEach((p,k)=>line(...p,...points[(k+1)%4],w,edge))}
+  for(let s=0;s<strips;s++)shape(cell(s,cuts[0],cuts[4]),s%2?'#1e1740':'#231b49','#4b3b72',1)
+  const all=time>=10400,cut=on&&time>=5400,turn=(time-10400)/130
+  if(time>1700&&!all)shape(long,'rgba(255,246,218,.10)',cut?'#8577b8':'#fff6da',2)
+  if(cut&&!all){parts.forEach((c,k)=>{if(time>5400+k*350)shape(c,undefined,mint,1)});if(time>6900)shape(near,'rgba(89,255,210,.2)',mint,3)}
+  const asked=time<1700||all?[]:cut?(time>7700?inside(near):[]):inside(long),from=cut?7700:time<7700||on?2700:7900,gap=cut?600:300,n=Math.min(asked.length,Math.max(0,Math.ceil((time-from)/gap)))
+  lamps.forEach((q,k)=>{const [x,y,r]=q,c=colors[k%3],idle=!all&&time>1700&&!(cut&&time<7700)&&!asked.includes(q);disc(x,y,r,rgb(c,idle?.1:.25));ring(x,y,r,rgb(c,idle?.3:.8),1,.1);disc(x,y,3,rgb(c,idle?.4:1))})
+  // The camera and the screen in front of it. Each piece of the screen sees one long strip.
+  rect(0,oy-7,10,14,'#e6dcff');rect(10,oy-4,4,8,'#a79fbd')
+  for(let s=0;s<strips;s++){const c=cell(s,36,37);line(...at(c.p+.03,37),...at(c.q-.03,37),3,s===1&&time>1700?'#ffffff':'#8577b8')}
+  write(250,114,all||time>1700?'':'SEEN FROM ABOVE','#a79fbd',9);write(48,16,'YOUR SCREEN','#a79fbd',9);line(44,20,42,42,1,'#a79fbd')
+  scaled(spot[0]+4,spot[1]+12,1,()=>paintFox(0,0,false,0))
+  for(const q of asked.slice(0,n)){const good=q===lamps[0];line(...spot,q[0],q[1],good?3:1,good?rgb(colors[0]):'#ff7a5c');if(!good)redCross(q[0],q[1])}
+  if(time>1700&&!all){disc(...spot,5,'#120d26');disc(...spot,3,'#ffffff')}
+  if(asked.length&&n===asked.length&&time>from+n*gap+150)plate(206,118,asked.length===1?'1 CHECKED, 1 USEFUL':`${asked.length} CHECKED, 1 USEFUL`,asked.length===1?mint:'#ffb08a')
+  if(all){
+   // Every part with its number. One spot in each of them, added up.
+   let total=0,k=0
+   for(let d=0;d<4;d++)for(let s=0;s<strips;s++){if(turn<k++)continue;const c=cell(s,cuts[d],cuts[d+1]),n=inside(on?c:cell(s,cuts[0],cuts[4])).length;total+=n;if(on)shape(c,undefined,mint,1);else shape(cell(s,cuts[0],cuts[4]),undefined,'#ff9a52',1);const [x,y]=at((c.p+c.q)/2,(c.a+c.b)/2);rect(x-6,y-7,12,13,'#120d26');write(x,y+4,String(n),on?mint:'#ff9a52',11)}
+   workBar('LAMPS CHECKED',total,60,on)
+  }else workBar('LAMPS CHECKED',n,10,on)
+  if(time<1700)return 'Lamps near and far, seen from above'
+  if(time<5400)return 'The fox asks every lamp in its strip'
+  if(!on)return time<7700?'Most of them are far behind the fox':time<10400?'The same long list, every time':'Long lists everywhere'
+  return time<7700?'Cut the strip by distance too':time<10400?'The fox only asks the box it is in':'Short lists everywhere'
+ },
+ beat:t=>({say:t<1700?'This is a view from above. The camera is on the left, and looks to the right. The screen is cut into squares, and each square sees one long strip of the world':t<5400?'The fox stands close by. The list of its strip holds every lamp in it, also those far behind the fox. Only one of them reaches it':t<7700?'With: the strip is also cut by distance, near to far. Every box gets its own list':t<10400?'With: the fox is in the nearest box, and that one only has the lamp beside it':'The number is how many lamps one spot has to check there. Cutting by distance makes the lists much shorter'})},
+'Many-Light Sampling':{plainFirst:true,still:13600,loop:17000,
+ draw(on,time){
+  if(noted)return
+  const weak=.08,spot=[160,84],shares=(x,y)=>{const f=fair.map(l=>fairLight(l,x,y)),sum=f.reduce((a,b)=>a+b);return [f,f.map(v=>on?v/sum*(1-weak)+weak/40:1/40),sum]}
+  const pick=(w,roll)=>{let k=0;while(k<39&&(roll-=w[k])>0)k++;return k}
+  const all=time>=12600,shot=Math.floor(time/120)
+  if(all){
+   squares(4,(x,y)=>{const own=fairGround(x,y),l=[.14,.14,.17],[f,w]=shares(x,y);for(let n=0;n<3;n++){const k=pick(w,chance(x|0,y|0,shot*3+n));fair[k].color.forEach((q,c)=>l[c]+=f[k]/w[k]*q/255*.25)}return own.map((q,c)=>Math.min(255,q*l[c]))},0,120)
+   fairLamps()
+  }else{
+   still('many lamps dark',()=>squares(2,(x,y)=>fairGround(x,y).map(v=>v*.3)));fairLamps()
   }
-  lamps.forEach(([x,y,r],k)=>{const c=[[255,180,90],[110,210,255],[255,120,170]][k%3];disc(Math.round(x),Math.round(y),r,rgb(c,.22));disc(Math.round(x),Math.round(y),3,rgb(c))})
-  for(const c of cells){const d=on?(c.a+c.b)/2:165,[x,y]=at(c.mid,d);if(d>70)write(x,y+4,String(c.n),'#ffffff',on?11:15)}
-  rect(0,128,320,14,'#120d26')
-  rect(0,oy-7,12,14,'#e6dcff');rect(12,oy-4,5,8,'#a79fbd')
-  write(52,138,'SEEN FROM ABOVE','#a79fbd',9);write(240,138,on?'CUT NEAR TO FAR TOO':'LONG STRIPS',on?'#59ffd2':'#ff9a52',10)
-  return on?'Near and far lamps in different boxes':'One strip holds near and far lamps'
+  const [f,w,sum]=shares(...spot)
+  glaze(()=>scaled(232,118,2,()=>paintFox(0,0,false,0)),()=>all?[1.1,1,.95]:[.5,.5,.55])
+  rect(0,120,320,22,'#120d26')
+  if(all){write(160,135,on?'3 LAMPS PER SPOT, CALM':'3 LAMPS PER SPOT, FULL OF SPECKS',on?'#59ffd2':'#ff9a52',11);return on?'Every spot picks the lamps that matter':'Every spot picks by pure luck'}
+  // A long strip with a piece for every lamp. Three pins land on it, at the same places on both sides.
+  const grow=on?smooth(clamp((time-1900)/900)):0,parts=w.map(v=>(1/40+(v-1/40)*grow)*300);let x=10
+  const strip=parts.map(p=>{const at=x;x+=p;return at}),throws=[[.18,.47,.72],[.335,.58,.812],[.12,.43,.66]],round=Math.floor((time-3600)/3000),t=time-3600-round*3000
+  if(time>1300)parts.forEach((p,k)=>{rect(strip[k],126,Math.max(1,p-(p>3?1:0)),12,rgb(fair[k].color.map(v=>v*(fair[k].power>.5?1:.5))))})
+  if(time>1300&&round<0)plate(160,116,'CHANCE TO BE PICKED',on?'#59ffd2':'#ff9a52')
+  const pins=round<0?[]:throws[round],hit=pins.map(r=>pick(parts.map(p=>p/300),r))
+  const found=hit.reduce((a,k)=>a+f[k]/w[k]/3,0)/sum
+  pins.forEach((r,n)=>{
+   if(t<n*350)return
+   const px=10+r*300,l=fair[hit[n]],go=clamp((t-n*350-200)/450);line(px,116,px,128,2,'#ffffff');disc(Math.round(px),115,3,'#ffffff')
+   line(px,112,px+(l.x-px)*go,112+(l.y-112)*go,1,'#fff6da')
+   if(go===1){ring(l.x,l.y,9,'#ffffff',2,.3);line(l.x,l.y,l.x+(spot[0]-l.x)*clamp((t-1400)/400),l.y+(spot[1]-l.y)*clamp((t-1400)/400),l.power>.5?4:1,rgb(l.color))}
+  })
+  const done=t>1900&&round>=0,level=done?clamp(found/1.9):0
+  disc(...spot,10,'#ffffff');disc(...spot,8,rgb(blend([40,32,70],[255,240,190],done?Math.min(1,found*.55):0)))
+  if(done)plate(160,108,found<.6?'FAR TOO DARK':found>1.5?'FAR TOO BRIGHT':'ABOUT RIGHT',found<.6||found>1.5?'#ff9a52':'#59ffd2')
+  else if(round<1&&time>700)write(160,108,'?','#ffffff',14)
+  if(time<1300)return '40 lamps, four of them strong'
+  if(round<0)return on?'Strong and near lamps get a bigger piece':'Every lamp gets an equal piece'
+  return round===0?'Three pins pick three lamps':on?'Another try, almost the same answer':'Another try, another answer'
  },
- beat:()=>({say:'The camera is on the left. The number says how many lamps must be checked in each part. Cut by distance too, and faraway lamps no longer count for things up close'})},
-'Many-Light Sampling':{plainFirst:true,still:2900,
+ beat:t=>({say:t<1300?'How bright is the ringed spot? There are 40 lamps, but only time to ask 3. Four lamps are strong, the rest hardly shine':t<3600?'The strip has a piece for every lamp. With: strong lamps and close ones get a bigger piece':t<6600?'Three pins land on the strip by chance, at the same places on both sides. Each one picks the lamp it lands on. With: they mostly hit strong lamps. Those come up often, so each time they count for less':t<12600?'It is tried again with new pins. Without: most tries miss every strong lamp, and now and then one hits, so the answer jumps. With: it stays about right':'Now every spot does this. Wrong answers show up as specks. Both sides ask just as many lamps'})},
+'ReSTIR':{plainFirst:true,still:13600,loop:16800,
  draw(on,time){
   if(noted)return
-  const shot=Math.floor(time/120),slow=Math.floor(time/600),weak=.08
-  const pick=(x,y,roll)=>{const f=fair.map(l=>fairLight(l,x,y)),sum=f.reduce((a,b)=>a+b),w=f.map(v=>on?v/sum*(1-weak)+weak/40:1/40);let k=0;while(k<39&&(roll-=w[k])>0)k++;return [k,f[k]/w[k]]}
-  squares(4,(x,y)=>{const own=fairGround(x,y),sum=[.14,.14,.17];for(let n=0;n<3;n++){const [k,v]=pick(x,y,chance(x|0,y|0,shot*3+n));fair[k].color.forEach((q,c)=>sum[c]+=v*q/255*.25)}return own.map((q,c)=>Math.min(255,q*sum[c]))})
-  const [fx,fy]=[160,88],chosen=[0,1,2].map(n=>fair[pick(fx,fy,(n+chance(n,slow,5))/3)[0]])
-  for(const l of chosen)line(fx,fy,l.x,l.y,l.power>.5?3:1,rgb(l.color))
-  fairLamps(new Set(chosen))
-  const f=fair.reduce((s,l)=>{const v=fairLight(l,fx,fy);return s.map((q,c)=>q+v*l.color[c]/255*.5)},[.12,.12,.12]);glaze(()=>scaled(162,122,2,()=>paintFox(0,0,false,0)),()=>f.map(v=>Math.min(1.2,v)))
-  return on?'Mostly picks the lamps that matter':'Picks any lamp, most are too weak'
- },
- beat:()=>({say:'40 lamps, but time for only a few per spot. Pick any three, and the picture is full of specks. Pick strong and near ones more often, and it calms down'})},
-'ReSTIR':{plainFirst:true,still:4000,
- draw(on,time){
-  if(noted)return
-  const starts=[1700,2400,3100,3800],stage=on?starts.filter(t=>time>=t).length:0,shot=on?stage:Math.floor(time/300),cols=8,rows=7,s=14,left=8,top=12
-  // Each square tried a lamp at random. A square turns yellow once it knows a strong one.
-  const first=(i,j)=>fair[Math.floor(chance(i,j,on?70:shot+90)*40)],good=(l,i,j)=>fairLight(l,190+i*2,80+j*2)
-  const best=(i,j,reach)=>{let b=first(i,j),from=[i,j];for(let a=-reach;a<=reach;a++)for(let c=-reach;c<=reach;c++)if(Math.abs(a)+Math.abs(c)<=reach){const x=i+a,y=j+c;if(x<0||y<0||x>=cols||y>=rows)continue;const l=first(x,y);if(good(l,i,j)>good(b,i,j)){b=l;from=[x,y]}}return [b,...from]}
+  const cols=8,rows=5,s=14,left=8,top=46,strong=5,bulbs=Array.from({length:10},(_,k)=>[14+k*11.4,18+k%3*6]),mint='#59ffd2'
+  // Each square draws one lamp by chance. Only one of the ten is strong. Without, everybody draws again for every new picture.
+  const shared=[7200,8300,9400,10500],stage=on?shared.filter(t=>time>=t).length:0,round=!on&&time>=7200?1+Math.floor((time-7200)/900):0
+  const drawn=(i,j)=>{if(!round)return i===3&&j===3?strong:i===6&&j===1?2:Math.floor(chance(i,j,21)*10)===strong?8:Math.floor(chance(i,j,21)*10);return Math.floor(chance(i,j,40+round)*10)}
+  const lucky=[[3,3],[7,0]],far=(i,j)=>Math.min(...lucky.map(([a,b])=>Math.abs(i-a)+Math.abs(j-b))),reach=[0,1,2,4,12]
+  const has=(i,j,n=stage)=>(round?i===round*3%8&&j===round*2%5:lucky.some(([a,b])=>a===i&&b===j))||(n?far(i,j)<=reach[n]:drawn(i,j)===strong)
+  const fresh=stage?clamp((time-shared[stage-1])/600):1,open=time>=5600,asks=[[6,1,2100],[3,3,3900]]
   rect(0,0,320,142,'#120d26')
-  const fresh=stage?clamp((time-starts[stage-1])/380):1
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   const reach=[0,1,3,6,14],old=best(i,j,reach[Math.max(0,stage-1)])[0],[now,sx,sy]=best(i,j,reach[stage]),l=fresh<1?old:now,q=clamp((good(l,i,j)-.06)/.75),x=left+i*s,y=top+j*s
-   rect(x,y,s-1,s-1,rgb(blend([58,46,96],[255,223,90],q)));if(q>.45)disc(x+6,y+6,3,'#ffffff')
-   if(fresh<1&&now!==old){const wide=Math.abs(sx-i)>=Math.abs(sy-j),a=wide?Math.sign(sx-i):0,b=wide?0:Math.sign(sy-j);ray(x+6+a*11,y+6+b*11,x+6+a*2,y+6+b*2,fresh*1.3,'#59ffd2',2)}
+  // The picture, made from what the spots found. Sharing makes one try count as if it were many.
+  const shown=stage&&fresh<.9?stage-1:stage,many=[1,5,16,40,90][shown],shot=on?shown:round,patch=[178,84]
+  const view=()=>{
+   squares(2,(x,y)=>{
+    if(x<134||x>314||y<8||y>114)return
+    const px=(x-134)*1.78,py=y*1.18,own=fairGround(px,py);let sum=[0,0,0];const f=fair.map(q=>fairLight(q,px,py))
+    if(many===90)f.forEach((v,k)=>fair[k].color.forEach((c,n)=>sum[n]+=v*c/255))
+    else for(let n=0;n<many;n++){const k=Math.floor(chance(x|0,y|0,shot*100+n)*40);fair[k].color.forEach((c,m)=>sum[m]+=f[k]*40/many*c/255)}
+    return own.map((v,c)=>Math.min(255,v*([.1,.1,.12][c]+sum[c]*.6)))
+   },8,114)
   }
-  corners(left-4,top-4,cols*s+7,rows*s+7);write(64,130,'NEIGHBOURS, CLOSE UP','#a79fbd',9)
-  // The picture you get. Sharing makes one ray count as if it were many.
-  const many=[1,5,16,40,90][stage]
-  ctx.save();ctx.beginPath();ctx.rect(134,8,180,106);ctx.clip()
-  squares(2,(x,y)=>{
-   if(x<134||x>314||y<8||y>114)return
-   const px=(x-134)*1.78,py=y*1.18,own=fairGround(px,py),l=[.1,.1,.12];let sum=[0,0,0]
-   const f=fair.map(q=>fairLight(q,px,py));if(many===90)f.forEach((v,k)=>fair[k].color.forEach((c,n)=>sum[n]+=v*c/255))
-   else for(let n=0;n<many;n++){const k=Math.floor(chance(x|0,y|0,shot*100+n)*40);fair[k].color.forEach((c,m)=>sum[m]+=f[k]*40/many*c/255)}
-   const grain=many===90?.8+.4*chance(x|0,y|0,Math.floor(time/110)):1;return own.map((v,c)=>Math.min(255,v*(l[c]+sum[c]*.6*grain)))
-  },8,114)
-  scaled(224,106,1.5,()=>paintFox(0,0,false,0));ctx.restore()
-  rect(134,118,180,18,'#241a40');write(224,131,'1 RAY PER SPOT',on?'#59ffd2':'#ff9a52',11)
-  return !stage?'Every spot guesses alone':stage<4?'Good finds get passed on':'Still one ray, far less noise'
+  still('restir '+on+Math.min(shot,16),view)
+  scaled(250,106,1.5,()=>paintFox(0,0,false,0));rect(0,114,134,28,'#120d26');rect(134,114,186,28,'#120d26')
+  for(const q of [[patch[0],patch[1],16,1],[patch[0],patch[1]+10,17,1],[patch[0],patch[1],1,10],[patch[0]+16,patch[1],1,10]])rect(...q,'#ffffff')
+  line(patch[0],patch[1],left+cols*s+2,top-2,1,'#8577b8');line(patch[0],patch[1]+10,left+cols*s+2,top+rows*s+2,1,'#8577b8')
+  write(224,128,'THE PICTURE','#a79fbd',10);write(64,125,'40 SPOTS, CLOSE UP','#a79fbd',9)
+  rect(left-4,6,cols*s+8,34,'#1d1538')
+  bulbs.forEach(([x,y],k)=>{line(x,6,x,y-3,1,'#4b3b72');disc(Math.round(x),y,k===strong?6:2,k===strong?'#96ffaa':'#8d7ba6');if(k===strong)disc(Math.round(x),y,3,'#ffffff')})
+  const mid=(i,j)=>[left+i*s+6.5,top+j*s+6.5]
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const mine=asks.find(q=>q[0]===i&&q[1]===j),known=open||mine&&time>mine[2]+900,was=stage&&!has(i,j,stage-1)&&has(i,j),yes=known&&(was&&fresh<.75?false:has(i,j))
+   rect(left+i*s,top+j*s,s-1,s-1,!known?'#2b2048':yes?'#96ffaa':'#574878')
+   if(!known)write(left+i*s+6.5,top+j*s+10,'?','#6d6288',9)
+  }
+  // An arrow for every square that gets the good lamp from the one next to it.
+  if(stage&&fresh<1)for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if(!has(i,j,stage-1)&&has(i,j)){
+   const [a,b]=lucky.reduce((p,q)=>Math.abs(i-p[0])+Math.abs(j-p[1])<=Math.abs(i-q[0])+Math.abs(j-q[1])?p:q),[x,y]=mid(i,j),dx=a-i,dy=b-j,w=Math.abs(dx)>=Math.abs(dy),fx=w?Math.sign(dx):0,fy=w?0:Math.sign(dy);ray(x+fx*13,y+fy*13,x+fx,y+fy,fresh*1.4,'#ffffff',2)
+  }
+  asks.forEach(([i,j,at],n)=>{
+   const t=time-at;if(t<0||t>1700)return
+   const [x,y]=mid(i,j),[bx,by]=bulbs[drawn(i,j)];corners(x-9,y-9,18,18);line(x,y,x+(bx-x)*clamp(t/600),y+(by-y)*clamp(t/600),n?3:1,n?'#96ffaa':'#c9bfe6');if(t>600)plate(64,139,n?'LUCKY: STRONG LAMP':'BAD LUCK: WEAK LAMP',n?'#96ffaa':'#ff9a52')
+  })
+  if(time>5600)plate(64,139,on&&stage?'TOLD BY NEIGHBOURS':round?'ALL NEW TRIES':'EACH TRIED 1 LAMP',on?mint:'#ff9a52')
+  if(time<2000)return 'Each spot may try only one lamp'
+  if(time<5600)return time<3900?'This one drew a weak lamp':'This one drew the strong lamp'
+  if(time<7200)return 'Most had bad luck, so specks'
+  if(!on)return 'New picture, new luck, still specks'
+  return time<8300?'The lucky ones tell their neighbours':time<11300?'And those tell theirs':'Everybody knows the good lamp'
  },
- beat:t=>({say:t<1700?'Every small square tries one lamp at random. Most of them pick a bad one':t<3800?'Squares ask their neighbours: did you find a better lamp? Good ones spread':'Now nearly every square knows a good lamp, with still only one ray each'})},
+ beat:t=>({say:t<2000?'On the right is the picture a game makes. On the left are 40 spots of it, close up, with some of the lamps. Every spot may try just one, and here only the big green one is strong':t<3900?'This spot draws a lamp by chance, and gets a weak one. So it thinks it is dark here':t<5600?'This one is lucky and gets the strong lamp. So it knows better':t<7200?'Now all of them have tried once. A few are bright, most are dark. That is why the picture is full of specks':t<11300?'With: the lucky spots tell the ones beside them which lamp was good, and those pass it on. Without: for every new picture, all start from zero':'With: here every spot uses the green lamp. In other places another lamp was the good one. The finds are kept for the next picture too, so it stays clean'})},
 'MegaLights-style Stochastic Lighting':{plainFirst:true,still:13400,loop:15000,
  draw(on,time){
   if(noted)return
@@ -3082,24 +3165,41 @@ const scenes={
   return !on?'No shadows, and nothing in the mirror':row<142?'Asking the ray at every spot':'Real shadows, real reflections'
  },
  beat:t=>({say:t<1650?'Without rays, the picture knows what is in front of the camera and nothing else':t<3550?'A ray flies out and asks: what do I hit first? From there it goes on to the next thing, and to the sun':'The mirror ball shows the room, and the shadows lie where they should. The graphics card has special parts for this question'})},
-'BVH / BLAS / TLAS':{still:4300,
+'BVH / BLAS / TLAS':{still:12000,loop:16600,
  draw(on,time){
   if(noted)return
-  const from=[8,120],to=[300,14],dir=[to[0]-from[0],to[1]-from[1]],through=b=>!clear(...from,...to,[b]),near=([x,y,r])=>through([x-r,y-r,x+r,y+r])
-  if(!boxTree.order){
-   // Boxes that start behind the closest hit so far can be skipped as well.
-   let first=999;const order=[],go=n=>{const behind=n.box[0]>first,hit=through(n.box)&&!behind;order.push({n,hit,behind});if(hit){n.kids.forEach(go);for(const t of n.own){const h=near(t);if(h)first=Math.min(first,t[0]);order.push({t,hit:h})}}};go(boxTree);boxTree.order=order;boxTree.all=heaps.flat().map(t=>({t,hit:near(t)}))
-  }
-  const order=on?boxTree.order:boxTree.all,at=Math.min(order.length,Math.max(0,Math.floor((time-500)/(on?220:75)))),done=order.slice(0,at),now=order[at-1],out=done.filter(o=>o.n&&!o.hit).map(o=>o.n.box)
   rect(0,0,320,142,'#17112e')
-  line(...from,...to,2,'#ffdf5a');rect(from[0]-6,from[1]-4,10,9,'#e6dcff')
-  const seen=t=>done.find(o=>o.t===t),closest=done.filter(o=>o.t&&o.hit).sort((a,b)=>a.t[0]-b.t[0])[0],color=['#ff9a52','#8fc4ff','#c9a0ff','#59ffd2']
-  for(const t of heaps.flat()){const s=seen(t),gone=out.some(([l,a,r,b])=>t[0]>l&&t[0]<r&&t[1]>a&&t[1]<b);polygon(t[0],t[1],now?.t===t?9:7,3,s?s===closest?'#59ffd2':'#ff7a5c':gone?'#33285a':'#b8aede',-1.57)}
-  if(on)for(const o of done)if(o.n){const [l,t,r,b]=o.n.box,g=o.n.deep*2,c=o.hit?color[o.n.deep]:'#4b3b72';for(const [x,y,w,h] of [[l-g,t-g,r-l+2*g,1],[l-g,b+g,r-l+2*g,1],[l-g,t-g,1,b-t+2*g],[r+g,t-g,1,b-t+2*g]])rect(x,y,o===now?w>1?w:3:w,o===now?h>1?h:3:h,c)}
-  rect(120,54,76,34,'#120d26');write(158,67,'CHECKS','#a79fbd',10);write(158,83,String(at),on?'#59ffd2':'#ff9a52',15)
-  return at===order.length?(on?'Found it, skipping most of them':'Found it, after checking all 48'):on?(now?.behind?'Further away: skip all inside':now?.n&&!now.hit?'Box missed: skip all inside':'Is the ray in this box?'):'Checking every triangle'
+  // Eight things, each made of six triangles: trees, houses and a low rock.
+  const tree=(x,y)=>[0,1,2].flatMap(k=>[-1,1].map(s=>[[x,y-46+k*12],[x+s*(11+k*4),y-28+k*14],[x,y-28+k*14]])),house=(x,y)=>[[[x-20,y-26],[x,y-44],[x,y-26]],[[x+20,y-26],[x,y-44],[x,y-26]],[[x-16,y-26],[x,y-26],[x-16,y]],[[x,y-26],[x,y],[x-16,y]],[[x,y-26],[x+16,y-26],[x,y]],[[x+16,y-26],[x+16,y],[x,y]]],rock=(x,y)=>[0,1,2].flatMap(k=>[[[x-18+k*12,y],[x-12+k*12,y-14],[x-6+k*12,y]],[[x-12+k*12,y-14],[x-6+k*12,y],[x+k*12>x+12?x+18:x+k*12,y-10+k*3]]])
+  const things=[tree(84,54),house(138,54),tree(216,54),tree(274,54),rock(84,118),house(140,118),tree(216,118),house(274,118)],all=things.flat()
+  const around=list=>{const p=list.flat(2).reduce((o,v,n)=>(o[n%2].push(v),o),[[],[]]);return [Math.min(...p[0])-4,Math.min(...p[1])-4,Math.max(...p[0])+4,Math.max(...p[1])+4]}
+  const eye=[20,90],hit=[124,101],goal=32
+  // With: the boxes in the order they are asked. hit says if the line goes through, off which things can be left out after it.
+  const steps=[[[0,1,2,3],1700,false],[[4,5,6,7],3400,true],[[4,5],5000,true],[[4],6500,false],[[5],7900,true]],last=[[6,7],11300]
+  const gone=new Set(),seen=new Map();let checks=0
+  if(on){
+   for(const [own,at,yes] of steps)if(time>at){checks++;if(!yes&&time>at+700)own.forEach(k=>gone.add(k))}
+   if(time>9400)for(let k=0;k<6;k++)if(time>9400+k*250){checks++;seen.set(30+k,30+k===goal?'#59ffd2':'#ff9a52')}
+   if(time>last[1]){checks++;if(time>last[1]+700)last[0].forEach(k=>gone.add(k))}
+  }else for(let k=0;k<48;k++)if(time>1700+k*205){checks++;seen.set(k,k===goal?'#59ffd2':'#ff9a52')}
+  all.forEach((points,k)=>{const dim=gone.has(Math.floor(k/6));ctx.fillStyle=dim?'#2a2150':seen.get(k)||['#a79fbd','#8d83ad'][k%2];ctx.beginPath();for(const p of points)ctx.lineTo(...p);ctx.fill();ctx.strokeStyle=dim?'#1d1740':'#3a2c60';ctx.lineWidth=1;ctx.closePath();ctx.stroke()})
+  const found=on?time>9400+2*250:time>1700+goal*205,end=found?hit:[314,90+11*294/104]
+  line(...eye,...end,2,'#ffdf5a');if(found){disc(...hit,5,'#120d26');disc(...hit,4,'#ffffff')}
+  disc(12,90,8,'#f4f0ff');disc(15,90,4,'#351642')
+  const frame=(own,color,w)=>{const [l,t,r,b]=around(own.flatMap(k=>things[k]));for(const q of [[l,t,r-l,w],[l,b-w,r-l,w],[l,t,w,b-t],[r-w,t,w,b-t]])rect(...q,color);return [l,t,r,b]}
+  if(on){
+   for(const [own,at,yes] of steps)if(time>at){
+    const now=time<at+1450,answer=time>at+400,color=!answer?'#ffffff':yes?'#59ffd2':'#ff7a5c',[l,t,r]=frame(own,color,now?3:1)
+    if(now&&answer)plate(Math.max(92,(l+r)/2),own[0]===0?t+14:t-4,yes?'LINE GOES IN: LOOK INSIDE':`MISSED: SKIP ALL ${own.length*6}`,color)
+   }
+   if(time>last[1]){const [l,t,r]=frame(last[0],time>last[1]+600?'#ff7a5c':'#ffffff',2);if(time>last[1]+600&&time<14400)plate((l+r)/2,t+14,'BEHIND THE HIT: SKIP','#ff7a5c')}
+  }
+  workBar('CHECKS',checks,48,on)
+  if(time<1700)return 'What does the eye see along this line?'
+  if(!on)return checks<=goal?'Try every single triangle':checks<48?'A hit! But another could be closer':'48 triangles, 48 checks'
+  return time<3400?'One box around the whole top row':time<6500?'A box that is hit holds smaller boxes':time<7900?'The line passes over the rock':time<9400?'The house is in the way':time<11300?'Only now look at triangles':time<13500?'What is behind can’t be seen':'The same answer after 12 checks'
  },
- beat:t=>({say:t<500?'Which triangle does the yellow ray hit first?':t<2600?'First check a big box. If the ray misses it, or it lies behind what was already hit, skip everything inside':'Boxes in boxes in boxes. Only a few triangles are left to check, out of 48'})},
+ beat:t=>({say:t<1700?'Everything in a game is made of triangles. With ray tracing, a game draws one dot of the picture like this: it follows a line from the eye, and asks which triangle it hits first':t<3400?'With: there are boxes around everything. The line misses the top box, so none of the 24 triangles in it can be hit. Without: try them one by one':t<6500?'With: the line does go into the bottom box. In there are smaller boxes, and it checks the nearest one':t<9400?'With: it misses the box around the rock, and goes into the box around the house':t<11300?'With: only the 6 triangles of the house are left to try, and one of them is hit':t<13500?'With: the last two things are further away than the hit, so they can’t be seen':'Both sides find the same triangle. With boxes it takes 12 checks instead of 48'})},
 'Next-event estimation':{plainFirst:true,still:3300,
  draw(on,time){
   if(noted)return

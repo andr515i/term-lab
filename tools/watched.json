@@ -266,5 +266,60 @@
    "Without only has the pink light"
   ],
   "told": "Two viewers retold every step and why: first the screen, then a rough copy for what is off it, then the sky. Unclear: that the player never sees the copy (the words say so now), and the blue in the ring came too late to notice, so it was sped up. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Tiled Lighting": {
+  "fingerprint": "3342f7db46",
+  "steps": [
+   "One spot asks all 12 lamps, only 1 reaches it",
+   "One square lists the lamps whose light touches it",
+   "Another spot in that square only asks the list",
+   "Every square has its own short list, same picture, 64 checks against 288"
+  ],
+  "told": "A viewer retold every step and why: each square notes beforehand which lamps touch it, so far fewer are checked. It found that the two sides checked different spots, so now it is the same spot, and one in the square that made the list. Unclear: that making the lists costs something too. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Clustered Forward / Deferred Lighting": {
+  "fingerprint": "9c07c4a9ea",
+  "steps": [
+   "A view from above: one square of the screen sees a long strip",
+   "The fox asks every lamp in the strip, most are far behind it",
+   "The strip is cut by distance too",
+   "The fox only asks its own box",
+   "Every box has a short list"
+  ],
+  "told": "A viewer retold the trick: cut by distance as well, so a spot ignores lamps far behind it. It did not see that this is a view from above, so that is now written in the picture. Unclear: that the pieces are boxes with a height too. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Many-Light Sampling": {
+  "fingerprint": "d1130a6033",
+  "steps": [
+   "40 lamps, time to ask only 3",
+   "Strong and near lamps get a bigger piece of the strip",
+   "Three pins pick three lamps",
+   "Tried again: Without jumps between too dark and too bright, With stays about right",
+   "Every spot does it: specks against calm"
+  ],
+  "told": "A viewer retold every step and why: like a raffle where important lamps get wider slices. Unclear: that the width means chance, so the strip now says so, and that a lamp picked more often counts for less, which the sentence under it now says. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "ReSTIR": {
+  "fingerprint": "e15a5094db",
+  "steps": [
+   "Every spot may try one lamp",
+   "One draws a weak lamp, another draws the strong one",
+   "Most have bad luck, so the picture has specks",
+   "The lucky ones tell their neighbours, who pass it on",
+   "Without starts from zero for every picture"
+  ],
+  "told": "A viewer retold every step and why: lucky squares tell their neighbours, who pass it on. Unclear: one yellow lamp did not fit a picture with many colours, so it is now green like the real lamp there, and the sentence says other places have another good lamp. Also unclear: that finds are kept for the next picture, which is only said in words. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "BVH / BLAS / TLAS": {
+  "fingerprint": "4c8dabebcb",
+  "steps": [
+   "What does the line from the eye hit first?",
+   "It misses the big top box, so 24 triangles are skipped",
+   "It goes into the bottom box, so look at the smaller boxes",
+   "It misses the rock and goes into the house",
+   "Only 6 triangles are tried, and what is behind is skipped",
+   "12 checks against 48"
+  ],
+  "told": "A viewer retold every step and why: if the line misses a box, everything inside it is ignored. Unclear: why Without goes on after a hit, so the caption now says another could be closer, and that the boxes are made beforehand, which is now in the words. Small faults found after that were fixed, and the final version was not tested again."
  }
 }
