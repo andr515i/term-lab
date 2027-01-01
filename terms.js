@@ -5,6 +5,7 @@ const changed={
  'Tiled Lighting':'updated',
  'Clustered Forward / Deferred Lighting':'updated',
  'Many-Light Sampling':'updated',
+ 'ReSTIR':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -811,10 +812,10 @@ const words={
  prompt:'Add light sampling for many lights. Build a light tree each frame that stores position, bounds, power and direction for groups of lights. Per pixel, walk down the tree and pick lights with a chance that follows power divided by distance squared, then divide the result by that chance. Take 2 samples per pixel, trace a shadow ray for each, and denoise. Compare the noise with uniform picking at the same ray count.',
  versus:{'ReSTIR':'goes on from here: pixels share their best picks with each other.','Next-event estimation':'means aiming at a lamp at all. This is about which one.'}},
 'ReSTIR':{
- is:'Every pixel tells its neighbours which lamp worked best, so all of them quickly find a good one.',
- why:'One pixel with one ray usually picks a bad lamp. But its neighbours look at almost the same spot, and one of them got lucky. Share the best find with those around you and with the next frame, and one ray soon works like hundreds.',
+ is:'Every spot tells its neighbours which lamp worked best, so all of them quickly know a good one.',
+ why:'With thousands of lamps, every spot on the screen can only try one or a few, picked by chance. Most get a weak lamp, and the picture is full of specks. But spots that are close together need almost the same light, and one of them got lucky.\nSo that one tells the spots around it: this lamp is good. They use it too, and pass it on. The good find is also kept for the next picture, and there are 60 of those a second. Soon one try works as well as hundreds.\nThe name is short for a long technical one. What to remember: each spot reuses the good lamp that its neighbours, or the last picture, already found.',
  seen:['Shouting “there are seats over here!” to your friends','A good restaurant that spreads by word of mouth'],
- when:'For ray-traced games with very many lamps. It is hard to get right: shared finds can be wrong around corners, which makes dark edges, and things that move fast leave trails. Needs strong hardware.',
+ when:'For games with very many lamps that use ray tracing, which means following lines of light through the world. It is hard to get right: around a corner, the lamp of your neighbour may not reach you, and things that move fast can leave trails. Needs a strong graphics card.',
  prompt:'Add ReSTIR for direct light. Per pixel, draw 32 candidate lights and keep one with weighted reservoir sampling. Merge with last frame’s reservoir found through motion vectors, with its history capped at 20 times the current one. Then merge with 5 random neighbours within 30 pixels, and reject those whose normal differs by more than 25 degrees or depth by more than 10%. Trace one shadow ray, shade and denoise. Give each step its own switch.',
  versus:{'Many-Light Sampling':'lets every pixel choose alone.','Denoising (SVGF / a-trous)':'smooths the finished picture. ReSTIR makes better picks before there is a picture.'}},
 'MegaLights-style Stochastic Lighting':{

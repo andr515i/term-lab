@@ -2983,36 +2983,57 @@ const scenes={
   return round===0?'Three pins pick three lamps':on?'Another try, almost the same answer':'Another try, another answer'
  },
  beat:t=>({say:t<1300?'How bright is the ringed spot? There are 40 lamps, but only time to ask 3. Four lamps are strong, the rest hardly shine':t<3600?'The strip has a piece for every lamp. With: strong lamps and close ones get a bigger piece':t<6600?'Three pins land on the strip by chance, at the same places on both sides. Each one picks the lamp it lands on. With: they mostly hit strong lamps. Those come up often, so each time they count for less':t<12600?'It is tried again with new pins. Without: most tries miss every strong lamp, and now and then one hits, so the answer jumps. With: it stays about right':'Now every spot does this. Wrong answers show up as specks. Both sides ask just as many lamps'})},
-'ReSTIR':{plainFirst:true,still:4000,
+'ReSTIR':{plainFirst:true,still:13600,loop:16800,
  draw(on,time){
   if(noted)return
-  const starts=[1700,2400,3100,3800],stage=on?starts.filter(t=>time>=t).length:0,shot=on?stage:Math.floor(time/300),cols=8,rows=7,s=14,left=8,top=12
-  // Each square tried a lamp at random. A square turns yellow once it knows a strong one.
-  const first=(i,j)=>fair[Math.floor(chance(i,j,on?70:shot+90)*40)],good=(l,i,j)=>fairLight(l,190+i*2,80+j*2)
-  const best=(i,j,reach)=>{let b=first(i,j),from=[i,j];for(let a=-reach;a<=reach;a++)for(let c=-reach;c<=reach;c++)if(Math.abs(a)+Math.abs(c)<=reach){const x=i+a,y=j+c;if(x<0||y<0||x>=cols||y>=rows)continue;const l=first(x,y);if(good(l,i,j)>good(b,i,j)){b=l;from=[x,y]}}return [b,...from]}
+  const cols=8,rows=5,s=14,left=8,top=46,strong=5,bulbs=Array.from({length:10},(_,k)=>[14+k*11.4,18+k%3*6]),mint='#59ffd2'
+  // Each square draws one lamp by chance. Only one of the ten is strong. Without, everybody draws again for every new picture.
+  const shared=[7200,8300,9400,10500],stage=on?shared.filter(t=>time>=t).length:0,round=!on&&time>=7200?1+Math.floor((time-7200)/900):0
+  const drawn=(i,j)=>{if(!round)return i===3&&j===3?strong:i===6&&j===1?2:Math.floor(chance(i,j,21)*10)===strong?8:Math.floor(chance(i,j,21)*10);return Math.floor(chance(i,j,40+round)*10)}
+  const lucky=[[3,3],[7,0]],far=(i,j)=>Math.min(...lucky.map(([a,b])=>Math.abs(i-a)+Math.abs(j-b))),reach=[0,1,2,4,12]
+  const has=(i,j,n=stage)=>(round?i===round*3%8&&j===round*2%5:lucky.some(([a,b])=>a===i&&b===j))||(n?far(i,j)<=reach[n]:drawn(i,j)===strong)
+  const fresh=stage?clamp((time-shared[stage-1])/600):1,open=time>=5600,asks=[[6,1,2100],[3,3,3900]]
   rect(0,0,320,142,'#120d26')
-  const fresh=stage?clamp((time-starts[stage-1])/380):1
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   const reach=[0,1,3,6,14],old=best(i,j,reach[Math.max(0,stage-1)])[0],[now,sx,sy]=best(i,j,reach[stage]),l=fresh<1?old:now,q=clamp((good(l,i,j)-.06)/.75),x=left+i*s,y=top+j*s
-   rect(x,y,s-1,s-1,rgb(blend([58,46,96],[255,223,90],q)));if(q>.45)disc(x+6,y+6,3,'#ffffff')
-   if(fresh<1&&now!==old){const wide=Math.abs(sx-i)>=Math.abs(sy-j),a=wide?Math.sign(sx-i):0,b=wide?0:Math.sign(sy-j);ray(x+6+a*11,y+6+b*11,x+6+a*2,y+6+b*2,fresh*1.3,'#59ffd2',2)}
+  // The picture, made from what the spots found. Sharing makes one try count as if it were many.
+  const shown=stage&&fresh<.9?stage-1:stage,many=[1,5,16,40,90][shown],shot=on?shown:round,patch=[178,84]
+  const view=()=>{
+   squares(2,(x,y)=>{
+    if(x<134||x>314||y<8||y>114)return
+    const px=(x-134)*1.78,py=y*1.18,own=fairGround(px,py);let sum=[0,0,0];const f=fair.map(q=>fairLight(q,px,py))
+    if(many===90)f.forEach((v,k)=>fair[k].color.forEach((c,n)=>sum[n]+=v*c/255))
+    else for(let n=0;n<many;n++){const k=Math.floor(chance(x|0,y|0,shot*100+n)*40);fair[k].color.forEach((c,m)=>sum[m]+=f[k]*40/many*c/255)}
+    return own.map((v,c)=>Math.min(255,v*([.1,.1,.12][c]+sum[c]*.6)))
+   },8,114)
   }
-  corners(left-4,top-4,cols*s+7,rows*s+7);write(64,130,'NEIGHBOURS, CLOSE UP','#a79fbd',9)
-  // The picture you get. Sharing makes one ray count as if it were many.
-  const many=[1,5,16,40,90][stage]
-  ctx.save();ctx.beginPath();ctx.rect(134,8,180,106);ctx.clip()
-  squares(2,(x,y)=>{
-   if(x<134||x>314||y<8||y>114)return
-   const px=(x-134)*1.78,py=y*1.18,own=fairGround(px,py),l=[.1,.1,.12];let sum=[0,0,0]
-   const f=fair.map(q=>fairLight(q,px,py));if(many===90)f.forEach((v,k)=>fair[k].color.forEach((c,n)=>sum[n]+=v*c/255))
-   else for(let n=0;n<many;n++){const k=Math.floor(chance(x|0,y|0,shot*100+n)*40);fair[k].color.forEach((c,m)=>sum[m]+=f[k]*40/many*c/255)}
-   const grain=many===90?.8+.4*chance(x|0,y|0,Math.floor(time/110)):1;return own.map((v,c)=>Math.min(255,v*(l[c]+sum[c]*.6*grain)))
-  },8,114)
-  scaled(224,106,1.5,()=>paintFox(0,0,false,0));ctx.restore()
-  rect(134,118,180,18,'#241a40');write(224,131,'1 RAY PER SPOT',on?'#59ffd2':'#ff9a52',11)
-  return !stage?'Every spot guesses alone':stage<4?'Good finds get passed on':'Still one ray, far less noise'
+  still('restir '+on+Math.min(shot,16),view)
+  scaled(250,106,1.5,()=>paintFox(0,0,false,0));rect(0,114,134,28,'#120d26');rect(134,114,186,28,'#120d26')
+  for(const q of [[patch[0],patch[1],16,1],[patch[0],patch[1]+10,17,1],[patch[0],patch[1],1,10],[patch[0]+16,patch[1],1,10]])rect(...q,'#ffffff')
+  line(patch[0],patch[1],left+cols*s+2,top-2,1,'#8577b8');line(patch[0],patch[1]+10,left+cols*s+2,top+rows*s+2,1,'#8577b8')
+  write(224,128,'THE PICTURE','#a79fbd',10);write(64,125,'40 SPOTS, CLOSE UP','#a79fbd',9)
+  rect(left-4,6,cols*s+8,34,'#1d1538')
+  bulbs.forEach(([x,y],k)=>{line(x,6,x,y-3,1,'#4b3b72');disc(Math.round(x),y,k===strong?6:2,k===strong?'#96ffaa':'#8d7ba6');if(k===strong)disc(Math.round(x),y,3,'#ffffff')})
+  const mid=(i,j)=>[left+i*s+6.5,top+j*s+6.5]
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const mine=asks.find(q=>q[0]===i&&q[1]===j),known=open||mine&&time>mine[2]+900,was=stage&&!has(i,j,stage-1)&&has(i,j),yes=known&&(was&&fresh<.75?false:has(i,j))
+   rect(left+i*s,top+j*s,s-1,s-1,!known?'#2b2048':yes?'#96ffaa':'#574878')
+   if(!known)write(left+i*s+6.5,top+j*s+10,'?','#6d6288',9)
+  }
+  // An arrow for every square that gets the good lamp from the one next to it.
+  if(stage&&fresh<1)for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if(!has(i,j,stage-1)&&has(i,j)){
+   const [a,b]=lucky.reduce((p,q)=>Math.abs(i-p[0])+Math.abs(j-p[1])<=Math.abs(i-q[0])+Math.abs(j-q[1])?p:q),[x,y]=mid(i,j),dx=a-i,dy=b-j,w=Math.abs(dx)>=Math.abs(dy),fx=w?Math.sign(dx):0,fy=w?0:Math.sign(dy);ray(x+fx*13,y+fy*13,x+fx,y+fy,fresh*1.4,'#ffffff',2)
+  }
+  asks.forEach(([i,j,at],n)=>{
+   const t=time-at;if(t<0||t>1700)return
+   const [x,y]=mid(i,j),[bx,by]=bulbs[drawn(i,j)];corners(x-9,y-9,18,18);line(x,y,x+(bx-x)*clamp(t/600),y+(by-y)*clamp(t/600),n?3:1,n?'#96ffaa':'#c9bfe6');if(t>600)plate(64,139,n?'LUCKY: STRONG LAMP':'BAD LUCK: WEAK LAMP',n?'#96ffaa':'#ff9a52')
+  })
+  if(time>5600)plate(64,139,on&&stage?'TOLD BY NEIGHBOURS':round?'ALL NEW TRIES':'EACH TRIED 1 LAMP',on?mint:'#ff9a52')
+  if(time<2000)return 'Each spot may try only one lamp'
+  if(time<5600)return time<3900?'This one drew a weak lamp':'This one drew the strong lamp'
+  if(time<7200)return 'Most had bad luck, so specks'
+  if(!on)return 'New picture, new luck, still specks'
+  return time<8300?'The lucky ones tell their neighbours':time<11300?'And those tell theirs':'Everybody knows the good lamp'
  },
- beat:t=>({say:t<1700?'Every small square tries one lamp at random. Most of them pick a bad one':t<3800?'Squares ask their neighbours: did you find a better lamp? Good ones spread':'Now nearly every square knows a good lamp, with still only one ray each'})},
+ beat:t=>({say:t<2000?'On the right is the picture a game makes. On the left are 40 spots of it, close up, with some of the lamps. Every spot may try just one, and here only the big green one is strong':t<3900?'This spot draws a lamp by chance, and gets a weak one. So it thinks it is dark here':t<5600?'This one is lucky and gets the strong lamp. So it knows better':t<7200?'Now all of them have tried once. A few are bright, most are dark. That is why the picture is full of specks':t<11300?'With: the lucky spots tell the ones beside them which lamp was good, and those pass it on. Without: for every new picture, all start from zero':'With: here every spot uses the green lamp. In other places another lamp was the good one. The finds are kept for the next picture too, so it stays clean'})},
 'MegaLights-style Stochastic Lighting':{plainFirst:true,still:13400,loop:15000,
  draw(on,time){
   if(noted)return
