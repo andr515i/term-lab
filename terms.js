@@ -6,6 +6,7 @@ const changed={
  'HDRI Environment Lighting':'updated',
  'Physical Sun & Sky':'updated',
  'IES Light Profiles':'updated',
+ 'Motivated Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -764,7 +765,7 @@ const words={
  versus:{'Motivated Lighting':'uses hidden lamps that pretend to be the ones you see.','Emissive Lighting':'makes the bulb look bright. A practical light also lights the room.'}},
 'Motivated Lighting':{
  is:'Every light has a reason you can see, even if the real lamp is hidden outside the picture.',
- why:'Moonlight through a window is too weak to film by. So a big blue lamp stands outside the shot, on the same side as the window. You see the window, you see blue light from that side, and you believe it.',
+ why:'Moonlight through a window is too weak to film by, so you need a strong lamp that the viewer doesn’t see. Put it just anywhere, and the light comes from a side where nothing shines. The viewer may not know why, but it looks wrong.\nSo look for the reason first. The moon is in the window on the left, so the lamp goes on the left, and it gets the colour of the moon. You see the window, you see blue light from that side, and you believe it. When the window changes, the lamp changes with it.',
  seen:['Night scenes in films, much brighter than a real night','A theatre lamp that comes on when an actor lights a candle'],
  when:'Use it for any scene that should feel real. Ask of each light: where would this come from? For a dream, a menu or a boss fight, you can break the rule on purpose.',
  prompt:'Go through the lights in this scene and give each one a reason. List each light with the visible source it belongs to: window, lamp, fire or sky. Move and colour it to match: same side, within 30 degrees of the direction, within 500 K of the colour. Turn off lights without a source, and make a before and after picture from the player’s camera.',
