@@ -222,5 +222,16 @@
    "Same light in the end, 14 steps against 32"
   ],
   "told": "A viewer retold every step and why: a bounce point remembers how bright it is, and later looks reuse it. Unclear: why neighbours may share an answer, and why walls and fox light up at the end when only floor pieces were asked. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Surfel GI": {
+  "fingerprint": "cdf76555aa",
+  "steps": [
+   "The lamp only lights the red wall",
+   "Empty stickers cover everything in view",
+   "One sticker near the wall finds red, one behind the ball finds grey",
+   "All stickers fill, then blend into soft light",
+   "A new box gets its own stickers and catches the red too"
+  ],
+  "told": "A viewer retold every step and why: only the discs gather light, and are then smoothed together. Unclear: that one sees two stickers and then suddenly all of them, and whether the discs are real things in the room. The stickers on the red wall were added later. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

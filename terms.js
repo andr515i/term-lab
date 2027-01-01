@@ -3,6 +3,7 @@
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Radiance Cache':'updated',
+ 'Surfel GI':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -649,7 +650,7 @@ const words={
  versus:{'Light Probes':'are placed first and filled in. A cache fills up wherever rays happen to land.','Multi-Bounce Indirect Light':'gets cheap this way, because each stored answer already holds earlier bounces.'}},
 'Surfel GI':{
  is:'Small round stickers cover the surfaces you can see. Each one remembers the light that lands on it.',
- why:'Points floating in the air can miss what happens right at the wall. Stickers sit exactly where the light is needed. They appear as you look around, and are more tightly packed close to you. The word is short for “surface element”.',
+ why:'A lamp shines on a red wall, and some of that red light should reach the rest of the room. To know how much, every spot has to look around. That is too much work for every tiny spot.\nSo the game puts flat round stickers on the surfaces, and only the stickers look around. One close to the red wall finds a lot of red. One that faces away finds grey. Then the edges are blended away, and only soft light is left.\nStickers are placed while you play, wherever you look. Something new in the room gets its own at once. The word is short for “surface element”, and GI means global illumination: counting light that bounced.',
  seen:['Scales on a fish','A mosaic that turns into a picture when you step back'],
  when:'Good for big worlds where things change, because nothing has to be prepared. New places look rough for a moment until their stickers have settled. Thin things such as grass are hard to cover.',
  prompt:'Add surfel-based global illumination. Spawn discs from the depth and normal buffers wherever coverage is low, sized to about 40 pixels on screen, with at most 100,000. Store them in a hash grid. Each frame trace a few rays per surfel, blend the result over about 30 frames, and let surfels read each other for more bounces. Shade each pixel from the nearby ones, weighted by distance and normal. Add a view that shows the discs.',

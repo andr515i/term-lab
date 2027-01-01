@@ -2313,45 +2313,67 @@ const scenes={
   return time<12900?(on?'Long way once, then short ones':'Every piece goes the long way'):on?'Same light, 14 steps':'Same light, 32 steps'
  },
  beat:t=>({say:t<1700?'A wall stands between the lamp and the floor on the right. Light only gets there by bouncing around':t<4300?'How bright is this piece of floor? The game follows a line from wall to wall until it finds the lamp. That takes 4 steps':t<5800?'The answer runs back to the floor. With: it is also saved at the place on the wall where the look first landed':t<9600?'The piece next to it lands almost at the same place. With: the answer is already there, so 1 step is enough. Without: 4 steps again':t<12900?'The left half lands on another wall, so the first look there goes all the way too. With: the rest read its answer. Without: 4 steps for every piece':'The light is the same on both sides. With a cache it took less than half the work'})},
-'Surfel GI':{plainFirst:true,still:2700,
+'Surfel GI':{plainFirst:true,still:9900,loop:16400,
  draw(on,time){
   if(noted)return
-  const melt=on?smooth(clamp((time-3300)/600)):0
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),fall=time<11000?0:clamp((time-11000)/350),landed=fall===1,box=[98,80,38]
   // Which surface a spot belongs to, and where on it, measured so that stickers look flat on it.
-  const face=(x,y)=>{
-   const d=Math.hypot(x-206,y-88)/27;if(d<1){const k=1+d*d*.5;return ['ball',(x-206)*k,(y-88)*k]}
+  const face=(x,y,crate)=>{
+   if(crate&&x>=box[0]&&x<box[0]+box[2]&&y>=box[1]&&y<box[1]+box[2])return ['crate',x,y]
+   const d=Math.hypot(x-216,y-88)/27;if(d<1){const k=1+d*d*.5;return ['ball',(x-216)*k,(y-88)*k]}
    if(x<54&&y<104+(54-x)*.7)return ['red',x*1.8,y-(54-x)*.35]
    return y>=104?['floor',x+(y-104)*.35,(y-104)*2.4+200]:['wall',x,y]
   }
   const red=Array.from({length:7},(_,k)=>[54,18+k*13]),glow=(f,x,y)=>{
    if(f==='red')return [.95,.95,.95]
-   let k=bounced(red,x,y,5200)*1.1,s=.24
-   if(f==='ball'){k*=clamp(1.05-(x-186)/44);s=.2+.3*clamp((112-y)/50)}
-   if(f==='floor'&&Math.hypot((x-208)/32,(y-117)/5)<1)s=.1
-   return [s+k*1.2,s+k*.32,s+k*.34]
+   let k=bounced(red,x,y,5200)*1.15,s=.26
+   if(f==='ball'){k*=clamp(1.05-(x-196)/44);s=.22+.3*clamp((112-y)/50)}
+   if(f==='crate'){k*=clamp(1.25-(x-box[0])/60);s=y<box[1]+4?.5:.36}
+   return [s+k*1.2,s+k*.3,s+k*.32]
   }
-  if(!drawSurfels.list){
-   drawSurfels.list=[]
-   for(let n=0;n<1500;n++){const x=chance(n,7)*320,y=chance(n,8)*142,[f,a,b]=face(x,y);if(drawSurfels.list.every(s=>s[0]!==f||Math.hypot(s[1]-a,s[2]-b)>13))drawSurfels.list.push([f,a,b,x,y,chance(n,9)])}
+  // Worked out once: the stickers, and for every spot its surface, the closest sticker and how far off that is. Once without the crate and once with it.
+  if(!drawSurfels.rooms){
+   const list=[];for(const crate of [false,true])for(let n=0;n<1500;n++){const x=crate?box[0]+chance(n,3)*box[2]:chance(n,7)*320,y=crate?box[1]+chance(n,4)*box[2]:chance(n,8)*142,[f,a,b]=face(x,y,crate);if(list.every(s=>s[0]!==f||Math.hypot(s[1]-a,s[2]-b)>13))list.push([f,a,b,x,y,chance(n,9)])}
+   drawSurfels.list=list
+   drawSurfels.rooms=[false,true].map(crate=>Array.from({length:320*142},(_,i)=>{
+    const x=i%320,y=Math.floor(i/320),[f,a,b]=face(x,y,crate);let best,far=99
+    for(const s of list)if(s[0]===f){const d=Math.hypot(s[1]-a,s[2]-b);if(d<far){far=d;best=s}}
+    return {f,best,far,soft:glow(f,x,y),flat:best&&glow(f,best[3],best[4]).map(v=>v*1.08)}
+   }))
   }
-  const list=drawSurfels.list
-  // For every spot: its surface, the sticker closest to it, and how far off that is.
-  drawSurfels.spots??=Array.from({length:320*142},(_,i)=>{
-   const x=i%320,y=Math.floor(i/320),[f,a,b]=face(x,y);let best,far=99
-   for(const s of list)if(s[0]===f){const d=Math.hypot(s[1]-a,s[2]-b);if(d<far){far=d;best=s}}
-   return {f,best,far,soft:glow(f,x,y),flat:best&&glow(f,best[3],best[4]).map(v=>v*1.08)}
+  const closest=(f,x,y)=>drawSurfels.list.filter(s=>s[0]===f).reduce((a,b)=>Math.hypot(a[3]-x,a[4]-y)<Math.hypot(b[3]-x,b[4]-y)?a:b)
+  // Two examples: one near the red wall, one on the far side of the ball.
+  const asks=[[closest('floor',88,120),3700,'FOUND RED','#ff6b70'],[closest('ball',230,84),6000,'FOUND ONLY GREY','#c9bfe6']]
+  const born=s=>!on?0:s[0]==='crate'?clamp((time-11700-s[5]*500)/160):clamp((time-1750-s[5]*1200)/160)
+  const filled=s=>{const ask=asks.find(q=>q[0]===s),at=ask?ask[1]+1300:s[0]==='crate'?12700+(s[3]-box[0])*8:8000+(s[3]-54)*3;return clamp((time-at)/250)}
+  const melt=on?between(9300,9900):0,meltBox=on?between(13600,14200):0
+  lightUp(()=>{
+   rect(0,0,320,142,'#dcd6e2');for(let x=0;x<54;x++)rect(x,0,1,104+(54-x)*.7,'#e8323c');rect(54,104,266,38,'#e8e0e2');for(let x=0;x<54;x++)rect(x,104+(54-x)*.7,1,60,'#e8e0e2')
+   disc2(222,117,30,'#b4aab8',.16);disc(216,88,27,'#f4f0f4');if(landed){disc2(122,120,24,'#b4aab8',.16);rect(...box,box[2],'#ffffff')}
+  },(x,y)=>{
+   const {f,best,far,soft,flat}=drawSurfels.rooms[landed?1:0][y*320+x]
+   if(f==='red'){const k=.45+.75/(1+((x-34)**2+(y-54)**2)/1500),r=on&&time>1700&&best?9.5*born(best)*(1-melt):0,v=far<r?far>r-1.5?.18:k*1.12:k;return [v,v,v]}
+   const s=f==='ball'?.24+.2*clamp((112-y)/50):f==='crate'?y<box[1]+4?.55:.42:.3,base=[s,s*.97,s*1.12],m=f==='crate'?meltBox:melt
+   if(!on||time<1700)return base
+   if(m===1)return soft
+   const r=best?9.5*born(best):0,now=best&&far<r?(far>r-1.5?[.1,.07,.13]:blend(base.map(v=>v*1.3),flat,filled(best))):base
+   return m?blend(now,soft,m):now
   })
-  const born=s=>on?clamp((time-1650-s[5]*1200)/160):0
-  lightUp(()=>{rect(0,0,320,142,'#dcd6e2');for(let x=0;x<54;x++)rect(x,0,1,104+(54-x)*.7,'#e8323c');rect(54,104,266,38,'#e8e0e2');for(let x=0;x<54;x++)rect(x,104+(54-x)*.7,1,60,'#e8e0e2');disc(206,88,27,'#f4f0f4');paintFox(280,118,false,0)},(x,y)=>{
-   const {f,best,far,soft,flat}=drawSurfels.spots[y*320+x],base=f==='red'?[.95,.95,.95]:f==='ball'?[.17+.2*clamp((112-y)/50),.17+.2*clamp((112-y)/50),.2+.2*clamp((112-y)/50)]:[.2,.19,.23]
-   if(!on)return base
-   if(melt===1)return soft
-   const now=best&&far<9.5*born(best)?(far>8.2?[.12,.08,.14]:flat):base
-   return melt?blend(now,soft,melt):now
+  // The lamp only points at the red wall.
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath();ctx.moveTo(160,16);ctx.lineTo(162,28);ctx.lineTo(54,92);ctx.lineTo(54,18);ctx.fill();ctx.restore()
+  rect(170,0,4,14,'#2b2048');for(let j=0;j<18;j++)rect(160+j,14+j*.1,1,14-j*.3,'#2b2048');rect(158,14,4,14,'#ffffff')
+  if(time>=11000&&!landed){const y=box[1]-90*(1-fall*fall);rect(box[0],y,box[2],box[2],'#6b6878');rect(box[0],y,box[2],4,'#8c889d')}
+  if(on)asks.forEach(([s,at,label,color],n)=>{
+   if(time<at-200||time>at+2200)return
+   const x=Math.round(s[3]),y=Math.round(s[4]),grey='#9a90ac'
+   for(const thick of [0,1])lookAround(x,y+thick,n?[[306,50,grey],[312,92,grey],[276,18,grey],[290,128,grey],[256,132,grey]]:[[40,44,'#ff4a50'],[30,78,'#ff4a50'],[46,90,'#ff4a50'],[136,40,grey],[112,16,grey],[188,92,grey]],clamp((time-at)/500),clamp((time-at-800)/600))
+   ring(x,y,12,'#ffffff',2,.16);if(time<at+1300)write(x,y-16,'?','#ffffff',14);else plate(n?x:x+28,y-19,label,color)
   })
-  return !on?'No light bounces off the red wall':melt>.5?'Blended together: soft red light':'Round stickers catch the light'
+  if(time<1700)return 'The lamp only lights the red wall'
+  if(!on)return time<11000?'The red wall gives nothing to the room':'A new box, just as grey'
+  return time<3500?'Stickers cover everything you see':time<5800?'One sticker looks around':time<7900?'This one can’t see the red wall':time<9300?'All stickers fill in what they found':time<11000?'Blended, they are soft light':time<11600?'A box drops in':time<13600?'It gets its own stickers':'Now it catches the red light too'
  },
- beat:t=>({say:t<3610?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
+ beat:t=>({say:t<1700?'A lamp shines on a red wall. Some of that red light should reach the rest of the room':t<3500?'The game puts flat round stickers on everything you can see. They are still empty':t<5800?'One sticker looks around. The red wall is close, so it finds a lot of red, and remembers it':t<7900?'This one sits on the far side of the ball. It only finds grey':t<9300?'Every sticker does this, and fills with the light it found':t<11000?'The edges are blended away. In a game you never see the stickers, only the soft light':t<11600?'Something new lands in the room':'New things get stickers at once, and those look around too. Nothing has to be prepared'})},
 'Voxel GI (VXGI)':{plainFirst:true,still:2400,
  draw(on,time){
   if(noted)return
