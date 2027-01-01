@@ -2609,29 +2609,48 @@ const scenes={
   return time<1200?'What light reaches the spot?':!on?(time<7100?'The arrow points up, at the roof':'It takes blue light from above the roof'):time<5600?'Which ways are open?':time<7100?'The arrow bends to the opening':time<9800?'It takes the light from over there':'Every spot has its own bent arrow'
  },
  beat:t=>({say:t<1200?'A spot under a balcony. The sky is orange low down and blue high up. Which light can get in here?':t<5600?'The game keeps an arrow for every spot, and takes the light from where it points. Without: it points straight up. With: first, lines look which ways are open. A red cross means blocked':t<7100?'With: the arrow bends to the middle of the open lines, and that arrow is saved':t<9800?'The arrow fetches the colour of the sky it points at. Without: that is the blue above the roof, which can’t really get in. With: it is the orange from the side':'Every spot on the ground does the same with its own arrow. With: the ground under the balcony gets the orange light that really comes in'})},
-'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:3900,
+'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:12000,loop:17600,
  draw(on,time){
   if(noted)return
-  const stage=on?time<1600?0:time<2600?1:2:0,count=[1,4,9][stage]
-  // The light around, squeezed into 1, 4 or 9 numbers for each colour.
-  const lamps=[[[-.8,-.45,.4],[1.5,.5,.18]],[[.85,-.2,.48],[.2,.5,1.6]],[[.05,.95,.3],[.3,1,.35]]],basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785]
-  const parts=[0,1,2].map(c=>Array.from({length:9},(_,i)=>lamps.reduce((s,[d,l])=>s+basis(d.map(v=>v/Math.hypot(...d)))[i]*l[c],0)*keep[i]/3.1))
+  // Two lamps and a little light from everywhere. The strong lamp moves at the end.
+  const long=d=>{const l=Math.hypot(...d);return d.map(v=>v/l)},move=eased(time,13200,15600),turn=-2.2+1.5*move
+  const lamps=[[long([Math.cos(turn),Math.sin(turn),.45]),.85],[long([.55,.8,.25]),.25]],all=.12
+  const basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785],top=[.282,.489,.489,.489,.547,.547,.63,.547,.546]
+  const parts=keep.map((k,i)=>lamps.reduce((s,[d,l])=>s+basis(d)[i]*l,0)*k+(i?0:all/.282)),shade=v=>[255,232,196].map(c=>c*clamp(v)**.6)
+  const order=[0,1,3,2,4,5,6,7,8],starts=[2200,4200,5900,7600,9200,9450,9700,9950,10200],has=order.filter((_,k)=>on&&time>=starts[k])
   rect(0,0,320,142,'#17112e')
-  // The surroundings: three coloured lamps around the ball.
-  const cx=86,cy=66
-  for(const [d,l] of lamps){const c=l.map(v=>Math.min(255,v*170+40)),x=Math.round(cx+66*d[0]),y=Math.round(cy+56*d[1]);disc(x,y,8,rgb(c));disc(x,y,4,'#ffffff')}
-  ball(cx,cy,40,n=>{const b=basis(n);return parts.map(p=>{let v=.02;for(let i=0;i<count;i++)v+=p[i]*b[i];return 255*clamp(v)**.6})})
-  // The numbers that are kept, one small ball for each.
-  const spots=[[240,24],[212,58],[240,58],[268,58],[184,96],[212,96],[240,96],[268,96],[296,96]]
-  spots.forEach(([x,y],i)=>{
-   if(i>=count){ring(x,y,10,'#4b3b72',2,.35);return}
-   const size=1/[.282,.489,.489,.489,1.093,1.093,.63,1.093,.546][i]
-   ball(x,y,12,n=>{const v=basis(n)[i]*size;return v>0?blend([60,48,92],[89,255,210],Math.min(1,v)):blend([60,48,92],[255,120,80],Math.min(1,-v))})
-  })
-  write(240,133,count+(count>1?' NUMBERS':' NUMBER'),on?'#59ffd2':'#ff9a52',12);write(86,137,'LIGHT',on?'#59ffd2':'#ff9a52',10)
-  return ['One number: only an average','Four numbers: which side is it from','Nine numbers: a little sharper'][stage]
+  // The real light, and a ball standing in it.
+  const cy=68,left=50,right=272
+  for(const [d,l] of lamps){const x=Math.round(left+44*d[0]),y=Math.round(cy+44*d[1]);ray(x,y,left+33*d[0],cy+33*d[1],1,'#ffe9a8',l>.5?4:2);disc(x,y,l>.5?8:4,'#ffe9a8');disc(x,y,l>.5?5:2,'#ffffff')}
+  ball(left,cy,28,n=>shade(all+lamps.reduce((s,[d,l])=>s+l*Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]),0)))
+  write(left,117,'REAL LIGHT','#ffedab',10)
+  const wide=24,high=16,dots=on?0:Math.floor(wide*high*clamp((time-2200)/8400))
+  if(time<2200)write(170,70,'HOW TO SAVE IT?','#ffedab',12)
+  else if(on){
+   // Nine shapes. Each has a light end and a dark end, and its number says how much of it goes in.
+   order.forEach((i,k)=>{
+    const x=112+k%3*44,y=30+Math.floor(k/3)*34,sign=i===0||i===2||i>3?1:-1
+    if(!has.includes(i)){ring(x-10,y,10,'#4b3b72',2,.35);return}
+    ball(x-10,y,10,n=>{const v=clamp(.5+.5*sign*basis(n)[i]/top[i]);return blend([38,34,92],[255,232,170],i?v:1)})
+    const n=Math.round(20*parts[i]*sign*top[i]);write(x+13,y+4,(n>0?'+':'')+n,'#59ffd2',10)
+    if(k<4&&time<starts[k]+1500||k>3&&time<10900)ring(x-10,y,13,'#59ffd2',2,.2)
+   })
+  }else for(let k=0;k<dots;k++){
+   // The whole picture: one number for every direction around the ball.
+   const i=k%wide,j=Math.floor(k/wide),a=(i+.5)/wide*6.283+1.57,b=((j+.5)/high-.5)*3.14,d=[Math.cos(a)*Math.cos(b),Math.sin(b),-Math.sin(a)*Math.cos(b)]
+   const v=.16+lamps.reduce((s,[q,l])=>s+l*Math.max(0,q[0]*d[0]+q[1]*d[1]+q[2]*d[2])**10*1.4,0);rect(98+i*5.4,24+j*5.4,4,4,rgb([255,232,196].map(c=>c*clamp(v))))
+  }
+  // The ball put together again from what was saved.
+  const count=on?has.length:dots
+  if(on?count:dots===wide*high)ball(right,cy,28,on?n=>{const b=basis(n);return shade(has.reduce((s,i)=>s+parts[i]*b[i],0))}:n=>shade(all+lamps.reduce((s,[d,l])=>s+l*Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]),0)))
+  else{ring(right,cy,28,'#4b3b72',2,.12);if(time>2200)write(right,cy+4,'?','#a79fbd',14)}
+  write(right,117,'REBUILT','#ffedab',10)
+  if(time>=2200)workBar('NUMBERS',count,wide*high,on)
+  const ask=!on||time<2200?'':time<4200?'1. HOW BRIGHT?':time<5900?'2. FROM ABOVE OR BELOW?':time<7600?'3. FROM LEFT OR RIGHT?':time<9200?'4. FROM FRONT OR BACK?':time<11000?'5 TO 9. FINER SHAPES':time<13200?'9 NUMBERS, SAME LOOK':'LIGHT MOVES, NUMBERS CHANGE'
+  if(ask)write(170,13,ask,'#59ffd2',10);else if(time>2200)write(170,13,time<10600?'A NUMBER PER DIRECTION':'SAME LOOK, 384 NUMBERS','#ff9a52',10)
+  return time<2200?'Light comes from all around the ball':!on?'Save how bright it is in every direction':time<4200?'Only how bright: the same all over':time<9200?'Each shape adds one side':time<11000?'Finer shapes for the details':time<13200?'Nine numbers rebuild the light':'The numbers follow the light'
  },
- beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'Nine simple shapes added up make the three lamps stand out a little more'})},
+ beat:t=>({say:t<2200?'Light falls on a ball from several sides. A level can have thousands of places like this. How do you save the light of one of them?':t<4200?'Without: save a number for every direction. With: ask a few simple questions. The first is how bright it is, and the ball is the same all over':t<9200?'With: each new question is a simple shape with a light end and a dark end. Its number says how much of that shape to mix in. A minus turns it around':t<11000?'With: five finer shapes, mixed in the same way, get the details right':t<13200?'Both balls on the right look like the real one. Without: it took 384 numbers. With: 9':'The lamp moves. With: the nine numbers change, the shapes stay the same, and the ball still fits'})},
 'Image-Based Lighting (IBL)':{plainFirst:true,still:8500,loop:14400,
  draw(on,time){
   if(noted)return

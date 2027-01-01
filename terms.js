@@ -2,6 +2,7 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'Bent Normals':'updated',
+ 'Spherical Harmonics (SH) Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -711,9 +712,9 @@ const words={
  versus:{'Normal Maps':'fake small bumps in the surface. Bent normals say where light can come from.','Ambient Occlusion (AO)':'says how much is open. The bent normal also says in which direction.'}},
 'Spherical Harmonics (SH) Lighting':{
  is:'Squeeze the light from all directions into a few numbers.',
- why:'Soft light changes slowly from one side to the other, so you don’t need a whole picture to remember it. A few simple shapes, added up in the right amounts, come very close. With 9 numbers for each colour, a soft surface looks almost exactly right.',
+ why:'A level has thousands of places where the game wants to remember the light from every direction. Saving a whole picture for each place takes far too much room.\nSo use the same nine shapes everywhere, and only save how much of each to mix in. The first is the same all over: how bright is it? The next three each have a light end and a dark end: above or below, left or right, front or back. A minus turns a shape around. Five finer shapes do the rest. Mix them together, and a matt ball looks almost as it does in the real light.\nFor coloured light you need nine numbers each for red, green and blue.',
  seen:['Describing a song by its bass, middle and treble','A weather report: “bright from the south, dull from the north”'],
- when:'It is how most light probes store their light, because it is tiny and quick. Sharp light and reflections get lost, since only soft shapes fit. A very strong lamp can make the opposite side too dark.',
+ when:'Use it where a game saves light at many points in a level. It is tiny and quick. Sharp light and reflections get lost, since only soft shapes fit. A very strong lamp can make the opposite side too dark.',
  prompt:'Store our light probes as spherical harmonics. Project the surroundings onto 9 coefficients per colour channel (L2), apply the cosine lobe factors (π, 2π/3, π/4), and evaluate them with the surface normal in the shader. Offer L1 with 4 coefficients for low-end devices. Apply a little windowing to hide ringing from strong lamps, and never let the result go below zero.',
  versus:{'Light Probes':'are the points in the level. This is how each one writes down its light.','Image-Based Lighting (IBL)':'keeps the whole picture, so shiny things work too.'}},
 'Image-Based Lighting (IBL)':{
