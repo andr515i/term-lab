@@ -2907,7 +2907,7 @@ const scenes={
   const come=on?eased(time,4800,5900):0,fill=on?eased(time,8000,8900):0,gold=on?eased(time,11800,12700):0,x=Math.round(330-60*come),tone=blend([1,1,1],[1.15,.84,.34],gold),step=v=>Math.round(v*8)/8
   for(let y=0;y<142;y+=2)rect(0,y,320,2,rgb(blend([30,26,48],[52,46,74],y/142)))
   const main=clamp((time-400)/600)
-  still(['card fox',step(main),step(fill),step(gold)].join(),()=>litFox((n,c,px)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15*clamp((205-px)/70)*step(main),b=facingLight(n,[.9,-.1,.5])*.85*step(fill)*clamp((px-110)/90),t=blend([1,1,1],[1.15,.84,.34],step(gold));return c.map((v,i)=>Math.min(255,v*(.06+k*[1,.95,.85][i]+b*t[i])))}))
+  still(['card fox',step(main),step(fill),step(gold)].join(),()=>litFox((n,c,px)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15*clamp((205-px)/70)*step(main),b=facingLight(n,[.9,-.1,.5])*.85*step(fill)*clamp((px-110)/90),t=blend([1,1,1],[1.15,.84,.34],step(gold));return c.map((v,i)=>Math.min(255,v*(.1+k*[1,.95,.85][i]+b*t[i])))}))
   filmLamp(18,30,1,'#fff3d0')
   // The card: a plain white board. It makes no light of its own.
   if(come)for(let y=0;y<100;y++){const s=y*.12,c=blend([.3,.28,.4],[1,1,1],eased(time,6600,7200));rect(x+s,4+y,16,1,rgb(blend([250,250,252],[255,190,70],gold).map((v,i)=>v*c[i])));rect(x+s+16,4+y,3,1,'#6a5a90')}

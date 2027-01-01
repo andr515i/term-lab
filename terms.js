@@ -776,7 +776,7 @@ const words={
  is:'A pale board, or a weak lamp, that puts a little light into the dark side.',
  why:'One strong lamp leaves the other side black, and you lose half the face. But a lot of its light flies past and is wasted. A white board on the dark side catches that light and throws it back softly. The board makes no light itself. The shadow stays a shadow, but you can see into it.\nThe light takes the colour of the board, so a gold one makes the face warmer. In a game you often use a weak, soft lamp in its place.',
  seen:['Photographers holding a big silver or gold disc','Faces that glow from below when someone reads a book in the sun'],
- when:'Use it for portraits and dialogue. Keep it clearly weaker than the main lamp, or the face goes flat. For drama and horror, leave it out.',
+ when:'Use it for portraits and dialogue. Keep it clearly weaker than the main lamp, or the face has no light and dark side and looks flat. For drama and horror, leave it out.',
  prompt:'Add a fill light to the character shot. Use a large soft area light, 1.5 × 1 m, on the dark side at chest height, at 25% of the main light’s strength, with no shadow and no shine. Take its colour from the ground or the nearest wall. Add a slider for the ratio between main and fill from 1:1 to 16:1, and let me switch it off to compare.',
  versus:{'Three-Point Lighting':'uses a fill as its second lamp.','Color Bleeding':'does the same without anyone planning it.'}},
 'Light Portals':{
