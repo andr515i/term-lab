@@ -2695,26 +2695,44 @@ const scenes={
   return time<2900?'Take a picture of the place':time<6000?'Every part of the picture is a lamp':time<7000?'Light from all around':late?(time<11300?'New place, new picture':'The fox belongs here too'):'Now it belongs here'
  },
  beat:t=>({say:t<1600?'The fox stands in a sunset but gets plain grey light. It looks pasted in':t<2900?'Take a picture of everything around the fox':t<6000?'Now the picture is the lamp. Its orange side lights the fox from the right, its sky from above, its grass from below':t<9200?'Every side of the fox has the colour it faces, so it belongs in this place':'Another place, another picture, and the light on the fox changes with it'})},
-'HDRI Environment Lighting':{plainFirst:true,still:3300,
+'HDRI Environment Lighting':{plainFirst:true,still:11700,loop:17000,
  draw(on,time){
   if(noted)return
-  const turn=.9*Math.sin(time/4800*6.283),sx=160+118*turn,l=[Math.sin(turn*1.2)*.9,-.75,.35]
-  // The picture used as a lamp, across the top. Clouds and sun are both plain white in it.
-  squares(2,(x,y)=>{const u=x-sx+160,cloud=Math.exp(-(((u-60)/34)**2+((y-26)/9)**2))+Math.exp(-(((u-250)/40)**2+((y-20)/8)**2))+Math.exp(-(((u+50)/38)**2+((y-24)/8)**2))+Math.exp(-(((u-370)/36)**2+((y-26)/8)**2));return blend(blend([74,132,214],[160,204,240],y/46),[255,255,255],clamp(cloud*1.4))},0,46)
-  disc(Math.round(sx),24,8,'#ffffff');rect(0,46,320,2,'#120d26')
-  const strong=on?1:.0,base=on?.3:.62
-  for(let y=48;y<142;y+=2)rect(0,y,320,2,rgb(y<92?blend([120,128,150],[176,176,184],(y-48)/44).map(v=>v*(on?.62:1)):[196,186,176].map(v=>v*(base*.85+strong*.72))))
-  const block=[[110,118,22],[214,120,20]]
-  for(const [x,y,r] of block){
-   if(on)for(let k=0;k<60;k++){const u=k/60;ctx.save();ctx.globalAlpha=.55;disc2(x-l[0]*r*2.6*u,y+r*.55+u*12,r*(1-u*.25),'#231f38',.3,k);ctx.restore()}
-   else for(let j=-5;j<6;j++){const h=Math.sqrt(25-j*j)*r/5*.95;rect(x-h,y+r*.82+j*.7,h*2,1,'rgba(40,34,60,.16)')}
+  // A photo of the whole sky, bent around the scene like a dome. It is the only lamp.
+  const turn=1.35*eased(time,12700,15600),sun=-2.25+turn,cloud=-1.1+turn,photo=on&&time>=2400&&time<6900?time<3700?1:time<5300?2:3:1,dark=[1,.22,.02][photo-1],shown=eased(time,300,1500)
+  const at=(a,q)=>[160+158*q*Math.cos(a),118+112*q*Math.sin(a)],puffs=[[cloud,.17],[cloud+.22,.12],[cloud-1.95,.12],[cloud-2.2,.1]]
+  rect(0,0,320,142,'#17112e')
+  const soft=eased(time,8900,9900),hard=on?eased(time,10500,11200):0,l=[Math.cos(sun),Math.sin(sun),.35],ground=.14+(on?.3:.56)*soft+.5*hard
+  squares(2,(x,y)=>{
+   const q=Math.hypot((x-160)/158,(y-118)/112);if(q>1)return
+   if(q<.7)return blend([86,92,120],[140,146,168],y/118).map(v=>v*(.2+.5*soft+.12*hard))
+   const a=Math.atan2((y-118)/112,(x-160)/158);if(a>-Math.PI+shown*Math.PI)return
+   const [sx,sy]=at(sun,.85);if(Math.hypot(x-sx,y-sy)<9)return [255,255,255]
+   const c=clamp(puffs.reduce((s,[p,w])=>s+1.5*Math.exp(-(((a-p)/w)**2)-((q-.85)/.085)**2),0))
+   return blend([.16,.38,.8],[1,1,1],c).map(v=>toScreen(v*dark))
+  },0,118)
+  rect(0,118,320,24,'#120d26');rect(28,112,264,16,rgb([196,178,170].map(v=>v*ground)))
+  // A fox and a ball, lit by the photo alone.
+  const fx=128,bx=192,body=.2+(on?.5:.72)*soft
+  if(hard>0){ctx.save();ctx.globalAlpha=hard;groundShadow(fx,118,-l[0]*1.3,.3,()=>scaled(0,0,2,()=>paintFox(0,0,false,0)));ctx.restore()
+   for(let k=0;k<30;k++)disc2(bx-l[0]*k*1.5,118+k*.3,15-k*.2,`rgba(26,36,64,${.07*hard})`,.24)}
+  glaze(()=>scaled(fx,118,2,()=>paintFox(0,0,false,0)),x=>{const s=clamp(.5+(x-fx)/50*Math.sign(l[0]))*Math.min(1,Math.abs(l[0])*2)+.5*(1-Math.min(1,Math.abs(l[0])*2));return [1.05,1,.9].map(v=>v*(body+hard*s*.85))})
+  ball(bx,102,16,n=>{const s=facingLight(n,l);return [110,214,196].map(v=>Math.min(255,v*(body*(1-.25*n[1])+hard*s*.95)+hard*s**30*160))})
+  const [sx,sy]=at(sun,.85),[cx,cy]=at(cloud,.85)
+  // How bright each thing in the photo is said to be.
+  if(time>=6900&&time<12700){
+   ring(sx,sy,13,on?'#59ffd2':'#ff9a52',2,.2);ring(cx,cy,13,'#ffffff',2,.2);const [a,b]=at(sun,.6),[c,d]=at(cloud,.6);if(time<9000){
+   plate(a+4,b,on?'SUN 50 000':'SUN 1',on?'#59ffd2':'#ff9a52');plate(c,d,'CLOUD 1','#ffffff')}
   }
-  ball(110,118,22,n=>{const s=Math.max(0,facingLight(n,l)),a=base+.22*(-n[1]*.5+.5);return [236,150,84].map((v,k)=>Math.min(255,v*(a+strong*s*[1.05,.98,.85][k])))})
-  ball(214,120,20,n=>{const m=[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1],s=strong*facingLight(m,l)**70*3,q=clamp(-m[1]*.9+.35);return blend([150,142,140],[120,170,228],q).map(v=>Math.min(255,v*(on?.72:.95)+s*255))})
-  rect(118,51,84,14,'#120d26');write(160,62,on?'SUN = 50,000':'SUN = 1',on?'#59ffd2':'#ff9a52',10)
-  return on?'The real sun: strong light, clear shadows':'Sun no brighter than a cloud. Flat'
+  // Every part of the photo sends its light down.
+  const thin=clamp((time-8900)/800),strong=clamp((time-10300)/700)
+  if(time<12700&&thin){ray(cx,cy+8,bx+14,90,thin,'#ffffff',1);ray(...at(-1.57+.25,.78),164,84,thin,'#8fc4ff',1)}
+  if(time<12700&&strong)ray(sx+8,sy+8,fx-8,84,strong,on?'#ffe27a':'#ffffff',on?6:1)
+  const say=time<2400?'A PHOTO OF THE SKY, ALL AROUND':time<6900?(on?['','PHOTO 1: NORMAL','PHOTO 2: DARK','PHOTO 3: VERY DARK'][photo]:'ONE NORMAL PHOTO'):time<8900?(on?'SUN MUCH BRIGHTER THAN CLOUD':'SUN JUST AS WHITE AS CLOUD'):time<12700?'THE PHOTO IS THE ONLY LAMP':'TURN THE PHOTO'
+  plate(160,140,say,on?'#59ffd2':'#ff9a52')
+  return time<2400?'A photo of the sky goes all around':time<6900?(!on?'Sun and cloud are both plain white':photo<2?'Sun and cloud are both plain white':photo<3?'Darker: the cloud turns grey':'Very dark: only the sun is left'):time<8900?(on?'So the sun must be far brighter':'So the sun counts like a cloud'):time<10300?'Every part of the photo shines':time<12700?(on?'The sun in the photo throws shadows':'Flat light, no shadows'):on?'The shadows turn with the photo':'Still flat'
  },
- beat:()=>({say:'In a normal photo, sun and cloud are the same white. An HDRI keeps how bright the sun really is, so turning the sky turns the shadows'})},
+ beat:t=>({say:t<2400?'There is no lamp in this scene. A photo of the sky goes all around it, and the photo will be the lamp':t<6900?'In a normal photo, sun and cloud are both plain white. With: take darker photos too. The cloud fades, the sun stays white, so now you know how much brighter it is':t<8900?'Without: the photo says that the sun is as bright as the cloud. With: all the photos together remember the real brightness':t<12700?'Now every part of the photo shines on the scene. Without: the sun gives no more than a cloud. With: its strong light makes a bright side and a shadow':'Turn the photo. With: the light and the shadows turn with it, because the photo is the lamp'})},
 'Physical Sun & Sky':{plainFirst:true,still:3500,
  draw(on,time){
   if(noted)return

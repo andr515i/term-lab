@@ -3,6 +3,7 @@
 const changed={
  'Bent Normals':'updated',
  'Spherical Harmonics (SH) Lighting':'updated',
+ 'HDRI Environment Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -726,7 +727,7 @@ const words={
  versus:{'HDRI Environment Lighting':'uses a picture that also knows how bright the sun really is.','Sky Light':'is the same idea with only the sky.','Reflection Probes':'are such pictures taken in many places in a level.'}},
 'HDRI Environment Lighting':{
  is:'Light from a 360-degree picture that remembers how bright things really are, sun included.',
- why:'In a normal photo, a cloud and the sun are both plain white, though the sun is thousands of times brighter. An HDRI is made from many photos, dark to bright, so that difference is kept. Then its sun can throw a real shadow.',
+ why:'You can light a scene with a photo of the sky: wrap it all around, and let every part of it shine like a lamp. But in a normal photo a cloud and the sun are both plain white, though the sun is thousands of times brighter. So its sun gives no more light than a cloud, and everything looks flat.\nTake more photos of the same sky, darker and darker. In a very dark one the cloud is gone and only the sun is still white, so you know how much brighter it is. Put together, they make one picture that remembers the real brightness. That is an HDRI, short for high dynamic range image. Its sun gives strong light and real shadows.',
  seen:['The three photos your phone takes and mixes when you shoot against the light','Sunglasses, which let you see which part of a white sky is the sun'],
  when:'The quickest way to a believable look for product shots and test scenes. Many are free online. The background and the light belong together, so don’t mix it with a different sky. In a game, the sun is usually taken out and made its own light, or there are no sharp shadows.',
  prompt:'Light this scene with an HDRI. Load a 4K .hdr or .exr file as linear values, without clamping. If one spot is far brighter than the rest, take it out and replace it with a directional light of the same direction, colour and strength, so shadows are sharp. Use the rest as image-based light. Add sliders for rotation and exposure, and an option to blur or hide the background.',
