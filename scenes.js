@@ -2621,11 +2621,11 @@ const scenes={
   rect(0,0,320,142,'#17112e')
   // The real light, and a ball standing in it.
   const cy=68,left=50,right=272
-  for(const [d,l] of lamps){const x=Math.round(left+44*d[0]),y=Math.round(cy+44*d[1]);ray(x,y,left+33*d[0],cy+33*d[1],1,'#ffe9a8',l>.5?4:2);disc(x,y,l>.5?8:4,'#ffe9a8');disc(x,y,l>.5?5:2,'#ffffff')}
+  for(const [d,l] of lamps){const x=Math.round(left+44*d[0]),y=Math.round(cy+44*d[1]);disc(x,y,l>.5?8:5,'#ffe9a8');disc(x,y,l>.5?5:3,'#ffffff')}
   ball(left,cy,28,n=>shade(all+lamps.reduce((s,[d,l])=>s+l*Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]),0)))
   write(left,117,'REAL LIGHT','#ffedab',10)
   const wide=24,high=16,dots=on?0:Math.floor(wide*high*clamp((time-2200)/8400))
-  if(time<2200)write(170,70,'HOW TO SAVE IT?','#ffedab',12)
+  if(time<2200)write(162,70,'HOW TO SAVE THIS LIGHT?','#ffedab',10)
   else if(on){
    // Nine shapes. Each has a light end and a dark end, and its number says how much of it goes in.
    order.forEach((i,k)=>{
@@ -2646,11 +2646,11 @@ const scenes={
   else{ring(right,cy,28,'#4b3b72',2,.12);if(time>2200)write(right,cy+4,'?','#a79fbd',14)}
   write(right,117,'REBUILT','#ffedab',10)
   if(time>=2200)workBar('NUMBERS',count,wide*high,on)
-  const ask=!on||time<2200?'':time<4200?'1. HOW BRIGHT?':time<5900?'2. FROM ABOVE OR BELOW?':time<7600?'3. FROM LEFT OR RIGHT?':time<9200?'4. FROM FRONT OR BACK?':time<11000?'5 TO 9. FINER SHAPES':time<13200?'9 NUMBERS, SAME LOOK':'LIGHT MOVES, NUMBERS CHANGE'
+  const ask=!on||time<2200?'':time<4200?'1. HOW BRIGHT?':time<5900?'2. FROM ABOVE OR BELOW?':time<7600?'3. FROM LEFT OR RIGHT?':time<9200?'4. FROM FRONT OR BACK?':time<11000?'5 TO 9. FINER SHAPES':time<13200?'9 NUMBERS, ALMOST THE SAME LOOK':'LIGHT MOVES, NUMBERS CHANGE'
   if(ask)write(170,13,ask,'#59ffd2',10);else if(time>2200)write(170,13,time<10600?'A NUMBER PER DIRECTION':'SAME LOOK, 384 NUMBERS','#ff9a52',10)
   return time<2200?'Light comes from all around the ball':!on?'Save how bright it is in every direction':time<4200?'Only how bright: the same all over':time<9200?'Each shape adds one side':time<11000?'Finer shapes for the details':time<13200?'Nine numbers rebuild the light':'The numbers follow the light'
  },
- beat:t=>({say:t<2200?'Light falls on a ball from several sides. A level can have thousands of places like this. How do you save the light of one of them?':t<4200?'Without: save a number for every direction. With: ask a few simple questions. The first is how bright it is, and the ball is the same all over':t<9200?'With: each new question is a simple shape with a light end and a dark end. Its number says how much of that shape to mix in. A minus turns it around':t<11000?'With: five finer shapes, mixed in the same way, get the details right':t<13200?'Both balls on the right look like the real one. Without: it took 384 numbers. With: 9':'The lamp moves. With: the nine numbers change, the shapes stay the same, and the ball still fits'})},
+ beat:t=>({say:t<2200?'Light falls on a ball from several sides. A level can have thousands of places like this. How do you save the light of one of them?':t<4200?'Without: save a number for every direction. With: ask a few simple questions. The first is how bright it is, and the ball is the same all over':t<9200?'With: each new question is a simple shape with a light end and a dark end. Its number says how much of that shape to mix in. A minus turns it around':t<11000?'With: five finer shapes, mixed in the same way, get the details right':t<13200?'Without: the rebuilt ball looks just like the real one, for 384 numbers. With: it looks almost the same, for 9':'The lamp moves. With: the nine numbers change, the shapes stay the same, and the ball still fits'})},
 'Image-Based Lighting (IBL)':{plainFirst:true,still:8500,loop:14400,
  draw(on,time){
   if(noted)return
