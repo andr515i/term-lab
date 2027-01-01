@@ -2874,8 +2874,8 @@ const scenes={
    lightUp(()=>{rect(0,0,320,142,'#a692b8');for(let x=4;x<320;x+=26)rect(x,0,2,98,'#9682aa');rect(0,98,320,44,'#7c6078')},(x,y)=>{const k=lit?1.25/(1+((x-from)**2+(y-60)**2)/9000):0,m=.3/(1+((x-104)**2+(y-60)**2)/2200);return [.07,.08,.14].map((v,i)=>v+c[i]*k+(evening?warm:cold)[i]*m)})
    // The window, with the moon or the evening sun in it.
    rect(82,28,44,50,'#d6cce8');rect(85,31,38,44,evening?'#ff9a52':'#1c2c66');if(evening)rect(85,58,38,17,'#ffc46a');disc(104,evening?60:46,9,evening?'#fff0b0':'#eef4ff');rect(103,31,2,44,'#d6cce8');rect(85,52,38,2,'#d6cce8')
-   glaze(()=>{ctx.translate(fx,112);ctx.scale(-1,1);scaled(0,0,2,()=>paintFox(0,0,false,0))},x=>{const s=clamp(.5+side*(x-fx)/46);return lit?c.map(v=>.1+v*(.12+s*1.05)):[.2,.22,.34]})
-   if(lit){ctx.globalAlpha=.4;for(let k=0;k<56;k++)rect(fx-side*k*1.1-2,111+k*.1,3,4-k*.05,'#120d26');ctx.globalAlpha=1}
+   glaze(()=>{ctx.translate(fx,106);ctx.scale(-1,1);scaled(0,0,2,()=>paintFox(0,0,false,0))},x=>{const s=clamp(.5+side*(x-fx)/46);return lit?c.map(v=>.1+v*(.12+s*1.05)):[.2,.22,.34]})
+   if(lit){ctx.globalAlpha=.4;for(let k=0;k<56;k++)rect(fx-side*k*1.1-2,105+k*.1,3,4-k*.05,'#120d26');ctx.globalAlpha=1}
   })
   const fade=(u,a,b)=>{a();if(u>0){ctx.save();ctx.globalAlpha=u;b();ctx.restore()}}
   const light=eased(time,3700,4500),dusk2=eased(time,12600,13400),gel=eased(time,13900,14700),close=Math.min(eased(time,8600,9300),1-eased(time,11700,12300))
@@ -2897,7 +2897,7 @@ const scenes={
   }
   const say=time<2600?'MOON ALONE: TOO DARK':time<5400?(on?'FILM LAMP ON THE WINDOW SIDE':'FILM LAMP ON ANY SIDE'):time<8600?(on?'SAME SIDE, SAME COLOUR AS THE MOON':'OTHER SIDE, OTHER COLOUR'):time<12300?(on?'THE MOON SEEMS TO DO IT':'WHERE DOES THAT COME FROM?'):time<13900?'NOW IT IS EVENING OUTSIDE':on?'SO THE LAMP TURNS ORANGE TOO':'STILL THE WRONG SIDE'
   if(close===1){if(!on){plate(296,78,'?','#ff9a52');ray(312,90,fx+66,98,clamp((time-9300)/500),'#ffb45a',4)}else for(let k=0;k<=12*clamp((time-9300)/700);k++)rect(84+k*7,44+k*3.4,4,4,'#cfe0ff')}
-  plate(160,133+5*close,say,on||time<2600?'#59ffd2':'#ff9a52')
+  plate(close>.5?214:160,close>.5?18:133,say,on||time<2600?'#59ffd2':'#ff9a52')
   return time<2600?'The moon is too weak to film by':time<5400?'A film lamp helps, outside the shot':time<8600?(on?'Lamp and moon agree':'Lamp and moon don’t agree'):time<12300?(on?'The viewer believes it':'The viewer sees no reason for it'):time<13900?'The window changes':on?'The lamp follows the window':'Nothing there explains the light'
  },
  beat:t=>({say:t<2600?'A room at night. The only light is the moon in the window, and it is too weak to film by':t<5400?'A strong film lamp comes to help. It stands outside the shot, so the viewer never sees it':t<8600?'Without: the light comes from the right and is orange, but the moon is on the left and pale blue. With: the lamp stands on the side of the window and is blue like the moon':t<12300?'This is what the viewer gets to see. Without: bright light from the right, and nothing there that makes it. With: you see a window, and blue light from that side, so you believe the moon is doing it':'Outside it turns to evening. With: the lamp gets the colour of the evening sun. Without: it still comes from the wrong side'})},
