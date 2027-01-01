@@ -2374,40 +2374,56 @@ const scenes={
   return time<3500?'Stickers cover everything you see':time<5800?'One sticker looks around':time<7900?'This one can’t see the red wall':time<9300?'All stickers fill in what they found':time<11000?'Blended, they are soft light':time<11600?'A box drops in':time<13600?'It gets its own stickers':'Now it catches the red light too'
  },
  beat:t=>({say:t<1700?'A lamp shines on a red wall. Some of that red light should reach the rest of the room':t<3500?'The game puts flat round stickers on everything you can see. They are still empty':t<5800?'One sticker looks around. The red wall is close, so it finds a lot of red, and remembers it':t<7900?'This one sits on the far side of the ball. It only finds grey':t<9300?'Every sticker does this, and fills with the light it found':t<11000?'The edges are blended away. In a game you never see the stickers, only the soft light':t<11600?'Something new lands in the room':'New things get stickers at once, and those look around too. Nothing has to be prepared'})},
-'Voxel GI (VXGI)':{plainFirst:true,still:2400,
+'Voxel GI (VXGI)':{plainFirst:true,still:10900,loop:16600,
  draw(on,time){
   if(noted)return
-  const cubes=on?clamp((time-1650)/500)*(1-clamp((time-3500)/400)):0,lit=on?smooth(clamp((time-2900)/500)):0
-  const fire=floorPatch(40,30,86),gem=floorPatch(284,24,84),tall=[[196,58,218,112]]
-  const paint=()=>{rect(0,0,320,142,'#b9a9ce');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#a897c0');rect(0,112,320,30,'#c09a9a');rect(12,62,58,50,'#6a4a58');rect(22,72,38,40,'#ff8a34');rect(30,84,22,28,'#ffe08a');rect(196,58,22,54,'#8f7bb0');for(let j=0;j<40;j++)rect(284-j*.28,72+j,2+j*.56,1,'#5affc8');scaled(126,113,2,()=>paintFox(0,0,false,0))}
-  // Fire and crystal shine by themselves, everything else needs their light.
-  const own=(x,y)=>x>=22&&x<60&&y>=72&&y<112||Math.abs(x-285)<(y-70)*.3&&y>70&&y<112
-  const light=(x,y)=>{
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),spot=[160,46],burn=1-between(12000,12300)
+  const cubes=on?clamp((time-1700)/800)*(1-clamp((time-9500)/700))+clamp((time-12500)/300)*(1-clamp((time-14000)/500)):0
+  // The glow starts at the spot that asked first, and later loses the orange of the fire.
+  const spread=(x,y)=>on?smooth(clamp((time-9400-Math.hypot(x-spot[0],y-spot[1])*4)/400)):0,warm=1-between(12900,13000)
+  const fire=floorPatch(40,30,86),gem=floorPatch(284,24,84)
+  const paint=()=>{
+   rect(0,0,320,142,'#b9a9ce');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#a897c0');rect(0,112,320,30,'#c09a9a');rect(12,62,58,50,'#6a4a58');rect(22,72,38,40,burn>.5?'#ff8a34':'#3a2a34')
+   if(burn>.5){rect(30,84,22,28,'#ffe08a')}else rect(28,104,26,8,'#5c4450')
+   for(let j=0;j<40;j++)rect(284-j*.28,72+j,2+j*.56,1,'#5affc8');scaled(160,113,2,()=>paintFox(0,0,false,0))
+  }
+  const own=(x,y)=>x>=22&&x<60&&y>=72&&y<112&&burn>.5||Math.abs(x-285)<(y-70)*.3&&y>70&&y<112
+  const light=(x,y,copied)=>{
    if(own(x,y))return [1,1,1]
-   const a=lit?bounced(fire,x,y,3600,x>=196&&x<218&&y>58?[]:tall)*lit*1.3:0,b=lit?bounced(gem,x,y,3000,x>=196&&x<218&&y>58?[]:tall)*lit:0
-   return [.17+a*1.1+b*.2,.15+a*.55+b*.95,.21+a*.22+b*.75]
+   const s=copied?0:spread(x,y),a=s?bounced(fire,x,y,3600)*s*warm*1.35:0,b=s?bounced(gem,x,y,3000)*s*1.05:0
+   return [.2+a*1.1+b*.2,.18+a*.5+b*1,.25+a*.18+b*.55]
   }
   if(!cubes)lightUp(paint,light)
   else develop(paint,(from,to)=>{
    const size=12
    for(let y=0;y<142;y++)for(let x=0;x<320;x++){
     const i=(y*320+x)*4,bx=Math.floor(x/size),by=Math.floor(y/size),done=chance(bx,by,4)<cubes*1.02
-    // Each cube takes one colour from the middle of its place in the room.
-    const px=done?Math.min(319,bx*size+6):x,py=done?Math.min(141,by*size+6):y,j=(py*320+px)*4,l=light(px,py),e=!done?1:x%size===0||y%size===size-1?.45:y%size<3?1.45:x%size>size-3?.8:1.12
+    // Each cube takes one colour from the middle of its place in the room. Only what shines by itself is bright in the copy.
+    const px=done?Math.min(319,bx*size+6):x,py=done?Math.min(141,by*size+6):y,j=(py*320+px)*4,l=light(px,py,done),e=!done?1:x%size===0||y%size===size-1?.45:y%size<3?1.45:x%size>size-3?.8:1.12
     for(let c=0;c<3;c++)to[i+c]=from[j+c]*l[c]*e+(done&&y%size<3?10:0);to[i+3]=255
    }
   })
-  if(on&&time>2200&&time<3500){
-   // Two wide feelers reach out from the fox. Far away they only need to look at big cubes.
-   const go=clamp((time-2200)/700)
-   for(const [a,c] of [[3.42,'255,160,80'],[-.42,'110,255,205'],[-1.57,'200,190,255']]){
-    fan(132,86,a,.3,112*go,`rgba(${c},.24)`)
-    for(const [d,s] of [[24,8],[46,16],[80,28]])if(d<112*go){const x=132+d*Math.cos(a),y=86+d*Math.sin(a);ctx.strokeStyle=`rgba(${c},1)`;ctx.lineWidth=2;ctx.strokeRect(Math.round(x-s/2),Math.round(y-s/2),s,s)}
+  if(on&&time>4200&&time<9500){
+   // One spot on the wall looks two ways. Near it the cubes it checks are small, far away big ones are enough.
+   const found=[]
+   for(const [at,to,color,label,wide] of [[4700,[41,92],'#ff9a3c','ORANGE',40],[6800,[285,92],'#5affc8','GREEN',40]]){
+    const go=clamp((time-at)/1200),back=clamp((time-at-1500)/600),dx=to[0]-spot[0],dy=to[1]-spot[1],far=Math.hypot(dx,dy);if(back===1)found.push(color)
+    if(go<=0||time>at+2300)continue
+    fan(...spot,Math.atan2(dy,dx),.17,far*go,'rgba(255,246,218,.22)')
+    for(const [u,s] of [[.2,12],[.48,24],[1,wide]])if(go>=u){
+     const x=Math.round(spot[0]+dx*u-s/2),y=Math.round(spot[1]+dy*u-s/2);if(u===1)rect(x,y,s,s,color);else{ctx.save();ctx.globalAlpha=.8;rect(x,y,s,s,'#2b2048');ctx.restore()}
+     for(const q of [[x,y,s,2],[x,y+s-2,s,2],[x,y,2,s],[x+s-2,y,2,s]])rect(...q,'#fff6da')
+    }
+    if(go===1)plate(to[0],to[1]-26,label,color)
+    if(back>0&&back<1){const u=1-back,x=Math.round(spot[0]+dx*u),y=Math.round(spot[1]+dy*u);disc(x,y,6,'#120d26');disc(x,y,5,color)}
    }
+   askSpot(...spot,[found[0],found[1]]);if(!found.length)write(spot[0],spot[1]-16,'?','#ffffff',14)
   }
-  return !on||time<1650?'Fire and crystal light nothing up':time<2200?'The room is copied in cubes':time<2900?'Wide feelers look for bright cubes':'Their colours light the room'
+  if(time<1700)return 'Fire and crystal light nothing up'
+  if(!on)return time<12000?'Fire and crystal light nothing up':'The fire is out, nothing else changes'
+  return time<4200?'The room is copied in cubes':time<6900?'What light comes from over there?':time<9300?'And from the other side?':time<12000?'Every spot does this':time<12500?'The fire goes out':time<14000?'So its cubes go dark':'And the orange glow is gone'
  },
- beat:t=>({say:t<2200?'The game keeps a rough copy of the room, made of cubes. Each cube knows its colour and light':t<2900?'From each spot, wide cones feel through the cubes. The further away, the bigger the cubes they check':'Now the fire and the crystal light up everything around them'})},
+ beat:t=>({say:t<1700?'The fire and the crystal shine, but the room around them stays dark':t<4200?'The game makes a rough copy of the room out of cubes. Each cube remembers how much light it gives off. Fire cubes are bright, wall cubes dark':t<6900?'One spot on the wall wants to know what light reaches it. It checks small cubes close by and bigger ones further away. The last one is orange, and that colour comes back':t<9300?'It asks the other way too, and finds green. Three cubes per direction is very little work':t<12000?'Every spot does this and gets its own mix. You never see the cubes, only the glow':t<14000?'The fire goes out. The cubes are made again, and now the fire cubes are dark':'The spots ask again and find no orange, so that glow is gone'})},
 'Screen-Space GI (SSGI)':{plainFirst:true,still:2100,
  draw(on,time){
   if(noted)return

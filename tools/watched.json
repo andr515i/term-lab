@@ -233,5 +233,16 @@
    "A new box gets its own stickers and catches the red too"
   ],
   "told": "A viewer retold every step and why: only the discs gather light, and are then smoothed together. Unclear: that one sees two stickers and then suddenly all of them, and whether the discs are real things in the room. The stickers on the red wall were added later. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Voxel GI (VXGI)": {
+  "fingerprint": "2cc432c5d6",
+  "steps": [
+   "Fire and crystal light nothing",
+   "The room is copied in cubes that know what shines",
+   "One spot checks small cubes nearby and bigger ones further away, finds orange, then green",
+   "Every spot does it, so the room glows",
+   "The fire goes out, its cubes go dark, the orange glow goes too"
+  ],
+  "told": "Two viewers retold the steps: the room is cut into blocks, a spot searches them and collects colours. The first found it wrong that the cubes stayed orange after the fire went out, so that was changed before the second. Unclear to the second: why blocks at all, what the ring is, and how one ring lights the whole wall. The words answer the first and the last. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

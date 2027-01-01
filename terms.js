@@ -4,6 +4,7 @@ const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Radiance Cache':'updated',
  'Surfel GI':'updated',
+ 'Voxel GI (VXGI)':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -663,10 +664,10 @@ const words={
  prompt:'Show colour bleeding in the test room. Use the engine’s global illumination with at least 2 bounces, and make sure the bounced light is multiplied by the surface colour. Keep wall colours at 80% brightness or less, so light fades with each bounce. Build a white room with one red and one green wall, a white ball and a box, and compare it with GI off.',
  versus:{'Global Illumination (GI)':'is all of the bounced light. This is the colour it brings along.','Bounce Card / Fill Light':'uses the same thing on purpose, with a white or gold board.'}},
 'Voxel GI (VXGI)':{
- is:'The game copies the world in rough cubes, and lets light find its way through those instead.',
- why:'The real world has millions of tiny triangles, too many to ask about light. A copy made of cubes is much simpler. To light a spot, wide cones feel through the cubes, and the further they reach, the bigger the cubes they can use.',
+ is:'The game keeps a rough copy of the room made of cubes, and looks for light in that copy.',
+ why:'A fire should give the wall around it an orange glow. To know how much, every spot on the wall has to look around the room. The real room is made of millions of tiny parts, too many to check.\nA copy made of cubes is much simpler. Each cube remembers how much light it gives off, and in which colour. A spot checks small cubes close by, and bigger and bigger ones further away. A few cubes per direction are enough to find the fire.\nWhen the fire goes out, its cubes go dark, and the glow disappears too. In a game you never see the cubes, only the glow. A voxel is a cube in a 3D grid, and GI means global illumination: counting light that bounced or came from glowing things.',
  seen:['Planning a room with building blocks before buying furniture','Squinting at a picture to see only its big shapes'],
- when:'It works without special graphics hardware, and follows moving lights. It takes a lot of memory, and light leaks through walls thinner than a cube. Many newer games use traced rays instead.',
+ when:'It follows moving lights, and runs on older graphics cards too. It takes a lot of memory, and light leaks through walls thinner than a cube. Many newer games follow lines of light through the real room instead (ray tracing).',
  prompt:'Add voxel cone tracing for global illumination. Keep a 3D texture of 128×128×128 around the camera with cubes of 0.25 m at the closest level, and 3 more levels that each cover twice the size. Write lit colour and opacity into it, then build mipmaps. Per pixel, trace 6 wide cones for soft light and 1 narrow cone for reflections. Add a debug view that shows the cubes.',
  versus:{'Surfel GI':'covers the surfaces with round stickers instead of filling space with cubes.','Lumen-style Hybrid GI':'uses a different rough copy of the world, and only when the screen doesn’t have the answer.'}},
 'Screen-Space GI (SSGI)':{
