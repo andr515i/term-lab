@@ -228,6 +228,8 @@ function step(travel,stride,swing){
  return {x:(k+.5+u*u*(3-2*u))*stride,lift:Math.sin(Math.PI*u)}
 }
 const smooth=u=>u*u*(3-2*u)
+// 0 before from, 1 after to, and a soft start and stop in between.
+const eased=(time,from,to)=>smooth(clamp((time-from)/(to-from)))
 // The box the player would see, with the rest of the world dimmed.
 function cameraBox(left,top,w,h){
  actor('camera',left,top,()=>{
@@ -2572,24 +2574,41 @@ const scenes={
   return !on?(x>edge?'Bright as day, deep in a cave':'Out in the open'):x<edge-10?'Sees the whole sky':x<176?'The roof hides some of the sky':'Hardly any sky left, so it is dark'
  },
  beat:t=>({say:t<1360?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
-'Bent Normals':{plainFirst:true,still:3300,
+'Bent Normals':{plainFirst:true,still:13800,loop:15800,
  draw(on,time){
   if(noted)return
-  // Orange sky on the left, blue on the right. An overhang hides part of it from the ground.
-  const wall=[214,38,300,112],roof=[150,24,300,40],boxes=[wall,roof],sky=a=>{const u=clamp(.5+.5*Math.cos(a));return blend([255,150,70],[70,120,255],u)}
-  for(let x=0;x<320;x+=2)rect(x,0,2,112,rgb(blend([232,128,84],[74,104,206],x/320)))
-  rect(wall[0],wall[1],106,74,'#4b3b66');rect(roof[0],roof[1],170,16,'#5f4c80');rect(roof[0],roof[1],170,3,'#8577b8')
-  const open=x=>{let n=0,dx=0,dy=0;const c=[0,0,0];for(let k=0;k<25;k++){const a=-Math.PI+(k+.5)*Math.PI/25;if(clear(x,111,x+260*Math.cos(a),111+260*Math.sin(a),boxes)){n++;dx+=Math.cos(a);dy+=Math.sin(a);sky(a).forEach((v,i)=>c[i]+=v)}}return {share:n/25,angle:Math.atan2(dy,dx),n}}
-  for(let x=0;x<320;x+=2){
-   const o=x<212?open(x):{share:.04,angle:-1.57},c=sky(on?o.angle:-Math.PI/2);rect(x,112,2,30,rgb(c.map(v=>v*(.12+.95*o.share))));rect(x,112,2,3,rgb(c.map(v=>v*(.2+1.15*o.share))))
+  // A spot under a balcony. Low down the sky is orange, straight up it is blue.
+  const roof=[118,36,320,52],wall=[300,36,320,112],boxes=[roof,wall],spot=[196,112],ways=12
+  const sky=a=>blend([255,136,52],[54,112,255],smooth(clamp(-Math.sin(a)*1.5-.35)))
+  const look=(x,n)=>{let free=0,dx=0,dy=0;for(let k=0;k<n;k++){const a=-Math.PI+(k+.5)*Math.PI/n;if(clear(x,111,x+340*Math.cos(a),111+340*Math.sin(a),boxes)){free++;dx+=Math.cos(a);dy+=Math.sin(a)}}return {share:free/n,angle:Math.atan2(dy,dx)}}
+  still('bent sky',()=>{squares(2,(x,y)=>sky(Math.atan2(Math.min(-1,y-112),x-spot[0])),0,112);rect(118,52,182,60,'#2f2550');rect(300,36,20,76,'#4b3b66');rect(118,36,202,16,'#6b5a90');rect(118,36,202,3,'#9a8cc8')})
+  const floor=(name,bent)=>still(name,()=>{for(let x=0;x<320;x+=2){const o=x<300?look(x,24):{share:.05,angle:-1.57},c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.45+.75*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
+  floor('bent floor plain')
+  const spread=eased(time,9800,12400)
+  if(spread>0){ctx.save();ctx.beginPath();ctx.rect(0,112,320*spread,30);ctx.clip();floor('bent floor '+on,on);ctx.restore()}
+  const o=look(spot[0],ways),turn=on?eased(time,5600,6800):0,a=-Math.PI/2+(o.angle+Math.PI/2)*turn,gone=1-eased(time,9400,9800)
+  // Lines look for open sky, one after the other.
+  if(on&&time>1800&&time<9800)for(let k=0;k<ways;k++){
+   const u=clamp((time-1800-k*280)/380);if(!u)continue
+   const b=-Math.PI+(k+.5)*Math.PI/ways,free=clear(...spot,spot[0]+340*Math.cos(b),spot[1]+340*Math.sin(b),boxes);let r=0;while(r<230&&spot[0]+r*Math.cos(b)>3&&(free||clear(spot[0],111,spot[0]+r*Math.cos(b),111+r*Math.sin(b),boxes)))r+=2
+   ctx.save();ctx.globalAlpha=gone*(free?1:time>5600?.25:.7);line(...spot,spot[0]+r*u*Math.cos(b),spot[1]+r*u*Math.sin(b),free?2:1,free?'#fff6da':'#a79fbd');if(u===1&&!free)redCross(spot[0]+r*Math.cos(b),spot[1]+r*Math.sin(b));ctx.restore()
   }
-  const x=Math.round(116-84*Math.cos(time/4800*6.283)),o=open(x),a=on?o.angle:-Math.PI/2
-  for(let k=0;k<13;k++){const b=-Math.PI+(k+.5)*Math.PI/13;let r=8;while(r<62&&clear(x,111,x+r*Math.cos(b),111+r*Math.sin(b),boxes))r+=2;const free=clear(x,111,x+260*Math.cos(b),111+260*Math.sin(b),boxes);ctx.save();ctx.globalAlpha=free?.75:.3;line(x,111,x+r*Math.cos(b),111+r*Math.sin(b),1,free?'#fff6da':'#120d26');ctx.restore()}
-  ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,'#120d26',6);ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,on?'#59ffd2':'#ffffff',3)
-  disc(x,111,4,'#ffffff')
-  return !on?'The arrow points straight up, into the roof':a<-1.75?'The arrow bends to the open sky':'Open all round, so straight up'
+  // The arrow points at a piece of sky, and the colour there comes back to the spot.
+  const aim=(x,y,w,long)=>{ray(...spot,x,y,1,'#120d26',w+4);ray(...spot,x,y,1,on&&turn?'#59ffd2':'#ffffff',w)},far=a<-1.8?176:98,tx=spot[0]+far*Math.cos(a),ty=spot[1]+far*Math.sin(a),color=sky(a)
+  if(time>1200&&time<12800){
+   const go=eased(time,7100,7900),back=eased(time,8300,9100)
+   if(go&&time<9800)for(let d=44;d<44+(far-44)*go;d+=7)rect(spot[0]+d*Math.cos(a)-1,spot[1]+d*Math.sin(a)-1,3,3,'#ffffff')
+   if(go===1&&time<9800){ring(tx,ty,10,'#ffffff',3,.2);if(time>8300){disc(Math.round(tx+(spot[0]-tx)*back),Math.round(ty+(spot[1]-ty)*back),6,'#120d26');disc(Math.round(tx+(spot[0]-tx)*back),Math.round(ty+(spot[1]-ty)*back),5,rgb(color))}}
+   aim(spot[0]+40*Math.cos(a),spot[1]+40*Math.sin(a),3)
+  }
+  // Every other spot has its own arrow.
+  if(time>9800)for(let x=24;x<300;x+=34){if(Math.abs(x-spot[0])<10||x>320*spread)continue;const b=on?look(x,24).angle:-Math.PI/2;ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,'#120d26',5);ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,on?'#59ffd2':'#ffffff',2)}
+  disc(...spot,8,'#ffffff');disc(...spot,6,time>9100?rgb(color):'#2f2550');if(time<9100&&time<1200)write(spot[0],spot[1]+4,'?','#ffffff',10)
+  const say=time<1200?'WHAT LIGHT GETS IN HERE?':!on?(time<7100?'ARROW: STRAIGHT UP':time<9800?'UP THERE IS BLUE':'BLUE LIGHT, THROUGH THE ROOF'):time<5600?'LOOK FOR OPEN SKY':time<7100?'BEND THE ARROW THAT WAY':time<9800?'OVER THERE IS ORANGE':'ORANGE LIGHT, FROM THE OPENING'
+  plate(210,136,say,on||time<1200?'#59ffd2':'#ff9a52')
+  return time<1200?'What light reaches the spot?':!on?(time<7100?'The arrow points up, at the roof':'It takes blue light from above the roof'):time<5600?'Which ways are open?':time<7100?'The arrow bends to the opening':time<9800?'It takes the light from over there':'Every spot has its own bent arrow'
  },
- beat:()=>({say:'Pale lines reach open sky. The arrow leans to where most of them are, so the ground under the roof takes the orange light that really gets there'})},
+ beat:t=>({say:t<1200?'A spot under a balcony. The sky is orange low down and blue high up. Which light can get in here?':t<5600?'The game keeps an arrow for every spot, and takes the light from where it points. Without: it points straight up. With: first, lines look which ways are open. A red cross means blocked':t<7100?'With: the arrow bends to the middle of the open lines, and that arrow is saved':t<9800?'The arrow fetches the colour of the sky it points at. Without: that is the blue above the roof, which can’t really get in. With: it is the orange from the side':'Every spot on the ground does the same with its own arrow. With: the ground under the balcony gets the orange light that really comes in'})},
 'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:3900,
  draw(on,time){
   if(noted)return

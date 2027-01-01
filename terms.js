@@ -1,6 +1,7 @@
 // What to check. 'new' just got its words or animation, 'updated' looks or reads differently now.
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
+ 'Bent Normals':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -703,7 +704,7 @@ const words={
  versus:{'Ambient Occlusion (AO)':'darkens small corners and creases. This is about roofs and caves.','Bent Normals':'remember which way the open sky is, not only how much there is.'}},
 'Bent Normals':{
  is:'An arrow saved for each spot that points to where the open sky is, instead of straight out.',
- why:'A surface normally remembers which way it faces, and takes its light from there. Under a balcony that way is a ceiling. The bent arrow leans to the open side, so the spot takes its light from where light can really come in.',
+ why:'The sky is a big lamp, and it has different colours in different places. At sunset it is orange low down and blue high up. A cheap way to light a spot is to ask one question: what colour is the sky where the spot faces?\nThe ground faces up. Under a balcony that gives the blue from above, though the balcony is in the way. So before the game is played, lines look which ways are open, and an arrow to the middle of those ways is saved for every spot. That arrow is bent to the side, and now the spot gets the orange light that really comes in.\nA “normal” is the name for the arrow that shows which way a surface faces. That is where the name comes from.',
  seen:['A plant on the windowsill that leans toward the light','Turning your chair to the window to read'],
  when:'Use it with sky light on characters and detailed things with folds and corners. If the sky has the same colour everywhere, you won’t notice it. Moving parts, such as an arm, make the saved arrow wrong.',
  prompt:'Bake bent normals for our main models. For each texel, cast 256 rays over the hemisphere up to 1 m, average the directions that hit nothing, and store it in a tangent-space normal map with the open share in the alpha channel. In the shader, look up the sky light with the bent normal, and keep the normal map for sun and lamps. Add a switch to compare.',
