@@ -2462,35 +2462,63 @@ const scenes={
   return time<3300?'The game only looks at the screen':time<5400?'A spot finds the pink sign':time<7500?'The yellow sign is off the screen':time<10200?'So everything gets pink light only':time<11700?'The camera turns':time<14600?'Now it is all yellow. The signs did not change':'Turning back'
  },
  beat:t=>({say:t<1700?'A pink sign and a yellow sign. The frame is what you see on your screen':t<3300?'The game has just drawn this picture, so it knows every colour in it. To find light, it looks only there':t<5400?'One spot on the wall looks around in the picture. It finds the pink sign, and takes its colour':t<7500?'It looks the other way and reaches the edge. The yellow sign is right there, but the game can’t know that':t<10200?'Every spot does this. The fox gets pink light, and nothing from the yellow sign':t<11700?'The camera turns, and the pink sign leaves the screen':t>=14600?'Turn back, and the pink light returns':'Now all the pink is gone and everything is yellow, though both signs shine just like before. That is the mistake this trick makes'})},
-'Lumen-style Hybrid GI':{plainFirst:true,still:4100,
+'Lumen-style Hybrid GI':{plainFirst:true,still:13600,loop:17000,
  draw(on,time){
   if(noted)return
-  const steps=on?[time>=800,time>=2300,time>=3300]:[true,false,false],go=[on?clamp((time-300)/500):1,clamp((time-1800)/500),clamp((time-2800)/500)]
-  const box=[84,30,236,126],view=(x,y)=>x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),box=[84,32,152,92],spot=[164,82],copy=on?between(5300,5900)*(1-between(12600,13200)):0
+  const view=(x,y)=>x>=box[0]&&x<box[0]+box[2]&&y>=box[1]&&y<box[1]+box[3],pink='#ff4a78',gold='#ffa03c',blue='#8fc8ff'
   const paint=()=>{
    for(let y=0;y<112;y+=2)rect(0,y,320,2,rgb(blend([80,130,220],[190,214,250],y/112)));rect(0,112,320,30,'#b8a2b4')
-   rect(92,62,26,50,'#ff4a78');rect(264,46,56,66,'#ffa03c');rect(0,40,50,72,'#8f7bb0')
-   // Outside the picture there is only a rough copy, built from a few boxes.
-   for(let k=0;k<4;k++){rect(264+k*14,46,1,66,'#c46a20');rect(k*14,40,1,72,'#6a5a90')}
+   rect(92,58,26,54,'#ff4a78');rect(96,64,18,4,'#ff8fae');rect(96,74,18,4,'#ff8fae')
+   // Two houses outside the picture, with details that the rough copy will lose.
+   for(const [x,y,w,c,d] of [[256,42,70,'#ffa03c','#8a4a14'],[-4,42,56,'#8f7bb0','#4b3b66']]){rect(x,y,w,112-y,c);for(let j=y+8;j<104;j+=16)for(let i=x+7;i<x+w-6;i+=13)rect(i,j,6,9,d)}
   }
+  const all=(x,y)=>smooth(clamp((time-11800-Math.hypot(x-spot[0],y-spot[1])*4)/400))
   const light=(x,y)=>{
-   const inside=view(x,y),own=x>=92&&x<118&&y>=62&&y<112;if(!inside)return y<112&&!(x>=264&&y>=46)&&!(x<50&&y>=40)?[.4,.4,.46]:[.62,.62,.62]
-   if(own||y<62)return [1,1,1]
-   const l=[.2,.18,.24],near=clamp((210-x)/110),far=clamp((x-105)/110),up=clamp((130-y)/50)
-   if(steps[0]){l[0]+=.62*near;l[1]+=.14*near;l[2]+=.24*near}
-   if(steps[1]){l[0]+=.7*far;l[1]+=.42*far;l[2]+=.08*far}
-   if(steps[2]){l[0]+=.22*up;l[1]+=.34*up;l[2]+=.55*up}
-   return l
+   if(!view(x,y))return [.8,.8,.8]
+   if(y<112)return [1,1,1]
+   return gets(x,y)
+  },gets=(x,y)=>{
+   const l=[.36,.34,.44],s=all(x,y),near=clamp((220-x)/110)*s,far=on?clamp((x-100)/110)*s:0,up=on?clamp((130-y)/46)*s:0
+   return [l[0]+.6*near+.62*far+.16*up,l[1]+.1*near+.34*far+.26*up,l[2]+.22*near+.05*far+.42*up]
   }
-  lightUp(paint,(x,y)=>view(x,y)&&y<112?[.95,.95,.95]:light(x,y))
-  glaze(()=>scaled(172,114,2,()=>paintFox(0,0,false,0)),light);rect(0,129,320,13,'#120d26')
-  corners(box[0],box[1],box[2]-box[0],box[3]-box[1])
-  ray(150,90,120,86,go[0],'#59ffd2',3);if(on){ray(192,90,262,80,go[1],'#ffdf5a',3);ray(170,74,150,4,go[2],'#ffffff',3)}
-  else ray(192,90,234,84,1,'#a79fbd',2)
-  for(const [n,x,label] of [[0,54,'1 SCREEN'],[1,160,'2 ROUGH COPY'],[2,270,'3 SKY']])write(x,139,label,steps[n]?['#59ffd2','#ffdf5a','#ffffff'][n]:'#8577b8',10)
-  return !on?'Outside the screen it finds nothing':time>=2800?'At last, the sky':time>=1800?'Then a rough copy of the world':'First, look on the screen'
+  develop(paint,(from,to)=>{
+   const size=14
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const i=(y*320+x)*4,sx=Math.floor(x/size)*size,sy=Math.floor(y/size)*size,rough=!view(x,y)&&y<126&&chance(sx,sy,2)<copy*1.02,l=light(x,y);let j=i,e=1
+    // The sky is not in the copy. Everything else becomes big blocks of one colour.
+    if(rough){const cx=Math.min(319,sx+7),house=cx>=256||cx<52,solid=sy+7>=112||house&&sy+7>=42;if(solid){const c=sy+7>=112?[184,162,180]:cx>=256?[240,140,50]:[143,123,176];e=x%size===0||y%size===0?.86:1;for(let c2=0;c2<3;c2++)to[i+c2]=c[c2]*e*.95;to[i+3]=255;continue}}
+    for(let c=0;c<3;c++)to[i+c]=from[j+c]*l[c]*(copy&&!view(x,y)?1-.25*copy:1);to[i+3]=255
+   }
+  })
+  glaze(()=>{rect(150,84,28,28,'#e8e0ea');rect(150,84,28,3,'#ffffff');scaled(206,113,2,()=>paintFox(0,0,false,0))},gets)
+  corners(...box);plate(124,45,'YOUR SCREEN','#59ffd2')
+  // One spot on top of the block asks three times. Each time it starts on the screen, and goes on only when that fails.
+  const found=[],state=[0,0,0]
+  const asks=[{at:1900,to:[118,74],color:pink},{at:4300,to:[262,66],edge:[236,70],color:gold,copyAt:6100},{at:8300,to:[186,5],edge:[178,33],color:blue,copyAt:8900,skyAt:9500}]
+  asks.forEach((a,n)=>{
+   const t=time-a.at;if(t<0)return
+   const go=clamp(t/500),[x,y]=spot,next=asks[n+1]?.at||11700,live=time<next
+   if(!a.edge){const back=clamp((t-1000)/700);if(back===1)found[0]=a.color;if(live){lookAround(x,y,[[...a.to,a.color]],go,back);state[0]=go===1?2:1}return}
+   const more=clamp((time-(a.skyAt||a.copyAt))/400),back=on?clamp((time-(a.skyAt||a.copyAt)-700)/600):0
+   if(back===1)found[n===1?2:1]=a.color
+   if(!live)return
+   state[0]=go===1?3:1;if(on&&time>a.copyAt-700)state[1]=n===1?(more===1?2:1):time>a.copyAt+400?3:1;if(on&&a.skyAt&&time>a.skyAt)state[2]=more===1?2:1
+   if(!back){line(x,y,x+(a.edge[0]-x)*go,y+(a.edge[1]-y)*go,2,'#fff6da');if(go===1&&!(on&&more))redCross(...a.edge)}
+   if(on&&more&&back<1){if(!back)line(...a.edge,a.edge[0]+(a.to[0]-a.edge[0])*more,a.edge[1]+(a.to[1]-a.edge[1])*more,2,'#fff6da');if(more===1)lookAround(x,y,[[...a.to,a.color]],1,Math.max(back,.001))}
+  })
+  if(time>1700&&time<11800)askSpot(...spot,[found[0],found[1],found[2]])
+  rect(0,126,320,16,'#120d26')
+  ;[['SCREEN',48],['ROUGH COPY',160],['SKY',274]].forEach(([word,x],n)=>{
+   const s=time>11700?(n===0||on?2:0):state[n];if(!on&&n)return
+   write(x,138,`${n+1} ${word}`+(s===2?' ✓':s===3?' ✗':''),['#8577b8','#ffffff','#59ffd2','#ff6b5a'][s],11)
+  })
+  if(time<1700)return 'The things on the ground get no colour'
+  if(time<4300)return 'The pink wall is on the screen'
+  if(!on)return time<8300?'This way it leaves the screen':time<11800?'Up there is nothing either':'Only the pink light is there'
+  return time<5300?'This way it leaves the screen':time<8300?'So it asks the rough copy':time<9500?'Not on the screen, not in the copy':time<11800?'So it is the sky':time<13400?'Every spot does this':'Light from all sides'
  },
- beat:t=>({say:t<1800?'First it looks for light on the screen itself. That is cheap and sharp':t<2800?'If the ray leaves the screen, it looks in a rough copy of the world':'If nothing is hit, it takes the colour of the sky'})},
+ beat:t=>({say:t<1700?'The frame is what you see on your screen. Around it is the rest of the world':t<4300?'A spot on the block looks for light. First it looks on the screen, and there is the pink wall':t<5300?'To the right it leaves the screen. Without: it stops here and finds nothing':t<8300?'With: there is also a rough copy of the world, made of simple blocks. It is ugly, but the orange house is in it':t<9500?'Upwards: not on the screen, and not in the copy either':t<11800?'If nothing is in the way, it must be open sky, so it gets blue':'Every spot does this. With: light from the wall, the house and the sky. Without: only from what is on the screen'})},
 'Multi-Bounce Indirect Light':{plainFirst:true,still:4200,
  draw(on,time){
   if(noted)return

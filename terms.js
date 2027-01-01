@@ -6,6 +6,7 @@ const changed={
  'Surfel GI':'updated',
  'Voxel GI (VXGI)':'updated',
  'Screen-Space GI (SSGI)':'updated',
+ 'Lumen-style Hybrid GI':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -679,8 +680,8 @@ const words={
  prompt:'Add screen-space global illumination. Per pixel, march 4 rays of up to 12 steps through the depth buffer at half resolution, and read last frame’s colour where they hit. Denoise over time and space. When a ray leaves the screen, fall back to the light probes instead of black, and fade out over the last 10% near the screen edge.',
  versus:{'Lumen-style Hybrid GI':'starts the same way, and has a second and third place to look.','Screen-Space Reflections (SSR)':'uses the same trick for shiny surfaces.','Ambient Occlusion (AO)':'only makes corners darker. SSGI brings colour.'}},
 'Lumen-style Hybrid GI':{
- is:'Look for light on the screen first, then in a rough copy of the world, then in the sky.',
- why:'No single way is both cheap and complete. The screen is sharp but has edges. A rough copy of the world is blurry but has everything. So take the best answer you can get cheaply, and go to the next one only when it fails. Lumen is the system in Unreal Engine 5 that made this well known.',
+ is:'To find light, look on the screen first, then in a rough copy of the world, then take the sky.',
+ why:'Every spot looks around for light. The cheapest place to look is the picture on your screen, because it is already drawn. But it stops at the edge.\nSo the game also keeps a rough copy of the whole world, made of simple shapes. It has no windows or other details, but it does know there is something orange on the right. You never see this copy. It is only asked when the screen has no answer. If nothing is in the way in the copy either, the spot is looking at open sky, and takes its colour.\nHybrid means a mix of methods. GI means global illumination: counting light that bounced off other things. Lumen is the one in Unreal Engine 5 that made this well known.',
  seen:['Looking in your pocket, then in your bag, then asking at home','Checking your notes before you search the web'],
  when:'For big games on strong machines, where light and level both change. It costs several milliseconds, and very thin or shiny things can flicker. Too heavy for phones and most VR.',
  prompt:'Use a hybrid global illumination. In Unreal, turn on Lumen, target 60 fps with the High preset, and check the Lumen Scene view for pink or missing surfaces. In another engine: march rays on the screen first, continue misses in signed distance fields with cached surface light, and end in the sky. Trace at quarter resolution, reuse over time, and colour each pixel by which step answered in a debug view.',

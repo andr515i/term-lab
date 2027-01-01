@@ -255,5 +255,16 @@
    "The camera turns: pink is gone and yellow is there, though both signs still shine"
   ],
   "told": "Two viewers retold every step and why: only what is inside the frame can give light. Unclear: that this is a flaw and not something you want (the sentence under it says so), and that the glow is gone for a moment halfway through the turn. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Lumen-style Hybrid GI": {
+  "fingerprint": "28275cb63f",
+  "steps": [
+   "A spot finds the pink wall on the screen",
+   "To the right it leaves the screen, so it asks a rough copy of the world and finds orange",
+   "Upwards it is in neither, so it is the sky",
+   "Every spot does this",
+   "Without only has the pink light"
+  ],
+  "told": "Two viewers retold every step and why: first the screen, then a rough copy for what is off it, then the sky. Unclear: that the player never sees the copy (the words say so now), and the blue in the ring came too late to notice, so it was sped up. Small faults found after that were fixed, and the final version was not tested again."
  }
 }
