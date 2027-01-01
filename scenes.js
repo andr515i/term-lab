@@ -2900,19 +2900,28 @@ const scenes={
   return time<2600?'The moon is too weak to film by':time<5400?'A film lamp helps, outside the shot':time<8600?(on?'Lamp and moon agree':'Lamp and moon don’t agree'):time<12300?(on?'The viewer believes it':'The viewer sees no reason for it'):on?'The lamp follows the window':'Nothing there explains the light'
  },
  beat:t=>({say:t<2600?'A room at night. The only light is the moon in the window, and it is too weak to film by':t<5400?'A strong film lamp comes to help. It stands outside the shot, so the viewer never sees it':t<8600?'Without: the light comes from the right and is orange, but the moon is on the left and pale blue. With: the lamp stands on the side of the window and is blue like the moon':t<12300?'This is what the viewer gets to see. Without: bright light from the right, and nothing there that makes it. With: you see a window, and blue light from that side, so you believe the moon is doing it':'Outside it turns to evening. With: the lamp gets the colour of the evening sun. Without: it still comes from the wrong side'})},
-'Bounce Card / Fill Light':{plainFirst:true,still:2900,
+'Bounce Card / Fill Light':{plainFirst:true,still:10600,loop:16200,
  draw(on,time){
   if(noted)return
-  const come=on?smooth(clamp((time-1650)/500)):0,gold=on?smooth(clamp((time-3300)/250)):0,x=Math.round(345-78*come),tone=blend([1,1,1],[1.25,.86,.42],gold)
+  const come=on?eased(time,4800,5900):0,fill=on?eased(time,8000,8900):0,gold=on?eased(time,11800,12700):0,x=Math.round(330-60*come),tone=blend([1,1,1],[1.15,.84,.34],gold),step=v=>Math.round(v*8)/8
   for(let y=0;y<142;y+=2)rect(0,y,320,2,rgb(blend([30,26,48],[52,46,74],y/142)))
-  filmLamp(18,34,1,'#fff3d0')
-  litFox((n,c)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15,b=facingLight(n,[.9,.1,.5])*.62*come;return c.map((v,i)=>Math.min(255,v*(.055+k*[1,.95,.85][i]+b*tone[i])))})
-  // The card: a plain board that catches the lamp and sends it back.
-  if(come)for(let y=0;y<92;y++){const s=y*.12;rect(x+s,30+y,14,1,rgb(blend([244,244,248],[255,196,84],gold)));rect(x+s+14,30+y,3,1,'#6a5a90')}
-  if(come===1)for(let k=0;k<3;k++){const u=(time/900+k/3)%1;if(u<.55)ray(44+u*330,22+k*7+u*40,60+u*330,24+k*7+u*40,1,'#fff3d0',2);else{const v=(u-.55)/.45;ray(258-v*26,56+k*20,244-v*26,57+k*20,1,rgb(tone.map(q=>q*225)),2)}}
-  return !come?'One side of the face is black':come<1?'A white card slides in':gold>.5?'A gold card gives a warm fill':'The card fills in the dark side'
+  const main=clamp((time-400)/600)
+  still(['card fox',step(main),step(fill),step(gold)].join(),()=>litFox((n,c,px)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15*clamp((205-px)/70)*step(main),b=facingLight(n,[.9,-.1,.5])*.85*step(fill)*clamp((px-110)/90),t=blend([1,1,1],[1.15,.84,.34],step(gold));return c.map((v,i)=>Math.min(255,v*(.06+k*[1,.95,.85][i]+b*t[i])))}))
+  filmLamp(18,30,1,'#fff3d0')
+  // The card: a plain white board. It makes no light of its own.
+  if(come)for(let y=0;y<100;y++){const s=y*.12,c=blend([.3,.28,.4],[1,1,1],eased(time,6600,7200));rect(x+s,4+y,16,1,rgb(blend([250,250,252],[255,190,70],gold).map((v,i)=>v*c[i])));rect(x+s+16,4+y,3,1,'#6a5a90')}
+  const beam=(ax,ay,bx,by,u,color,w)=>{ray(ax,ay,bx,by,u,'#120d26',w+3);ray(ax,ay,bx,by,u,color,w)}
+  // Some light hits the back of the fox, and some flies past it.
+  for(let k=0;k<2;k++)beam(36,34+k*12,70+k*8,50+k*18,clamp((time-700)/600),'#fff3d0',3)
+  const past=clamp((time-2600)/900),stop=312
+  if(time>2600&&(time<5900||!on))beam(36,18,stop,11,past,'#fff3d0',4)
+  if(on&&time>=5900)beam(36,18,x-4,12,clamp((time-5900)/700),'#fff3d0',4)
+  const back=on?clamp((time-7300)/700):0;if(back)for(let k=0;k<3;k++)beam(x-2+k*2,36+k*16,x-26-k*4,46+k*14,back,rgb(tone.map(v=>Math.min(255,v*225))),3)
+  const say=time<2600?'ONE LAMP: THE FACE IS DARK':time<4800||!on&&time<8000?'THIS LIGHT FLIES PAST':!on?'THE FACE STAYS DARK':time<5900?'PUT A WHITE CARD THERE':time<7300?'THE CARD CATCHES IT':time<11800?'AND SENDS IT TO THE FACE':'GOLD CARD, WARM LIGHT'
+  plate(160,136,say,time<4800?'#ffedab':on?'#59ffd2':'#ff9a52')
+  return time<2600?'The lamp only reaches one side':time<4800||!on?'Light flies past and is lost':time<5900?'A white card comes in':time<7300?'The card catches the lost light':time<11800?'The dark side gets a soft light':'The light takes the colour of the card'
  },
- beat:t=>({say:t<1650?'One lamp from the left. The other side is lost in the dark':t<3425?'A white card catches the light that would fly past, and sends it back softly':'A gold card does the same, and warms it up'})},
+ beat:t=>({say:t<2600?'One lamp from the left. It lights the back of the fox, and the face stays dark':t<4800?'Some of the light flies past the fox and out of the picture. It is lost':t<5900?'With: a white card is put where that light goes. Without: nothing is there':t<7300?'With: the light hits the card. The card is no lamp, it only catches light that was lost':t<11800?'With: the card throws that light back onto the face. It is weaker and softer than the lamp, so the face still has a shadow side, but you can see it. Without: the face stays dark':'With: a gold card throws back gold light, so the face gets warmer'})},
 'Light Portals':{plainFirst:true,still:3000,
  draw(on,time){
   if(noted)return
