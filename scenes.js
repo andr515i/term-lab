@@ -464,10 +464,6 @@ function paleRoom(){
  rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,114,320,28,'#cc958a');rect(0,112,320,3,'#ecc8a8')
 }
 const inPatch=(x,y,at,wide=52)=>y>=112&&Math.abs(x-at+(y-112)*-.4)<wide/2+(y-112)*.2
-function sunBeam(from,to,wide=52){
- if(noted)return
- ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,226,160,.24)';ctx.beginPath();ctx.moveTo(from-wide*.4,0);ctx.lineTo(from+wide*.4,0);ctx.lineTo(to+wide/2,112);ctx.lineTo(to-wide/2,112);ctx.fill();ctx.restore();rect(from-wide*.4,0,wide*.8,4,'#fff6d0')
-}
 // Paint something on see-through ground and let light of the given colour fall on it, spot by spot.
 function glaze(paint,light){
  if(noted)return
@@ -555,6 +551,57 @@ const boxTree=(()=>{
  const make=hs=>{const own=hs.flatMap(h=>heaps[h]);return {box:box(own),kids:hs.length>1?[make(hs.slice(0,hs.length/2)),make(hs.slice(hs.length/2))]:[],own:hs.length>1?[]:own,deep:Math.log2(hs.length)}}
  return make([0,1,2,3,4,5,6,7])
 })()
+// One spot looks around: lines go out, and then what they found comes back in its own colour. An end is [x, y, colour].
+function lookAround(x,y,ends,out,back){
+ if(out<=0||back>=1)return
+ for(const [ex,ey,color] of ends){
+  line(x,y,x+(ex-x)*out,y+(ey-y)*out,1,back?color:'#fff6da')
+  if(out===1){disc(ex,ey,3,color);disc(ex+(x-ex)*back,ey+(y-ey)*back,3,color)}
+ }
+}
+// Says whether this happens before the game or during it.
+function banner(text,color='#ffedab'){const w=text.length*6+16;rect(160-w/2,124,w,16,'#120d26');write(160,136,text,color,10)}
+// A room under the sky. The sun shines through a hole in the roof and lands at x. light gives the brightness of everything else.
+function sunnyRoom(at,paint,light){
+ lightUp(()=>{paleRoom();paint()},(x,y)=>{const k=y<112||!inPatch(x,y,at)?light(x,Math.min(y,111)):1;return [k*1.04,k*.94,k*.84]})
+ rect(0,0,320,16,'#74bdea');disc(Math.round(160-(at-160)*.2),7,7,'#fff6c8');rect(0,16,320,8,'#5a4378');rect(144,16,32,8,'#fff0b8')
+ if(noted)return
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,226,160,.24)';ctx.beginPath();ctx.moveTo(144,24);ctx.lineTo(176,24);ctx.lineTo(at+26,112);ctx.lineTo(at-26,112);ctx.fill();ctx.restore()
+}
+// The room for the lightmap scene. Its faces are 0 back wall, 1 side wall, 2 floor. u and v run from 0 to 1 over each face.
+const mapRoom={
+ // A place in the room, as right, up and towards you, on the screen.
+ at:(x,h,z)=>[58-z/2+x/124*(124+z/2),84+z/2-h/70*(70+z*.59)],
+ place:(face,u,v)=>face===0?[124*u,70*(1-v),0]:face===1?[0,70*(1-v),88*u]:[124*u,0,88*v],
+ lamp:[40,50,50],crate:[[62,0,16],[88,26,44]],sheet:[[206,24,102,44],[206,72,36,50],[248,72,60,50]],
+ // How much lamp light lands on a spot. The crate can stand in the way.
+ lit(face,u,v){
+  const p=this.place(face,u,v),d=this.lamp.map((q,k)=>q-p[k]),far=Math.hypot(...d);let from=.001,to=1
+  d.forEach((q,k)=>{const a=(this.crate[0][k]-p[k])/(q||1e-6),b=(this.crate[1][k]-p[k])/(q||1e-6);from=Math.max(from,Math.min(a,b));to=Math.min(to,Math.max(a,b))})
+  return .16+(from<to?0:Math.min(1,2500*d[[2,0,1][face]]/far**3))
+ },
+ // The same, in blocks: 22 by 14 for every face.
+ block(face,i,j){this.saved??=[0,1,2].map(f=>Array.from({length:308},(_,k)=>this.lit(f,(k%22+.5)/22,(Math.floor(k/22)+.5)/14)));return this.saved[face][j*22+i]},
+ own:(face,u,v)=>face===0?((v*8%1)<.1||((u*7+(Math.floor(v*8)%2)*.5)%1)<.05?[142,92,120]:[206,146,166]):face===1?((v*8%1)<.1?[126,84,116]:[196,140,164]):(u*8%1)<.05?[132,88,80]:[222,166,130],
+ // One face with its own colours, with or without the light picture over it.
+ paint(face,lit){
+  for(let y=0;y<130;y++)for(let x=14;x<182;x++){
+   let u,v
+   if(face===0){u=(x-58)/124;v=(y-14)/70}
+   else if(face===1){u=(58-x)/44;const z=58-x;v=(y-14+z*.18)/(70+z*1.18)}
+   else{v=(y-84)/44;u=(x-58+y-84)/(124+y-84)}
+   if(u<0||u>=1||v<0||v>=1)continue
+   const k=lit?this.block(face,Math.floor(u*22),Math.floor(v*14)):.52,c=this.own(face,u,v);rect(x,y,1,1,rgb([c[0]*k*1.08,c[1]*k*.97,c[2]*k*.84]))
+  }
+ },
+ box(lit){
+  const face=(points,c)=>{ctx.fillStyle=rgb(c);ctx.beginPath();for(const p of points)ctx.lineTo(...this.at(...p));ctx.fill()}
+  const [a,b]=this.crate,c=[120,196,180],k=lit?[1.2,.55,.2]:[.6,.52,.45]
+  face([[a[0],b[1],b[2]],[b[0],b[1],b[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]]],c.map(v=>v*k[0]))
+  face([[b[0],b[1],b[2]],[b[0],b[1],a[2]],[b[0],0,a[2]],[b[0],0,b[2]]],c.map(v=>v*k[2]))
+  face([[a[0],b[1],b[2]],[b[0],b[1],b[2]],[b[0],0,b[2]],[a[0],0,b[2]]],c.map(v=>v*k[1]))
+ }
+}
 const scenes={
 'Air control':{still:2300,
  draw(on,time){
@@ -1913,107 +1960,214 @@ const scenes={
   return !on?'Always noon':hour<6.2?'Before sunrise':hour<9?'Morning':hour<17?'Day':hour<20?'Sunset':'Night, lamp on'
  },
  beat:t=>({say:t<1000?'The sun comes up, low and pink':t<3000?'High sun, clear colours':t<3800?'It sinks, and everything turns orange':'Night. Blue light, and the lamp comes on'})},
-'Real-time GI':{plainFirst:true,still:3300,
+'Real-time GI':{plainFirst:true,still:10400,loop:16600,
  draw(on,time){
   if(noted)return
-  // The sun patch slides over the floor. Without the rule, the bounced light stays where it was worked out.
-  const go=ms=>70+180*(.5-.5*Math.cos(ms/4800*6.283)),at=go(time),glow=on?at:70,points=floorPatch(glow)
-  lightUp(()=>{paleRoom();dummy(20,114);paintFox(292,114,false,0)},(x,y)=>{
-   const k=.08+bounced(points,x,Math.min(y,111),2300)*.95+(inPatch(x,y,at)?.9:0);return [k*1.04,k*.94,k*.84]
-  })
-  sunBeam(at-22,at)
-  return on?'The bounced light follows the sun':'The bounced light is stuck in place'
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),home=88,away=236
+  // The sun moves once, slowly enough to see what happens, and then travels back while the light keeps up.
+  const path=ms=>home+(away-home)*(smooth(clamp((ms-5600)/1200))-smooth(clamp((ms-12300)/3200))),at=path(time)
+  const spots=[[96,58],[238,58]],moving=time>12300,glow=moving?path(time-300):away
+  const again=(x,y)=>{
+   if(!on||time<8600)return 0
+   if(moving)return 1
+   return Math.max(...spots.map(([sx,sy])=>Math.hypot(x-sx,y-sy)<13?between(8600,9000):0),smooth(clamp((time-9300-Math.min(...spots.map(([sx,sy])=>Math.hypot(x-sx,y-sy)))*7)/400)))
+  }
+  const from=floorPatch(home),to=floorPatch(glow),shine=(p,x,y)=>.15+bounced(p,x,y,2300)*.88
+  sunnyRoom(at,()=>{scaled(282,120,2,()=>paintFox(0,0,false,0));dummy(24,116)},(x,y)=>{const s=again(x,y);return s===1?shine(to,x,y):s?shine(from,x,y)*(1-s)+shine(to,x,y)*s:shine(from,x,y)})
+  if(on){
+   // Two spots on the wall look for light: once before the sun moves, and once after.
+   const dim='#8d7ba6',sunny='#ffd98a'
+   for(const start of [1700,7000]){
+    const patch=start<5000?home:away
+    spots.forEach(([x,y],n)=>{
+     const wait=start<5000?n*1900:0,out=clamp((time-start-wait)/500),back=clamp((time-start-wait-1000)/700),close=Math.abs(x-patch)<60
+     lookAround(x,y,[[patch-14,116,close&&sunny],[patch+14,116,close&&sunny],[x-46,30,dim],[x+40,34,dim],[x-60,104,dim]].map(([a,b,c])=>[a,b,c||'#c9a878']),out,back)
+    })
+   }
+   if(time>1700&&time<12300)for(const [x,y] of spots)ring(x,y,12,'#fff6da',2,.2)
+   // Every spot keeps looking, a few of them in each picture.
+   if(time>9200)for(let k=0;k<40;k++){
+    const x=20+k%10*31,y=36+Math.floor(k/10)*20,u=(time/600+chance(k,5)*3)%3;if(u>2)continue
+    const far=Math.hypot(at-x,114-y),go=(u<1?u:2-u)*Math.min(1,46/far),px=x+(at-x)*go,py=y+(114-y)*go;line(x,y,px,py,1,u<1?'#fff6da':'#ffd98a');rect(px-1,py-1,3,3,u<1?'#fff6da':'#ffd98a')
+   }
+   // What a spot found decides how bright it is.
+   spots.forEach(([x,y],n)=>{
+    const near=time<7000?n===0:n===1,asked=time<7000?1700+n*1900:7000
+    if(time<asked||time>11400||time>5600&&time<7000)return
+    if(time<asked+1700)write(x,y-16,'?','#fff6da',14)
+    else{rect(x-42,y-31,84,14,'#120d26');write(x,y-20,near?'FOUND A LOT':'FOUND LITTLE',near?'#ffd98a':'#a79fbd',10)}
+   })
+  }
+  if(time>6700&&time<(on?8600:12300)){rect(58,86,60,14,'#120d26');write(88,97,'OLD GLOW','#ff9a52',10)}
+  if(time>=1700)banner(on?'▶ PLAYING:  LIGHT WORK ALL THE TIME':'▶ PLAYING:  NO LIGHT WORK',on?'#59ffd2':'#a79fbd')
+  if(time<1700)return 'The floor throws sunlight onto the wall'
+  if(!on)return time<5600?'The glow was saved earlier':time>12300&&at<home+30?'Right again, by luck':'The sun moved, the glow did not'
+  return time<5500?'A spot looks where light comes from':time<7000?'The sun moves':time<9200?'The spots look again':moving?'Always looking, so always right':'The glow has moved along'
  },
- beat:()=>({say:'The sun patch moves over the floor. Watch the glow on the wall: does it come along?'})},
-'Baked GI':{plainFirst:true,still:2350,
+ beat:t=>({say:t<1700?'Sunlight lands on the floor, and the floor throws some of it onto the wall':t<5500?'How bright is a spot on the wall? It looks around. Close to the sunny floor it finds a lot, far away only a little':t<7000?'Now the sun moves':t<9200?'With: the spots look around again, and find something else. Without: nobody looks, so the old glow stays':t<12300?'Now the glow fits the sun again. In a game this takes a blink':'All spots keep looking while you play, a few in every picture. That is why the glow follows, and why it costs so much'})},
+'Baked GI':{plainFirst:true,still:10600,loop:16400,
  draw(on,time){
   if(noted)return
-  const done=on?clamp((time-1700)/1100):0,slide=smooth(clamp((time-3500)/800)),box=[166,82,196,112],points=floorPatch(92)
-  lightUp(()=>{paleRoom();paintFox(40,114,false,0)},(x,y)=>{
-   const cell=Math.floor(y/16)*20+Math.floor(x/16),stored=cell<done*180
-   const k=.08+(stored?bounced(points,x,Math.min(y,111),4200,[box])*.95:0)+(inPatch(x,y,92)?.9:0)
-   return [k*1.04,k*.94,k*.84]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),sun=92,box=[166,78,200,112],points=floorPatch(sun)
+  // The bounced light for every block of the room, worked out once.
+  const name=scenes['Baked GI'];name.light??=Array.from({length:40*16},(_,k)=>bounced(points,k%40*8+4,Math.min(110,Math.floor(k/40)*8+4+8),4200,[box]))
+  const asks=[[108,60,1800],[232,76,3900]],done=on?clamp((time-6000)/2200):0,moved=between(12600,13800)
+  const cell=(x,y)=>Math.max(0,Math.floor((y-8)/8))*40+Math.floor(x/8)
+  sunnyRoom(sun,()=>{},(x,y)=>{
+   const c=cell(x,y),known=on&&(c<80+done*480||asks.some(([ax,ay,at])=>time>at+1650&&Math.abs(x-ax)<8&&Math.abs(y-ay)<8))
+   return known?.17+name.light[c]*.9:.36
   })
-  sunBeam(70,92)
-  if(done>0&&done<1){const c=Math.floor(done*180);corners(c%20*16,Math.floor(c/20)*16,16,16)}
-  const x=166+92*slide;rect(x,82,30,32,on&&done>.6?'#5fb8a6':'#1d3a3c');eyes(x+6,90)
-  if(on){rect(108,122,104,18,'#120d26');if(done<1){rect(112,133,96,4,'#372c66');rect(112,133,96*done,4,'#59ffd2');write(160,131,'BEFORE YOU PLAY','#ffedab',9)}else write(160,135,'▶ PLAYING','#59ffd2',11)}
-  return !on?'No bounced light':done<1?'Working out the light, spot by spot':time>=3700?'The block moved, its old shadow stayed':'Saved. Now it costs nothing'
+  const x=box[0]+76*moved,play=time>8300
+  rect(x,box[1],34,34,'#5fb8a6');rect(x,box[1],34,4,'#a4ecd8');eyes(x+8,88);eyes(x+20,88)
+  if(moved>.05)for(let k=0;k<34;k+=6){rect(box[0]+k,box[1],3,2,'#fff6da');rect(box[0]+k,110,3,2,'#fff6da');rect(box[0],box[1]+k,2,3,'#fff6da');rect(198,box[1]+k,2,3,'#fff6da')}
+  if(on){
+   const sunny='#ffd98a',dim='#8d7ba6'
+   for(const [ax,ay,at] of asks){
+    const out=clamp((time-at)/500),back=clamp((time-at-900)/700);if(out<=0||time>6000)continue
+    // The second spot is behind the block, so its lines to the sunny floor stop there.
+    lookAround(ax,ay,ax<160?[[78,116,sunny],[92,116,sunny],[106,116,sunny],[60,32,dim],[150,30,dim],[20,70,dim]]:[[200,88,dim],[200,98,dim],[200,108,dim],[210,32,dim],[290,34,dim],[300,96,dim]],out,back)
+    if(ax>160&&out===1)for(const s of [1,-1])line(195,98-6*s,207,98+6*s,3,'#ff5a4a')
+    rect(ax-9,ay-9,18,2,'#fff6da');rect(ax-9,ay+7,18,2,'#fff6da');rect(ax-9,ay-9,2,18,'#fff6da');rect(ax+7,ay-9,2,18,'#fff6da')
+   }
+   if(done>0&&done<1){const c=80+Math.floor(done*480);corners(c%40*8-2,Math.floor(c/40)*8+6,12,12)}
+  }
+  if(play){const run=((time-8300)/4300)%2,u=clamp(run),step=time<12600;ctx.save();if(!step){ctx.translate(560,0);ctx.scale(-1,1)}scaled(Math.round(20+260*u),122,2,()=>paintFox(0,0,false,step?time:0));ctx.restore()}
+  if(time>=1700&&!play){
+   if(on){
+    banner('BEFORE YOU PLAY:  2 HOURS OF WORK');disc(48,132,8,'#fff6da');const a=time<6000?0:(time-6000)/70;line(48,132,48+6*Math.sin(a),132-6*Math.cos(a),2,'#351642');line(48,132,48+4*Math.sin(a/12),132-4*Math.cos(a/12),2,'#351642')
+   }else banner('BEFORE YOU PLAY:  NOTHING','#a79fbd')
+  }
+  if(play)banner('▶ PLAYING:  NO LIGHT WORK','#59ffd2')
+  if(time<1700)return 'Everything outside the sun is the same grey'
+  if(!on)return play?'Flat and grey':'Nothing is prepared'
+  return time<3900?'One spot looks for light':time<6000?'This one is behind the block':time<8300?'Every spot gets its turn':time<12600?'Saved, so it is only shown':'The block moved, its shadow stayed'
  },
- beat:t=>({say:t<2800?'All the bounced light is worked out before the game starts, and saved':t<3700?'While you play, the saved light is only shown':'Saved light can’t change. The block moves, and its shadow stays behind'})},
-'Color Bleeding':{plainFirst:true,still:2600,
+ beat:t=>({say:t<1700?'Sun falls on the floor. Without bounced light, all the rest is one flat grey':t<3900?'Before the game starts, one spot looks around the room. It finds the sunny floor, and saves how bright that makes it':t<6000?'The next one is behind the block and can’t see the sunny floor. It saves “dark”':t<8300?'Every spot does this. It takes hours, so it can’t happen while you play':t<12600?'While you play, the game only shows what was saved. That is no work at all':'The price: saved light can’t change. The block moves, and its shadow stays behind'})},
+'Color Bleeding':{plainFirst:true,still:7200,loop:15200,
  draw(on,time){
   if(noted)return
-  const u=smooth(clamp((time-3025)/350)),wall=blend([226,42,48],[40,190,84],u),points=Array.from({length:7},(_,k)=>[45,24+k*13]),tone=wall.map(v=>v/255)
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),red=[226,42,48],green=[40,190,84],u=between(7900,8400),wall=blend(red,green,u)
+  const points=Array.from({length:7},(_,k)=>[45,24+k*13]),hit=[34,54],lamp=[166,20],goal=[84,86]
+  // The ball gets its colour first, then everything else, the nearest things before the rest.
+  const reach=(x,y,ball,from)=>ball?between(from,from+400):smooth(clamp((time-from-700-Math.hypot(x-45,y-60)*4)/400))
+  const own=(x,y)=>x<44&&y<112+(44-x)*.66
   lightUp(()=>{
    rect(0,0,320,142,'#d8d4dc');rect(0,112,320,30,'#e4dfe2');rect(0,111,320,2,'#f4f0f0')
-   for(let x=0;x<44;x++)rect(x,0,1,112+(44-x)*.66,`rgb(${wall.map(Math.round)})`)
-   disc(98,97,20,'#f4f2f4');rect(158,72,34,46,'#f4f2f4');paintFox(262,118,false,0)
+   for(let x=0;x<44;x++)rect(x,0,1,112+(44-x)*.66,rgb(wall))
+   disc(102,97,22,'#f4f2f4');rect(172,72,38,46,'#f4f2f4');scaled(272,120,2,()=>paintFox(0,0,false,0))
   },(x,y)=>{
-   const own=x<44&&y<112+(44-x)*.66,ball=Math.hypot(x-98,y-97)<20.5
-   let k=.62,near=0
-   if(own)k=1.02
-   else{
-    near=bounced(points,x,y,3000)*.9
-    // The side that faces the wall catches most of it.
-    if(ball){k=.42+.4*clamp((118-y)/42);near*=clamp(.75-(x-98)/24)}
-    else if(x>=158&&x<192&&y>=72&&y<118){k=.66;near*=clamp(1.3-(x-158)/26)}
-    else if(y>=112)k=Math.hypot((x-100)/24,(y-119)/4)<1||Math.hypot((x-176)/24,(y-119)/4)<1?.42:.7
+   if(own(x,y)){const k=.5+.75/(1+((x-hit[0])**2+(y-hit[1])**2)/1500);return [k,k,k]}
+   const ball=Math.hypot(x-102,y-97)<22.5;let k=.62,near=bounced(points,x,y,5200)*.72
+   if(ball){k=.6+.36*clamp((120-y)/46);near*=1.4*clamp(.75-(x-102)/26)}
+   else if(x>=172&&x<210&&y>=72&&y<118){k=.84;near*=1.4*clamp(1.3-(x-172)/30)}
+   else if(y>=112)k=Math.hypot((x-104)/26,(y-121)/4)<1||Math.hypot((x-192)/28,(y-119)/4)<1?.42:.7
+   if(!on)return [k,k,k]
+   const again=time>8400,a=again?reach(x,y,ball,12000):reach(x,y,ball,5300)*(1-u);return (again?green:red).map(c=>k+near*a*(c/255*1.6-.62))
+  })
+  // A white lamp that only points at the wall.
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,255,255,.16)';ctx.beginPath();ctx.moveTo(160,16);ctx.lineTo(162,28);ctx.lineTo(44,92);ctx.lineTo(44,18);ctx.fill();ctx.restore()
+  rect(170,0,4,14,'#2b2048');for(let j=0;j<18;j++)rect(160+j,14+j*.1,1,14-j*.3,'#2b2048');rect(158,14,4,14,'#ffffff')
+  // White light is three colours that travel together. The wall keeps some of them and sends the rest back.
+  const colors=[[255,64,64],[70,220,90],[80,130,255]]
+  const trip=(start,left)=>{
+   const go=clamp((time-start)/1300),stop=clamp((time-start-1400)/1100),on2=clamp((time-start-2500)/900)
+   if(go<=0)return
+   colors.forEach((c,k)=>{
+    const side=(k-1)*9,x=lamp[0]-10+(hit[0]+10-lamp[0]+10)*go,y=lamp[1]+4+(hit[1]-lamp[1]-4)*go+side
+    if(k!==left||!on){if(stop<1){disc(Math.round(x-8*stop),Math.round(y),Math.round(6*(1-stop)),'#120d26');disc(Math.round(x-8*stop),Math.round(y),Math.round(5*(1-stop)),rgb(c));if(stop>0&&k!==left){for(const s of [1,-1])line(x-13,y-5*s,x-3,y+5*s,2,'#120d26')}}}
+    else if(on2<1){const bx=x+(goal[0]-x)*on2,by=y+(goal[1]-y)*on2;if(on2>0)line(x,y,bx,by,2,rgb(c));disc(Math.round(bx),Math.round(by),6,'#120d26');disc(Math.round(bx),Math.round(by),5,rgb(c))}
+   })
+   if(on){const more=clamp((time-start-3500)/1100);if(more>0&&more<1)for(const [y0,x1,y1] of [[30,172,84],[70,180,130],[90,130,132],[24,240,40],[50,250,96]])for(let j=0;j<6;j++){const v=more-j*.03;if(v>0)rect(46+(x1-46)*v,y0+(y1-y0)*v,4,4,rgb(colors[left]))}}
+  }
+  if(time<7900)trip(1900,0);else trip(8600,1)
+  if(time>1800&&time<3200)tag(118,4,'WHITE LIGHT')
+  if(!on)return time<7900?'The red light goes no further':'Green wall, same plain ball'
+  return time<3300?'White light hits a red wall':time<4100?'Red is thrown back, the rest is not':time<5400?'The red light lands on the ball':time<7900?'White things near the wall turn pink':time<12000?'A green wall throws back green':'Now they turn green'
+ },
+ beat:t=>({say:t<1900?'A white lamp shines at a red wall. The ball and the block are white':t<3300?'White light is really red, green and blue light together':t<4100?'The red wall swallows the green and the blue. Only red is thrown back. That is why the wall looks red':t<5400?'That red light flies on and lands on the ball. The side facing the wall turns pink':t<7900?'It lands everywhere, most of all close to the wall':t<12000?'Paint the wall green, and it throws back green instead':'So the same white things now look green'})},
+'Lightmaps':{plainFirst:true,still:13200,loop:16200,
+ draw(on,time){
+  if(noted)return
+  const m=mapRoom,between=(from,to)=>smooth(clamp((time-from)/(to-from))),off=f=>on?between(1800+f*550,2500+f*550):0,back=f=>on?between(9800+f*800,10500+f*800):0
+  rect(0,0,320,142,'#120d26');still('lightmap room',()=>{for(const f of [0,1,2])m.paint(f,false)})
+  for(const f of [0,1,2])if(back(f)===1)still('lightmap lit '+f,()=>m.paint(f,true))
+  // Each face is a sheet of 22 by 14 blocks that can lie on the wall or flat in the picture.
+  const asks=[[0,15,4,4000],[2,17,6,5800]],filled=clamp((time-7700)/1700)*924
+  const blockAt=(f,i,j,u)=>{
+   const [sx,sy,w,h]=m.sheet[f],flat=[sx+i*w/22,sy+j*h/14,w/22,h/14];if(u===0)return flat
+   const a=m.at(...m.place(f,i/22,j/14)),b=m.at(...m.place(f,(i+1)/22,(j+1)/14));return blend(flat,[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])],u)
+  }
+  const sheet=(f,u)=>{
+   for(let j=0;j<14;j++)for(let i=0;i<22;i++){
+    const [x,y,w,h]=blockAt(f,i,j,u),known=f*308+j*22+i<filled||asks.some(([g,a,b,at])=>g===f&&a===i&&b===j&&time>at+1100),k=m.block(f,i,j)
+    rect(x,y,Math.ceil(w+.4),Math.ceil(h+.4),known?rgb([222*k,208*k,180*k]):(i+j)%2?'#40346e':'#382c62')
    }
-   return on?tone.map(c=>k+near*(c*1.5-.42)):[k,k,k]
-  })
-  if(on)for(let k=0;k<5;k++){const v=(time/900+k*.2)%1;for(let j=0;j<4;j++){const q=v-j*.03;if(q>0)rect(46+q*(40+k*14),26+k*16+q*18,3,3,`rgba(${wall.map(Math.round)},${1-q})`)}}
-  return !on?'White things stay plain white':u<.5?'The red wall turns them pink':'A green wall turns them green'
+  }
+  m.box(back(2)===1)
+  const [lx,ly]=m.at(...m.lamp);rect(lx-1,10,2,ly-14,'#2b2048');disc(Math.round(lx),Math.round(ly),5,'#ffe9a8');disc(Math.round(lx),Math.round(ly),3,'#ffffff')
+  if(on){
+   for(const f of [0,1,2]){
+    if(off(f)===0)continue
+    sheet(f,1-off(f))
+    if(back(f)>0&&back(f)<1)sheet(f,back(f))
+   }
+   // Two blocks as an example: one can see the lamp, for the other the crate is in the way.
+   for(const [f,i,j,at] of asks){
+    if(time<at||time>at+1700)continue
+    const [x,y,w,h]=blockAt(f,i,j,0),[px,py]=m.at(...m.place(f,(i+.5)/22,(j+.5)/14)),ask=clamp((time-at-200)/300),look=clamp((time-at-550)/400)
+    corners(x-5,y-5,w+10,h+10);line(x+w/2,y+h/2,x+w/2+(px-x-w/2)*ask,y+h/2+(py-y-h/2)*ask,1,'#59ffd2')
+    if(ask===1)disc(Math.round(px),Math.round(py),3,'#59ffd2')
+    if(time>at+1100)write(x+w/2,y-9,f===0?'BRIGHT':'DARK',f===0?'#fff3a8':'#ff9a52',10)
+    if(f===0)ray(px,py,lx,ly,look,'#fff3a8')
+    else if(look>0){const u=Math.min(look,.34);line(px,py,px+(lx-px)*u,py+(ly-py)*u,2,'#ff9a52');if(look>=.34){const x=px+(lx-px)*.34,y=py+(ly-py)*.34;line(x-5,y-5,x+5,y+5,3,'#ff5a4a');line(x-5,y+5,x+5,y-5,3,'#ff5a4a')}}
+   }
+   if(time>3400)write(257,139,'LIGHT PICTURE','#59ffd2',10)
+  }
+  if(time>1700)write(time<9700?98:98,139,time<9700?'BEFORE YOU PLAY':'▶ PLAYING',time<9700?'#ffedab':'#59ffd2',10)
+  if(time<1800)return 'Every wall equally bright'
+  if(!on)return time<9700?'Nothing is prepared':'Still equally bright'
+  return time<3700?'Lay the walls out flat':time<5800?'Does the lamp reach this square?':time<7700?'Here the crate is in the way':time<9700?'Every square gets its answer':back(2)<1?'Lay the light over the walls':'The game only shows the picture'
  },
- beat:t=>({say:t<3200?'The ball and the block are white. Light from the red wall lands on them and brings its colour along':'Paint the wall green, and the tint turns green too'})},
-'Lightmaps':{plainFirst:true,still:3700,
+ beat:t=>({say:t<1800?'The walls have their own colours, but no light or shadow yet':t<3700?'Before the game starts, the walls and the floor are laid out flat, like a paper box that you unfold':t<5800?'Every small square belongs to one place in the room. Can the lamp reach that place? Yes, so the square becomes bright':t<7700?'For this one the crate is in the way, so it becomes dark':t<9700?'All squares together make a picture of nothing but light':t<12100?'Fold it back. Each piece lies over its own wall and makes it brighter or darker':'While you play, nobody has to ask the lamp anymore. The picture already knows'})},
+'Light Probes':{plainFirst:true,still:9300,loop:18000,
  draw(on,time){
   if(noted)return
-  const at=[1700,2300,2900],go=k=>on?smooth(clamp((time-at[k])/450)):0
-  // Light saved for each face of the room, in blocks: back wall, side wall, floor.
-  const saved=(face,u,v)=>{
-   u=(Math.floor(u*22)+.5)/22;v=(Math.floor(v*14)+.5)/14
-   if(face===0)return .2+1.05*Math.exp(-((u-.78)**2*9+(v-.2)**2*4))
-   if(face===1)return .18+.55*v*(1-u*.4)
-   const a=u+v*.25;return (Math.abs(a-.62)<.17&&Math.abs(v-.5)<.32&&Math.abs(a-.62)>.015&&Math.abs(v-.5)>.03?1.25:.24)+.3*Math.exp(-((u-.6)**2*8+(v-.5)**2*6))
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),spots=[40,100,160,220,280],high=44
+  // Firelight comes from the left and daylight from the right. Both get weaker further away.
+  const fire=x=>[1.5,.68,.2].map(v=>v/(1+(Math.max(0,x-16)/78)**2)),day=x=>[.26,.6,1.3].map(v=>v/(1+(Math.max(0,304-x)/78)**2))
+  const flick=1+.05*Math.sin(time/90),both=x=>fire(x).map((v,k)=>.16+v*flick*.8+day(x)[k]*.8)
+  lightUp(()=>{rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,112,320,30,'#d0a8a0')},(x,y)=>both(x))
+  line(4,118,28,110,4,'#3b2741');line(4,110,28,118,4,'#3b2741');for(let k=0;k<3;k++){const h=[26,18,10][k]+3*Math.sin(time/70+k);for(let j=0;j<h;j++)rect(16-(1-j/h)*[9,7,4][k],112-j,(1-j/h)*[18,14,8][k]+1,1,['#ff7a2c','#ffb347','#fff0b0'][k])}
+  rect(298,22,22,56,'#3a2a50');rect(301,25,19,50,'#cfe6ff');rect(301,48,19,3,'#3a2a50')
+  // First a walk to see what is wrong, then the balls get their colours, then two more walks.
+  const first=time<1700,play=time>7200,out=clamp((time-7900)/4600),home=clamp((time-14400)/3300),x=first?60+200*time/1700:60+200*(out-home),left=play&&home>0
+  const show=on?between(1800,2100)*(1-between(13300,13900)):0,known=n=>n===1?between(3900,4300):between(5300+n*250,5700+n*250)
+  if(on){
+   if(time<4300)lookAround(100,high,[[18,100,'#ff9a3c'],[24,88,'#ff9a3c'],[16,78,'#ff9a3c'],[70,116,'#b5785e'],[130,116,'#6f5f80'],[110,6,'#6f5f80'],[300,40,'#8fc4ff']],clamp((time-2200)/500),clamp((time-3300)/800))
+   ctx.save();ctx.globalAlpha=show
+   spots.forEach((s,n)=>{
+    const u=clamp((time-4700-n*250)/600);if(n!==1&&u>0&&u<1)for(let k=0;k<8;k++){const a=k*.785;line(s+11*Math.cos(a),high+11*Math.sin(a),s+(11+14*u)*Math.cos(a),high+(11+14*u)*Math.sin(a),1,'#fff6da')}
+    // Each ball remembers what came from its left and what came from its right.
+    const l=blend([96,90,112],fire(s).map(v=>40+v*200),known(n)),r=blend([96,90,112],day(s).map(v=>40+v*200),known(n))
+    disc(s,high,11,'#120d26');for(let i=-9;i<=9;i++){const h=Math.round(Math.sqrt(81-i*i));rect(s+i,high-h,1,h*2+1,rgb(blend(l,r,smooth(clamp((i+5)/10)))))}
+   })
+   ctx.restore()
   }
-  const own=(face,u,v)=>face===0?((v*8%1)<.1||((u*7+(Math.floor(v*8)%2)*.5)%1)<.05?[142,92,120]:[196,140,158]):face===1?((v*8%1)<.1?[126,84,116]:[176,126,150]):(u*8%1)<.07?[112,72,70]:[206,150,116]
-  rect(0,0,320,142,'#120d26')
-  for(let y=6;y<130;y++)for(let x=14;x<182;x++){
-   let face,u,v
-   if(x>=58&&y<84&&y>=14){face=0;u=(x-58)/124;v=(y-14)/70}
-   else if(x<58&&y>=14-(58-x)*.18&&y<84+(58-x)){face=1;u=(58-x)/44;v=(y-14+(58-x)*.18)/(70+(58-x)*1.18)}
-   else if(y>=84&&y<128&&x>=58-(y-84)){face=2;v=(y-84)/44;u=(x-58+(y-84))/(124+y-84)}
-   else continue
-   const k=go(face)===1?saved(face,u,v):.5,c=own(face,u,v);rect(x,y,1,1,rgb([c[0]*k*1.05,c[1]*k*.97,c[2]*k*.9]))
+  const k=Math.min(3,Math.max(0,Math.floor((x-40)/60))),part=clamp((x-40)/60-k),mix=f=>blend(f(spots[k]),f(spots[k+1]),part)
+  if(on&&play&&show>0){
+   ctx.save();ctx.globalAlpha=show*clamp((time-7300)/300)
+   for(const [n,w] of [[k,1-part],[k+1,part]]){line(spots[n],high+12,x,74,1+4*w,'#fff6da');if(w>.04){rect(spots[n]-15,16,30,14,'#120d26');write(spots[n],27,Math.round(w*100)+'%','#59ffd2',11)}}
+   ctx.restore()
   }
-  paintFox(112,112,false,0)
-  // The flat picture on the right holds the light for all three.
-  rect(200,8,114,118,'#372c66');rect(202,10,110,114,'#120d26')
-  const sheet=[[206,14,102,48],[206,68,36,52],[248,68,60,52]],room=[[58,14,124,70],[14,14,44,90],[36,84,146,44]]
-  sheet.forEach(([x,y,w,h],f)=>{
-   const u=go(f),fly=u>0&&u<1
-   for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=on?saved(f,(a+.5)/22,(b+.5)/14):.12;rect(x+a*w/22,y+b*h/14,Math.ceil(w/22),Math.ceil(h/14),rgb([255*k,238*k,205*k]))}
-   if(fly){const p=blend([x,y,w,h],room[f],u);ctx.save();ctx.globalAlpha=.85;for(let a=0;a<22;a++)for(let b=0;b<14;b++){const k=saved(f,(a+.5)/22,(b+.5)/14);rect(p[0]+a*p[2]/22,p[1]+b*p[3]/14,Math.ceil(p[2]/22),Math.ceil(p[3]/14),rgb([255*k,238*k,205*k]))}ctx.restore();corners(...p)}
-  })
-  write(257,137,'LIGHT PICTURE',on?'#59ffd2':'#8577b8',10)
-  return !on?'Every wall equally bright':go(2)===1?'Light from a picture':'Laying the light on the walls'
+  if(first||play){
+   const walk=first||out>0&&out<1||home>0&&home<1,l=on&&play?mix(fire):[.42,.42,.42],r=on&&play?mix(day):[.42,.42,.42]
+   glaze(()=>{if(left){ctx.save();ctx.translate(2*Math.round(x),0);ctx.scale(-1,1)}scaled(Math.round(x)+4,120,3,()=>paintFox(0,0,false,walk?time:0));if(left)ctx.restore()},px=>{const u=clamp((px-x+30)/60);return blend(l,r,u).map(v=>v*1.8+.38)})
+  }
+  if(!first)banner(play?'▶ PLAYING':'BEFORE YOU PLAY',play?'#59ffd2':'#ffedab')
+  if(!on)return first||play?'The fox never changes colour':'Nothing is prepared'
+  return first?'The fox never changes colour':time<4300?'One ball looks around':time<7200?'So do the others. This is saved':time<13300?'The fox mixes the two nearest':'You never see the balls in the game'
  },
- beat:t=>({say:t<1700?'All the light in the room is saved in one flat picture':t<3350?'Each piece is laid over its own wall or floor':'The room looks lit, and no lamp has to be worked out'})},
-'Light Probes':{plainFirst:true,still:1800,
- draw(on,time){
-  if(noted)return
-  const warm=[1.25,.62,.26],cool=[.24,.5,1.2],spots=[34,97,160,223,286]
-  const there=x=>blend(warm,cool,smooth(clamp((x-70)/180))).map(v=>v*(.42+.62*Math.abs(x-160)/160))
-  lightUp(()=>{rect(0,0,320,142,'#c4b4d6');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#b2a0c8');rect(0,112,320,30,'#d0a8a0')},x=>there(x).map(v=>v*.75))
-  disc(6,96,16,'#ff9a3c');disc(6,99,9,'#ffe08a');rect(300,18,20,46,'#a8d4ff');rect(300,40,20,2,'#28406c')
-  const saved=x=>{const k=Math.min(3,Math.max(0,Math.floor((x-34)/63)));return [k,clamp((x-34)/63-k)]}
-  const u=(time%4800)/4800,x=52+216*(.5-.5*Math.cos(u*6.283)),back=u>.5,[k,part]=saved(x),tone=on?blend(there(spots[k]),there(spots[k+1]),part).map(v=>v*1.25):[.8,.8,.8]
-  if(on){spots.forEach((s,n)=>probe(s,44,8,there(s).map(v=>v*235)));for(const n of [k,k+1])line(spots[n],55,x,78,n===k?1+3*(1-part):1+3*part,rgb(there(spots[n]).map(v=>v*235)))}
-  glaze(()=>{if(back){ctx.save();ctx.translate(2*Math.round(x),0);ctx.scale(-1,1)}scaled(Math.round(x),114,2,()=>paintFox(0,0,false,time));if(back)ctx.restore()},()=>tone)
-  return on?'The fox takes light from the two nearest':'The fox never changes colour'
- },
- beat:()=>({say:'Each ball has saved the light at its own spot. The fox mixes the two nearest, so it fits in wherever it goes'})},
+ beat:t=>({say:t<1800?'Orange fire on the left, blue daylight on the right. The fox walks from one to the other, but its colour stays the same':t<4300?'Before the game starts, one ball looks around. It remembers: orange from the left, hardly any blue from the right':t<7200?'All the balls do the same, each from its own place. The answers are saved':t<13300?'While you play, the fox asks the two nearest balls and mixes their answers. The closer one counts more':'In the game the balls are invisible. You only see a fox that fits in wherever it goes'})},
 'Irradiance Volumes':{plainFirst:true,still:2700,
  draw(on,time){
   if(noted)return
