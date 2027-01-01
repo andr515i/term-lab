@@ -2827,7 +2827,7 @@ const scenes={
   const half=(name,f,x,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.rect(x-78,0,156,118);ctx.clip();ctx.translate(x-game,0);wall(name,f);ctx.restore()}
   const from=second?11800:2200,sweep=second?2000:4400,to=from+sweep,range=second?3.14:1.5,done=clamp((time-from)/sweep),filed=to+(second?300:1300),go=on?eased(time,filed,filed+800):0,match=on?eased(time,filed+800,filed+1300):0
   rect(0,0,320,142,'#120d26');half('ies real '+n,own,real);half('ies cone '+n,cone,game);if(match)half('ies real '+n,own,game,match)
-  const reach=46,lamp=x=>{rect(x-1,0,2,ly-6,'#2b2048');rect(x-6,ly-7,13,11,'#2b2048');rect(x-4,ly+3,9,2,'#fff6d0');if(second)rect(x-4,ly-9,9,2,'#fff6d0')}
+  const reach=46,lamp=x=>{if(!second)rect(x-1,0,2,ly-6,'#2b2048');rect(x-6,ly-7,13,11,'#2b2048');rect(x-4,ly+3,9,2,'#fff6d0');if(second)rect(x-4,ly-9,9,2,'#fff6d0')}
   const outline=(x,f,color)=>{let px,py;for(let a=-3.14;a<=3.15;a+=.05){const r=7+reach*f(a),qx=x+r*Math.sin(a),qy=ly+r*Math.cos(a);if(px!==undefined&&(f(a)>.02||f(a-.05)>.02))line(px,py,qx,qy,2,color);px=qx;py=qy}}
   if(on&&time>=from&&time<filed+800){
    // A light meter goes around the lamp. A long spike means much light that way.
@@ -2835,8 +2835,9 @@ const scenes={
    const now=-range+2*range*done
    if(!go)for(let a=-range;a<=now;a+=.11){const r=7+reach*own(a);line(real+7*Math.sin(a),ly+7*Math.cos(a),real+r*Math.sin(a),ly+r*Math.cos(a),1,'#fff6da');rect(real+r*Math.sin(a)-1,ly+r*Math.cos(a)-1,3,3,'#59ffd2')}
    if(done===1){outline(real+(game-real)*go,own,'#59ffd2');if(!go)plate(real,114,'SAVED AS A FILE','#59ffd2')}
-   else{const x=Math.round(real+58*Math.sin(now)),y=Math.round(ly+58*Math.cos(now));rect(x-6,y-6,13,13,'#120d26');rect(x-5,y-5,11,11,'#fff6da');rect(x-3,y+4-Math.round(8*own(now)),7,Math.round(8*own(now)),'#ff8737');plate(36,112,'LIGHT '+Math.round(100*own(now)),'#ffffff')}
+   else{const x=Math.round(real+58*Math.sin(now)),y=Math.round(ly+58*Math.cos(now));rect(x-6,y-6,13,13,'#120d26');rect(x-5,y-5,11,11,'#fff6da');rect(x-3,y+4-Math.round(8*own(now)),7,Math.round(8*own(now)),'#ff8737');plate(36,112,'METER '+Math.round(100*own(now)),'#ffffff')}
   }
+  if(second&&time<from)plate(real,112,'ANOTHER LAMP','#ffedab')
   lamp(real);lamp(game);if(match>0&&match<1)outline(game,own,`rgba(89,255,210,${1-match})`)
   rect(156,0,8,142,'#120d26');write(real,132,'REAL LAMP','#ffedab',10);write(game,132,'GAME LAMP','#ffedab',10)
   const same=match===1;if(same||time<from||!on)write(160,132,same?'=':'≠',same?'#59ffd2':'#ff9a52',16)
