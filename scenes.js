@@ -2816,27 +2816,33 @@ const scenes={
   return time<5000?'Every dot adds its own shine':time<6900?'Many dots give the right shape, slowly':time<9700?'Measure the corners, don’t count the dots':rough>.5?'A rough floor makes it soft':'A wet floor makes it sharp'
  },
  beat:t=>({say:t<1600?'The lamp is a wide panel, but the game counts it as one dot in the middle. So its shine is a small round spot':t<5000?'A panel is really a lot of dots side by side. Each one leaves its own shine, and together they get wide':t<6900?'Counting hundreds of dots gives the right shape, but it is much too slow':t<9700?'LTC measures the four corners instead, the way you measure a floor instead of counting its tiles. One sum gives the same wide shine':t<10450||t>13600?'On a wet floor the shine is sharp':'On a rough floor the same shine turns soft and blurry'})},
-'IES Light Profiles':{plainFirst:true,still:3000,
+'IES Light Profiles':{plainFirst:true,still:10200,loop:17200,
  draw(on,time){
   if(noted)return
-  const plain=a=>smooth(clamp((1.15-Math.abs(a))/.35)),bell=(a,at,w)=>Math.exp(-(((Math.abs(a)-at)/w)**2))
-  // How strongly each lamp shines in each direction. Zero is straight down, 3.14 is straight up.
-  const lamps=[a=>1.05*bell(a,0,.24)+.34*bell(a,.5,.1),a=>bell(a,0,.4)+.95*bell(a,3.14,.42),a=>.95*bell(a,.8,.2)+.28*bell(a,0,.34)]
-  const spots=[[54,30],[160,50],[266,30]],at=n=>on?lamps[n]:plain
-  lightUp(()=>{rect(0,0,320,106,'#b9a4b8');for(let j=0;j<11;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
-   let k=.09;spots.forEach(([lx,ly],n)=>{const dx=x-lx,dy=y-ly,d=Math.hypot(dx,dy);if(Math.abs(dx)<53)k+=at(n)(Math.atan2(dx,dy))*1.5/(1+(d/34)**2)*clamp((53-Math.abs(dx))/8)});return [k*1.1,k*.9,k*.62]
-  })
-  rect(0,106,320,36,'#120d26')
-  spots.forEach(([lx,ly],n)=>{
-   rect(lx-5,ly-6,11,10,'#2b2048');rect(lx-3,ly+3,7,2,'#fff6d0');if(on&&n===1)rect(lx-3,ly-8,7,2,'#fff6d0')
-   // The same strength drawn as a curve around the lamp.
-   const cy=n===1?125:113,f=at(n);for(let k=0;k<126;k++){const a=k/20-3.14,r=25*f(a);if(r>1)rect(lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),2,2,on?'#59ffd2':'#ff9a52')}
-   rect(lx-1,cy-1,3,3,'#ffffff')
-   const a=1.5*Math.sin(time/700),r=25*f(a);line(lx,cy,lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),1,'#fff6da')
-  })
-  return on?'Each lamp has its own pattern':'Three different lamps, one same cone'
+  // A real lamp on the left, the lamp in the game on the right. Two lamps, one after the other.
+  const second=time>=10800,n=second?1:0,ly=second?58:28,real=78,game=242,bell=(a,at,w)=>Math.exp(-(((Math.abs(a)-at)/w)**2))
+  const cone=a=>smooth(clamp((1.15-Math.abs(a))/.3))*.8,shapes=[a=>bell(a,0,.2)+.8*bell(a,.78,.15),a=>bell(a,0,.42)+.9*bell(a,3.14,.34)],own=shapes[n]
+  const wall=(name,f)=>still(name,()=>lightUp(()=>{rect(0,0,320,118,'#b9a4b8');for(let j=0;j<12;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
+   const dx=x-game,d=Math.hypot(dx,y-ly),k=.1+f(Math.atan2(dx,y-ly))*1.6/(1+(d/46)**2)*clamp((78-Math.abs(dx))/14);return [k*1.1,k*.9,k*.62]}))
+  const half=(name,f,x,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.rect(x-78,0,156,118);ctx.clip();ctx.translate(x-game,0);wall(name,f);ctx.restore()}
+  const from=second?11800:2200,sweep=second?2000:4400,to=from+sweep,range=second?3.14:1.5,done=clamp((time-from)/sweep),filed=to+(second?300:1300),go=on?eased(time,filed,filed+800):0,match=on?eased(time,filed+800,filed+1300):0
+  rect(0,0,320,142,'#120d26');half('ies real '+n,own,real);half('ies cone '+n,cone,game);if(match)half('ies real '+n,own,game,match)
+  const reach=46,lamp=x=>{rect(x-1,0,2,ly-6,'#2b2048');rect(x-6,ly-7,13,11,'#2b2048');rect(x-4,ly+3,9,2,'#fff6d0');if(second)rect(x-4,ly-9,9,2,'#fff6d0')}
+  const outline=(x,f,color)=>{let px,py;for(let a=-3.14;a<=3.15;a+=.05){const r=7+reach*f(a),qx=x+r*Math.sin(a),qy=ly+r*Math.cos(a);if(px!==undefined&&(f(a)>.02||f(a-.05)>.02))line(px,py,qx,qy,2,color);px=qx;py=qy}}
+  if(on&&time>=from&&time<filed+800){
+   // A light meter goes around the lamp. A long spike means much light that way.
+   ctx.save();ctx.globalAlpha=.68*(1-go);rect(0,0,156,118,'#120d26');ctx.restore()
+   const now=-range+2*range*done
+   if(!go)for(let a=-range;a<=now;a+=.11){const r=7+reach*own(a);line(real+7*Math.sin(a),ly+7*Math.cos(a),real+r*Math.sin(a),ly+r*Math.cos(a),1,'#fff6da');rect(real+r*Math.sin(a)-1,ly+r*Math.cos(a)-1,3,3,'#59ffd2')}
+   if(done===1){outline(real+(game-real)*go,own,'#59ffd2');if(!go)plate(real,114,'SAVED AS A FILE','#59ffd2')}
+   else{const x=Math.round(real+58*Math.sin(now)),y=Math.round(ly+58*Math.cos(now));rect(x-6,y-6,13,13,'#120d26');rect(x-5,y-5,11,11,'#fff6da');rect(x-3,y+4-Math.round(8*own(now)),7,Math.round(8*own(now)),'#ff8737');plate(36,112,'LIGHT '+Math.round(100*own(now)),'#ffffff')}
+  }
+  lamp(real);lamp(game);if(match>0&&match<1)outline(game,own,`rgba(89,255,210,${1-match})`)
+  rect(156,0,8,142,'#120d26');write(real,132,'REAL LAMP','#ffedab',10);write(game,132,'GAME LAMP','#ffedab',10)
+  const same=match===1;if(same||time<from||!on)write(160,132,same?'=':'≠',same?'#59ffd2':'#ff9a52',16)
+  return same?'The game lamp shines like the real one':!on||time<from?(second?'Another lamp, and the same plain cone':'The game lamp is only a plain cone'):time<to?'Measure the light in every direction':go?'The outline goes into the game lamp':'The tips make an outline. That is the file'
  },
- beat:()=>({say:'The curve below each lamp says how strongly it shines in every direction. Real lamps are measured, and the wall shows it'})},
+ beat:t=>({say:t<2200?'The same wall twice. On the left is a real lamp, and it throws streaks. On the right is the lamp in the game, a plain cone. They don’t match':t<6600?'With: a light meter goes around the real lamp. Much light that way gives a long spike, little light a short one':t<7900?'With: the tips of the spikes make an outline. It says how strongly the lamp shines in each direction, and it is saved as a small file':t<10800?'Without: the game lamp stays a plain cone. With: it reads the outline, and the wall gets the same streaks as the real one':t<11800?'Another lamp. This one shines up and down':'Without: still the same cone. With: this lamp is measured too, and its own outline makes the game lamp match'})},
 'Practical Lights':{plainFirst:true,still:4000,
  draw(on,time){
   if(noted)return

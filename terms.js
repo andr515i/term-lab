@@ -5,6 +5,7 @@ const changed={
  'Spherical Harmonics (SH) Lighting':'updated',
  'HDRI Environment Lighting':'updated',
  'Physical Sun & Sky':'updated',
+ 'IES Light Profiles':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -749,7 +750,7 @@ const words={
  versus:{'Point / Spot / Rect / Area Lights':'are the lamps themselves. LTC is one way to work out the area ones.','GGX / Microfacet BRDF':'describes how shiny surfaces reflect. LTC copies that for whole panels.'}},
 'IES Light Profiles':{
  is:'A small file, measured from a real lamp, that says how strongly it shines in each direction.',
- why:'No real lamp makes a perfect cone. The glass, the bulb and the shade throw bright streaks and dark bands on the wall. Lamp makers measure this and give the file away. Load it, and your lamp makes the same pattern.',
+ why:'No real lamp makes a perfect cone. The glass, the bulb and the shade throw bright streaks and dark bands on the wall. A game lamp knows nothing about that, so it looks the same whatever lamp you build.\nLamp makers measure it. A light meter goes around the lamp and writes down how strong the light is in each direction. Draw that as an outline, far out where the light is strong and close in where it is weak, and you have the profile. Load the file, and the game lamp throws the same pattern.\nIES is short for Illuminating Engineering Society, the people who made the file format.',
  seen:['The fan of light above and below a wall lamp in a hotel corridor','The bright and dark rings a cheap torch draws on a wall'],
  when:'It adds a lot to lamps close to a wall, in houses, streets and tunnels. In the middle of an open room you hardly see it. It says nothing about colour or soft shadows.',
  prompt:'Support IES light profiles on point and spot lights. Parse .ies files (LM-63), turn each into a 256-wide texture by vertical angle, plus horizontal angle if the lamp isn’t round, normalise it so the peak is 1, and multiply the light with it. Offer the candela value from the file as the strength. Include three samples: narrow downlight, up-and-down wall light, street lamp. Draw the curve in the inspector.',
