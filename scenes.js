@@ -559,6 +559,14 @@ function lookAround(x,y,ends,out,back){
   if(out===1){disc(ex,ey,3,color);disc(ex+(x-ex)*back,ey+(y-ey)*back,3,color)}
  }
 }
+// A word on a dark plate, so it reads on any background.
+function plate(x,y,text,color){const w=text.length*6+10;rect(x-w/2,y-11,w,14,'#120d26');write(x,y,text,color,10)}
+function redCross(x,y){for(const s of [1,-1])line(x-5,y-5*s,x+5,y+5*s,3,'#ff5a4a')}
+// The spot that asks for light. Each slice shows what it found on that side, from left to right.
+function askSpot(x,y,found){
+ disc(x,y,8,'#120d26');for(let i=-6;i<=6;i++){const h=Math.round(Math.sqrt(36-i*i));rect(x+i,y-h,1,h*2+1,found[Math.min(found.length-1,Math.floor((i+6)/13*found.length))]||'#6d6288')}
+ ring(x,y,11,'#fff6da',2,.2)
+}
 // Says whether this happens before the game or during it.
 function banner(text,color='#ffedab'){const w=text.length*6+16;rect(160-w/2,124,w,16,'#120d26');write(160,136,text,color,10)}
 // A room under the sky. The sun shines through a hole in the roof and lands at x. light gives the brightness of everything else.
@@ -2257,144 +2265,260 @@ const scenes={
   return time<3000?'A ball looks around':time<3700?'All the balls do':time<4600?'The floor asks the nearest balls':time<6200?'So does everything else':time<swap?'The room catches the wall’s glow':time<8900?'The balls notice the new colour':'The glow has changed too'
  },
  beat:ms=>{const t=scenes['DDGI (Dynamic Diffuse Global Illumination)'].clock(ms);return {say:t<1600?'A lamp shines on one wall. Its glow should reach the rest of the room':t<3000?'One ball looks around. It remembers: orange on the left, grey on the right':t<3700?'Every ball does the same':t<4600?'A spot on the floor asks the balls nearest to it':t<6000?'So does every other spot, on the walls and the fox too':t<7300?'In a game you never see the balls, only the glow':t<8900?'The lamp turns blue. The balls keep looking, so the glow follows':'Without DDGI the room never picks up the lamp’s colour'}}},
-'Radiance Cache':{still:4000,
+'Radiance Cache':{still:13400,loop:15600,
  draw(on,time){
   if(noted)return
-  const start=300,gap=440,rays=9,cells=[[108,112],[198,112],[282,70]]
-  // Nine looks into the room land in three places, a little apart. The zigzag is everything a look has to work out after that.
-  const hit=n=>{const c=cells[n%3],o=(Math.floor(n/3)-1)*12;return c[0]===282?[282,c[1]+o]:[c[0]+o,112]}
-  const zig=n=>{const [x,y]=hit(n),s=n%2?1:-1;return [[x,y],[Math.min(272,Math.max(60,x+s*46)),14],[Math.min(278,Math.max(50,x+s*88)),112],[x-s*30<40?70:x-s*30>278?262:x-s*30,14],[x+s*20>278?232:x+s*20,112]]}
-  rect(0,0,320,142,'#241a40');rect(34,12,252,102,'#3a2c60');rect(34,112,252,4,'#8577b8');rect(34,10,252,4,'#8577b8');rect(282,12,4,102,'#8577b8')
-  rect(14,54,20,16,'#e6dcff');rect(34,58,6,8,'#a79fbd')
-  let steps=0;const n=Math.min(rays-1,Math.floor((time-start)/gap)),u=clamp((time-start-n*gap)/(gap*.8))
-  for(let k=0;k<=n;k++){
-   const known=on&&k>=3,path=[[40,62],...(known?[hit(k)]:zig(k))],now=k===n,seen=now?u*(path.length-1):path.length-1
-   steps+=Math.ceil(seen)
-   ctx.save();ctx.globalAlpha=now?1:.22
-   for(let s=0;s<path.length-1&&s<seen;s++){const part=Math.min(1,seen-s),[ax,ay]=path[s],[bx,by]=path[s+1];line(ax,ay,ax+(bx-ax)*part,ay+(by-ay)*part,now?2:1,s===0?'#fff6da':'#ff9a52')}
-   ctx.restore()
+  const lamp=[52,92],left=116,wide=23,stretch=n=>n<2?650:110
+  // Eight pieces of floor behind a wall want to know how bright they are. In order: which piece, and when it starts to look.
+  const asks=[[6,1700],[7,5800],[5,9600],[4,10100],[1,10600],[0,11100],[2,11600],[3,12100]]
+  const wall=k=>k>3?[296,58+(k-6)*5]:[116,84-(k-1)*5]
+  const path=k=>[[left+wide*(k+.5),114],wall(k),[k>3?200:180,16],[24,k>3?68:62],lamp]
+  // With: the first look in each half has to go all the way. The ones after it land where the answer is already saved.
+  const jobs=asks.map(([k,at],n)=>{const full=path(k),known=on&&n!==0&&n!==4,way=known?full.slice(0,2):full,out=stretch(n)*(way.length-1),back=n<2?800:140;return {k,n,at,way,known,out,back,seen:clamp((time-at)/out)*(way.length-1),home:clamp((time-at-out-(n<2?300:0))/back)}})
+  const all=smooth(clamp((time-12900)/500)),lit=Array(8).fill(0);for(const j of jobs)lit[j.k]=j.home===1?1:0
+  lightUp(()=>{
+   rect(0,0,320,142,'#c4b4d6');for(let x=22;x<320;x+=30)rect(x,10,2,104,'#b2a0c8');rect(0,112,320,14,'#d8a89a')
+   for(let k=0;k<=8;k++)rect(left+k*wide-1,112,1,12,'#8d6a78');scaled(232,113,2,()=>paintFox(0,0,false,0))
+  },(x,y)=>{
+   if(x<112){const k=.22+1.15/(1+((x-lamp[0])**2+(y-lamp[1])**2)/2600);return [k*1.08,k*.92,k*.66]}
+   const k=Math.floor((x-left)/wide),on1=y>=112?(lit[k]||0):all,v=.24+on1*.56;return [v*(1+.1*on1),v*(1-.04*on1),v*(1.2-.5*on1)]
+  })
+  // The room from the side. The wall in the middle hides the lamp from the floor on the right.
+  rect(0,0,320,14,'#120d26');rect(0,0,20,142,'#120d26');rect(300,0,20,142,'#120d26');rect(106,54,10,58,'#3a2c60');rect(106,54,10,3,'#8577b8')
+  rect(0,124,320,18,'#120d26');rect(lamp[0]-10,104,20,8,'#2b2048');rect(lamp[0]-1,96,2,8,'#2b2048');disc(...lamp,7,'#ffe9a8');disc(...lamp,4,'#ffffff')
+  let steps=0
+  for(const j of jobs){
+   if(time<j.at)continue
+   steps+=Math.ceil(j.seen)
+   if(j.home===1)continue
+   j.way.slice(1).forEach(([bx,by],s)=>{
+    const [ax,ay]=j.way[s],u=clamp(j.seen-s);if(u>0)ray(ax,ay,bx,by,u,'#fff6da',2)
+    if(u===1&&(s<j.way.length-2||j.known)&&j.n<2&&!(s===0&&on))disc(bx,by,3,'#fff6da')
+   })
+   // The answer runs back the same way.
+   if(j.home>0){const v=(1-j.home)*(j.way.length-1),s=Math.min(j.way.length-2,Math.floor(v)),[ax,ay]=j.way[s],[bx,by]=j.way[s+1],u=v-s;disc(Math.round(ax+(bx-ax)*u),Math.round(ay+(by-ay)*u),6,'#120d26');disc(Math.round(ax+(bx-ax)*u),Math.round(ay+(by-ay)*u),5,'#ffdf5a')}
   }
-  if(on)cells.forEach(([x,y],k)=>{if(n>k||n===k&&u===1){const c=['#ff9a52','#ffdf91','#8fc4ff'][k];ctx.save();ctx.globalAlpha=.35;disc(x,y,21,c);ctx.restore();ring(x,y,21,c,2,.1);disc(x,y,5,c);if(n>=3&&n%3===k&&u===1)ring(x,y,26,'#59ffd2',2,.12)}})
-  rect(92,122,136,20,'#120d26');write(160,137,'WORK DONE '+steps,on?'#59ffd2':'#ff9a52',13)
-  return n<0?'Looking into a room':on&&n>=3?'Light is known here, so stop':n<3?'Working out the light':'Doing all of it again'
+  if(on)for(const n of [0,4]){
+   const j=jobs[n];if(j.home<.75)continue
+   const [x,y]=wall(j.k),now=jobs.some(q=>q.known&&q.k>3===j.k>3&&time>=q.at&&q.home<1&&q.seen===1)
+   ring(x,y,now?17:14,now?'#ffffff':'#59ffd2',2,.16);disc(x,y,6,'#120d26');disc(x,y,5,'#ffdf5a')
+   plate(j.k>3?256:150,j.k>3?50:72,now?'READ IT':'SAVED','#59ffd2')
+  }
+  for(const [n,from] of [[0,1700],[1,5800]])if(time>=from-500&&jobs[n].home<1)write(left+wide*(asks[n][0]+.5),108,'?','#ffffff',14)
+  write(44,137,'STEPS',on?'#59ffd2':'#ff9a52',11);write(78,137,String(steps),'#ffffff',13);for(let k=0;k<steps;k++)rect(94+k*6.6,128,5,10,on?'#59ffd2':'#ff9a52')
+  if(time<1700)return 'A wall hides the lamp from this floor'
+  if(time<4300)return 'How bright is this piece of floor?'
+  if(time<5800)return on?'The answer is saved on the way back':'The answer goes back to the floor'
+  if(time<9600)return on?'The next one reads the saved answer':'The next one goes all the way again'
+  return time<12900?(on?'Long way once, then short ones':'Every piece goes the long way'):on?'Same light, 14 steps':'Same light, 32 steps'
  },
- beat:t=>({say:t<1620?'The first looks have to follow the light all the way around the room':'The answer is remembered near each spot. Later looks land close by, read it, and stop'})},
-'Surfel GI':{plainFirst:true,still:2700,
+ beat:t=>({say:t<1700?'A wall stands between the lamp and the floor on the right. Light only gets there by bouncing around':t<4300?'How bright is this piece of floor? The game follows a line from wall to wall until it finds the lamp. That takes 4 steps':t<5800?'The answer runs back to the floor. With: it is also saved at the place on the wall where the look first landed':t<9600?'The piece next to it lands almost at the same place. With: the answer is already there, so 1 step is enough. Without: 4 steps again':t<12900?'The left half lands on another wall, so the first look there goes all the way too. With: the rest read its answer. Without: 4 steps for every piece':'The light is the same on both sides. With a cache it took less than half the work'})},
+'Surfel GI':{plainFirst:true,still:9900,loop:16400,
  draw(on,time){
   if(noted)return
-  const melt=on?smooth(clamp((time-3300)/600)):0
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),fall=time<11000?0:clamp((time-11000)/350),landed=fall===1,box=[98,80,38]
   // Which surface a spot belongs to, and where on it, measured so that stickers look flat on it.
-  const face=(x,y)=>{
-   const d=Math.hypot(x-206,y-88)/27;if(d<1){const k=1+d*d*.5;return ['ball',(x-206)*k,(y-88)*k]}
+  const face=(x,y,crate)=>{
+   if(crate&&x>=box[0]&&x<box[0]+box[2]&&y>=box[1]&&y<box[1]+box[2])return ['crate',x,y]
+   const d=Math.hypot(x-216,y-88)/27;if(d<1){const k=1+d*d*.5;return ['ball',(x-216)*k,(y-88)*k]}
    if(x<54&&y<104+(54-x)*.7)return ['red',x*1.8,y-(54-x)*.35]
    return y>=104?['floor',x+(y-104)*.35,(y-104)*2.4+200]:['wall',x,y]
   }
   const red=Array.from({length:7},(_,k)=>[54,18+k*13]),glow=(f,x,y)=>{
    if(f==='red')return [.95,.95,.95]
-   let k=bounced(red,x,y,5200)*1.1,s=.24
-   if(f==='ball'){k*=clamp(1.05-(x-186)/44);s=.2+.3*clamp((112-y)/50)}
-   if(f==='floor'&&Math.hypot((x-208)/32,(y-117)/5)<1)s=.1
-   return [s+k*1.2,s+k*.32,s+k*.34]
+   let k=bounced(red,x,y,5200)*1.15,s=.26
+   if(f==='ball'){k*=clamp(1.05-(x-196)/44);s=.22+.3*clamp((112-y)/50)}
+   if(f==='crate'){k*=clamp(1.25-(x-box[0])/60);s=y<box[1]+4?.5:.36}
+   return [s+k*1.2,s+k*.3,s+k*.32]
   }
-  if(!drawSurfels.list){
-   drawSurfels.list=[]
-   for(let n=0;n<1500;n++){const x=chance(n,7)*320,y=chance(n,8)*142,[f,a,b]=face(x,y);if(drawSurfels.list.every(s=>s[0]!==f||Math.hypot(s[1]-a,s[2]-b)>13))drawSurfels.list.push([f,a,b,x,y,chance(n,9)])}
+  // Worked out once: the stickers, and for every spot its surface, the closest sticker and how far off that is. Once without the crate and once with it.
+  if(!drawSurfels.rooms){
+   const list=[];for(const crate of [false,true])for(let n=0;n<1500;n++){const x=crate?box[0]+chance(n,3)*box[2]:chance(n,7)*320,y=crate?box[1]+chance(n,4)*box[2]:chance(n,8)*142,[f,a,b]=face(x,y,crate);if(list.every(s=>s[0]!==f||Math.hypot(s[1]-a,s[2]-b)>13))list.push([f,a,b,x,y,chance(n,9)])}
+   drawSurfels.list=list
+   drawSurfels.rooms=[false,true].map(crate=>Array.from({length:320*142},(_,i)=>{
+    const x=i%320,y=Math.floor(i/320),[f,a,b]=face(x,y,crate);let best,far=99
+    for(const s of list)if(s[0]===f){const d=Math.hypot(s[1]-a,s[2]-b);if(d<far){far=d;best=s}}
+    return {f,best,far,soft:glow(f,x,y),flat:best&&glow(f,best[3],best[4]).map(v=>v*1.08)}
+   }))
   }
-  const list=drawSurfels.list
-  // For every spot: its surface, the sticker closest to it, and how far off that is.
-  drawSurfels.spots??=Array.from({length:320*142},(_,i)=>{
-   const x=i%320,y=Math.floor(i/320),[f,a,b]=face(x,y);let best,far=99
-   for(const s of list)if(s[0]===f){const d=Math.hypot(s[1]-a,s[2]-b);if(d<far){far=d;best=s}}
-   return {f,best,far,soft:glow(f,x,y),flat:best&&glow(f,best[3],best[4]).map(v=>v*1.08)}
+  const closest=(f,x,y)=>drawSurfels.list.filter(s=>s[0]===f).reduce((a,b)=>Math.hypot(a[3]-x,a[4]-y)<Math.hypot(b[3]-x,b[4]-y)?a:b)
+  // Two examples: one near the red wall, one on the far side of the ball.
+  const asks=[[closest('floor',88,120),3700,'FOUND RED','#ff6b70'],[closest('ball',230,84),6000,'FOUND ONLY GREY','#c9bfe6']]
+  const born=s=>!on?0:s[0]==='crate'?clamp((time-11700-s[5]*500)/160):clamp((time-1750-s[5]*1200)/160)
+  const filled=s=>{const ask=asks.find(q=>q[0]===s),at=ask?ask[1]+1300:s[0]==='crate'?12700+(s[3]-box[0])*8:8000+(s[3]-54)*3;return clamp((time-at)/250)}
+  const melt=on?between(9300,9900):0,meltBox=on?between(13600,14200):0
+  lightUp(()=>{
+   rect(0,0,320,142,'#dcd6e2');for(let x=0;x<54;x++)rect(x,0,1,104+(54-x)*.7,'#e8323c');rect(54,104,266,38,'#e8e0e2');for(let x=0;x<54;x++)rect(x,104+(54-x)*.7,1,60,'#e8e0e2')
+   disc2(222,117,30,'#b4aab8',.16);disc(216,88,27,'#f4f0f4');if(landed){disc2(122,120,24,'#b4aab8',.16);rect(...box,box[2],'#ffffff')}
+  },(x,y)=>{
+   const {f,best,far,soft,flat}=drawSurfels.rooms[landed?1:0][y*320+x]
+   if(f==='red'){const k=.45+.75/(1+((x-34)**2+(y-54)**2)/1500),r=on&&time>1700&&best?9.5*born(best)*(1-melt):0,v=far<r?far>r-1.5?.18:k*1.12:k;return [v,v,v]}
+   const s=f==='ball'?.24+.2*clamp((112-y)/50):f==='crate'?y<box[1]+4?.55:.42:.3,base=[s,s*.97,s*1.12],m=f==='crate'?meltBox:melt
+   if(!on||time<1700)return base
+   if(m===1)return soft
+   const r=best?9.5*born(best):0,now=best&&far<r?(far>r-1.5?[.1,.07,.13]:blend(base.map(v=>v*1.3),flat,filled(best))):base
+   return m?blend(now,soft,m):now
   })
-  const born=s=>on?clamp((time-1650-s[5]*1200)/160):0
-  lightUp(()=>{rect(0,0,320,142,'#dcd6e2');for(let x=0;x<54;x++)rect(x,0,1,104+(54-x)*.7,'#e8323c');rect(54,104,266,38,'#e8e0e2');for(let x=0;x<54;x++)rect(x,104+(54-x)*.7,1,60,'#e8e0e2');disc(206,88,27,'#f4f0f4');paintFox(280,118,false,0)},(x,y)=>{
-   const {f,best,far,soft,flat}=drawSurfels.spots[y*320+x],base=f==='red'?[.95,.95,.95]:f==='ball'?[.17+.2*clamp((112-y)/50),.17+.2*clamp((112-y)/50),.2+.2*clamp((112-y)/50)]:[.2,.19,.23]
-   if(!on)return base
-   if(melt===1)return soft
-   const now=best&&far<9.5*born(best)?(far>8.2?[.12,.08,.14]:flat):base
-   return melt?blend(now,soft,melt):now
+  // The lamp only points at the red wall.
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath();ctx.moveTo(160,16);ctx.lineTo(162,28);ctx.lineTo(54,92);ctx.lineTo(54,18);ctx.fill();ctx.restore()
+  rect(170,0,4,14,'#2b2048');for(let j=0;j<18;j++)rect(160+j,14+j*.1,1,14-j*.3,'#2b2048');rect(158,14,4,14,'#ffffff')
+  if(time>=11000&&!landed){const y=box[1]-90*(1-fall*fall);rect(box[0],y,box[2],box[2],'#6b6878');rect(box[0],y,box[2],4,'#8c889d')}
+  if(on)asks.forEach(([s,at,label,color],n)=>{
+   if(time<at-200||time>at+2200)return
+   const x=Math.round(s[3]),y=Math.round(s[4]),grey='#9a90ac'
+   for(const thick of [0,1])lookAround(x,y+thick,n?[[306,50,grey],[312,92,grey],[276,18,grey],[290,128,grey],[256,132,grey]]:[[40,44,'#ff4a50'],[30,78,'#ff4a50'],[46,90,'#ff4a50'],[136,40,grey],[112,16,grey],[188,92,grey]],clamp((time-at)/500),clamp((time-at-800)/600))
+   ring(x,y,12,'#ffffff',2,.16);if(time<at+1300)write(x,y-16,'?','#ffffff',14);else plate(n?x:x+28,y-19,label,color)
   })
-  return !on?'No light bounces off the red wall':melt>.5?'Blended together: soft red light':'Round stickers catch the light'
+  if(time<1700)return 'The lamp only lights the red wall'
+  if(!on)return time<11000?'The red wall gives nothing to the room':'A new box, just as grey'
+  return time<3500?'Stickers cover everything you see':time<5800?'One sticker looks around':time<7900?'This one can’t see the red wall':time<9300?'All stickers fill in what they found':time<11000?'Blended, they are soft light':time<11600?'A box drops in':time<13600?'It gets its own stickers':'Now it catches the red light too'
  },
- beat:t=>({say:t<3610?'Small round stickers cover every surface you can see. Each one remembers the light that lands on it':'Blend them together, and you get soft light that bounced off the wall'})},
-'Voxel GI (VXGI)':{plainFirst:true,still:2400,
+ beat:t=>({say:t<1700?'A lamp shines on a red wall. Some of that red light should reach the rest of the room':t<3500?'The game puts flat round stickers on everything you can see. They are still empty':t<5800?'One sticker looks around. The red wall is close, so it finds a lot of red, and remembers it':t<7900?'This one sits on the far side of the ball. It only finds grey':t<9300?'Every sticker does this, and fills with the light it found':t<11000?'The edges are blended away. In a game you never see the stickers, only the soft light':t<11600?'Something new lands in the room':'New things get stickers at once, and those look around too. Nothing has to be prepared'})},
+'Voxel GI (VXGI)':{plainFirst:true,still:10900,loop:16600,
  draw(on,time){
   if(noted)return
-  const cubes=on?clamp((time-1650)/500)*(1-clamp((time-3500)/400)):0,lit=on?smooth(clamp((time-2900)/500)):0
-  const fire=floorPatch(40,30,86),gem=floorPatch(284,24,84),tall=[[196,58,218,112]]
-  const paint=()=>{rect(0,0,320,142,'#b9a9ce');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#a897c0');rect(0,112,320,30,'#c09a9a');rect(12,62,58,50,'#6a4a58');rect(22,72,38,40,'#ff8a34');rect(30,84,22,28,'#ffe08a');rect(196,58,22,54,'#8f7bb0');for(let j=0;j<40;j++)rect(284-j*.28,72+j,2+j*.56,1,'#5affc8');scaled(126,113,2,()=>paintFox(0,0,false,0))}
-  // Fire and crystal shine by themselves, everything else needs their light.
-  const own=(x,y)=>x>=22&&x<60&&y>=72&&y<112||Math.abs(x-285)<(y-70)*.3&&y>70&&y<112
-  const light=(x,y)=>{
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),spot=[160,46],burn=1-between(12000,12300)
+  const cubes=on?clamp((time-1700)/800)*(1-clamp((time-9500)/700))+clamp((time-12500)/300)*(1-clamp((time-14000)/500)):0
+  // The glow starts at the spot that asked first, and later loses the orange of the fire.
+  const spread=(x,y)=>on?smooth(clamp((time-9400-Math.hypot(x-spot[0],y-spot[1])*4)/400)):0,warm=1-between(12900,13000)
+  const fire=floorPatch(40,30,86),gem=floorPatch(284,24,84)
+  const paint=()=>{
+   rect(0,0,320,142,'#b9a9ce');for(let x=10;x<320;x+=30)rect(x,0,2,114,'#a897c0');rect(0,112,320,30,'#c09a9a');rect(12,62,58,50,'#6a4a58');rect(22,72,38,40,burn>.5?'#ff8a34':'#3a2a34')
+   if(burn>.5){rect(30,84,22,28,'#ffe08a')}else rect(28,104,26,8,'#5c4450')
+   for(let j=0;j<40;j++)rect(284-j*.28,72+j,2+j*.56,1,'#5affc8');scaled(160,113,2,()=>paintFox(0,0,false,0))
+  }
+  const own=(x,y)=>x>=22&&x<60&&y>=72&&y<112&&burn>.5||Math.abs(x-285)<(y-70)*.3&&y>70&&y<112
+  const light=(x,y,copied)=>{
    if(own(x,y))return [1,1,1]
-   const a=lit?bounced(fire,x,y,3600,x>=196&&x<218&&y>58?[]:tall)*lit*1.3:0,b=lit?bounced(gem,x,y,3000,x>=196&&x<218&&y>58?[]:tall)*lit:0
-   return [.17+a*1.1+b*.2,.15+a*.55+b*.95,.21+a*.22+b*.75]
+   const s=copied?0:spread(x,y),a=s?bounced(fire,x,y,3600)*s*warm*1.35:0,b=s?bounced(gem,x,y,3000)*s*1.05:0
+   return [.2+a*1.1+b*.2,.18+a*.5+b*1,.25+a*.18+b*.55]
   }
   if(!cubes)lightUp(paint,light)
   else develop(paint,(from,to)=>{
    const size=12
    for(let y=0;y<142;y++)for(let x=0;x<320;x++){
     const i=(y*320+x)*4,bx=Math.floor(x/size),by=Math.floor(y/size),done=chance(bx,by,4)<cubes*1.02
-    // Each cube takes one colour from the middle of its place in the room.
-    const px=done?Math.min(319,bx*size+6):x,py=done?Math.min(141,by*size+6):y,j=(py*320+px)*4,l=light(px,py),e=!done?1:x%size===0||y%size===size-1?.45:y%size<3?1.45:x%size>size-3?.8:1.12
+    // Each cube takes one colour from the middle of its place in the room. Only what shines by itself is bright in the copy.
+    const px=done?Math.min(319,bx*size+6):x,py=done?Math.min(141,by*size+6):y,j=(py*320+px)*4,l=light(px,py,done),e=!done?1:x%size===0||y%size===size-1?.45:y%size<3?1.45:x%size>size-3?.8:1.12
     for(let c=0;c<3;c++)to[i+c]=from[j+c]*l[c]*e+(done&&y%size<3?10:0);to[i+3]=255
    }
   })
-  if(on&&time>2200&&time<3500){
-   // Two wide feelers reach out from the fox. Far away they only need to look at big cubes.
-   const go=clamp((time-2200)/700)
-   for(const [a,c] of [[3.42,'255,160,80'],[-.42,'110,255,205'],[-1.57,'200,190,255']]){
-    fan(132,86,a,.3,112*go,`rgba(${c},.24)`)
-    for(const [d,s] of [[24,8],[46,16],[80,28]])if(d<112*go){const x=132+d*Math.cos(a),y=86+d*Math.sin(a);ctx.strokeStyle=`rgba(${c},1)`;ctx.lineWidth=2;ctx.strokeRect(Math.round(x-s/2),Math.round(y-s/2),s,s)}
+  if(on&&time>4200&&time<9500){
+   // One spot on the wall looks two ways. Near it the cubes it checks are small, far away big ones are enough.
+   const found=[]
+   for(const [at,to,color,label,wide] of [[4700,[41,92],'#ff9a3c','ORANGE',40],[6800,[285,92],'#5affc8','GREEN',40]]){
+    const go=clamp((time-at)/1200),back=clamp((time-at-1500)/600),dx=to[0]-spot[0],dy=to[1]-spot[1],far=Math.hypot(dx,dy);if(back===1)found.push(color)
+    if(go<=0||time>at+2300)continue
+    fan(...spot,Math.atan2(dy,dx),.17,far*go,'rgba(255,246,218,.22)')
+    for(const [u,s] of [[.2,12],[.48,24],[1,wide]])if(go>=u){
+     const x=Math.round(spot[0]+dx*u-s/2),y=Math.round(spot[1]+dy*u-s/2);if(u===1)rect(x,y,s,s,color);else{ctx.save();ctx.globalAlpha=.8;rect(x,y,s,s,'#2b2048');ctx.restore()}
+     for(const q of [[x,y,s,2],[x,y+s-2,s,2],[x,y,2,s],[x+s-2,y,2,s]])rect(...q,'#fff6da')
+    }
+    if(go===1)plate(to[0],to[1]-26,label,color)
+    if(back>0&&back<1){const u=1-back,x=Math.round(spot[0]+dx*u),y=Math.round(spot[1]+dy*u);disc(x,y,6,'#120d26');disc(x,y,5,color)}
    }
+   askSpot(...spot,[found[0],found[1]]);if(!found.length)write(spot[0],spot[1]-16,'?','#ffffff',14)
   }
-  return !on||time<1650?'Fire and crystal light nothing up':time<2200?'The room is copied in cubes':time<2900?'Wide feelers look for bright cubes':'Their colours light the room'
+  if(time<1700)return 'Fire and crystal light nothing up'
+  if(!on)return time<12000?'Fire and crystal light nothing up':'The fire is out, nothing else changes'
+  return time<4200?'The room is copied in cubes':time<6900?'What light comes from over there?':time<9300?'And from the other side?':time<12000?'Every spot does this':time<12500?'The fire goes out':time<14000?'So its cubes go dark':'And the orange glow is gone'
  },
- beat:t=>({say:t<2200?'The game keeps a rough copy of the room, made of cubes. Each cube knows its colour and light':t<2900?'From each spot, wide cones feel through the cubes. The further away, the bigger the cubes they check':'Now the fire and the crystal light up everything around them'})},
-'Screen-Space GI (SSGI)':{plainFirst:true,still:2100,
+ beat:t=>({say:t<1700?'The fire and the crystal shine, but the room around them stays dark':t<4200?'The game makes a rough copy of the room out of cubes. Each cube remembers how much light it gives off. Fire cubes are bright, wall cubes dark':t<6900?'One spot on the wall wants to know what light reaches it. It checks small cubes close by and bigger ones further away. The last one is orange, and that colour comes back':t<9300?'It asks the other way too, and finds green. Three cubes per direction is very little work':t<12000?'Every spot does this and gets its own mix. You never see the cubes, only the glow':t<14000?'The fire goes out. The cubes are made again, and now the fire cubes are dark':'The spots ask again and find no orange, so that glow is gone'})},
+'Screen-Space GI (SSGI)':{plainFirst:true,still:9400,loop:15600,
  draw(on,time){
   if(noted)return
-  const pan=smooth(clamp((time-2700)/900)),left=Math.round(24+78*pan),top=20,w=170,h=106,seen=clamp((72-left)/34)
-  const panel=Array.from({length:7},(_,k)=>[78,42+k*9]),view=(x,y)=>x>=left&&x<left+w&&y>=top&&y<top+h
-  lightUp(()=>{rect(0,0,320,142,'#c9bfda');for(let x=10;x<320;x+=30)rect(x,0,2,112,'#b7abcc');rect(0,112,320,30,'#cdb2b0');rect(38,34,38,78,'#5b2a4a');rect(42,38,30,70,'#ff4a78');scaled(156,114,2,()=>paintFox(0,0,false,0));rect(236,76,28,36,'#d8cfe6')},(x,y)=>{
-   const k=view(x,y)?1:.38;if(x>=42&&x<72&&y>=38&&y<108)return [k*1.05,k*1.05,k*1.05]
-   const g=on&&view(x,y)?bounced(panel,x,y,4200)*seen*.95:0;return [k*.3+g*1.15,k*.28+g*.34,k*.36+g*.5]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),pan=between(10200,11600)-between(14600,15500),left=Math.round(24+78*pan),top=20,w=170,h=106,spot=[146,48]
+  const view=(x,y)=>x>=left&&x<left+w&&y>=top&&y<top+h,hide=on?between(1700,2100)*(1-between(7500,8000)):0
+  // How much of each lamp is inside the picture.
+  const pink=Array.from({length:7},(_,k)=>[78,42+k*9]),gold=Array.from({length:7},(_,k)=>[242,42+k*9]),seen=[clamp((70-left)/30),clamp((left+w-246)/24)]
+  const spread=(x,y)=>on?smooth(clamp((time-7700-Math.hypot(x-spot[0],y-spot[1])*4)/400)):0
+  lightUp(()=>{
+   rect(0,0,320,142,'#c9bfda');for(let x=10;x<320;x+=30)rect(x,0,2,112,'#b7abcc');rect(0,112,320,30,'#cdb2b0')
+   rect(38,34,38,78,'#5b2a4a');rect(42,38,30,70,'#ff4a78');rect(242,34,38,78,'#5a4326');rect(246,38,30,70,'#ffd23a');scaled(150,114,2,()=>paintFox(0,0,false,0))
+  },(x,y)=>{
+   if(y>=38&&y<108&&(x>=42&&x<72||x>=246&&x<276))return [1,1,1]
+   const s=view(x,y)?spread(x,y):0,a=s&&seen[0]?bounced(pink,x,y,4200)*seen[0]*s:0,b=s&&seen[1]?bounced(gold,x,y,4200)*seen[1]*s:0
+   return [.3+a*1.15+b*1.15,.28+a*.3+b*.86,.36+a*.5+b*.1]
   })
+  // While a spot looks around, nothing outside the picture exists for it.
+  if(hide){ctx.save();ctx.globalAlpha=hide*.8;rect(0,0,left,142,'#120d26');rect(left+w,0,320,142,'#120d26');rect(left,0,w,top,'#120d26');rect(left,top+h,w,40,'#120d26');ctx.restore()}
   cameraBox(left,top,w,h)
-  write(left+w/2,15,'WHAT YOU SEE','#59ffd2',10)
-  return !on?'The pink sign lights nothing':seen>.5?'The sign lights the fox':'The sign is out of view, so its light is gone'
+  // The signs shine just as bright outside the picture.
+  ctx.save();ctx.globalAlpha=.65*(1-hide);for(const [x,c] of [[42,'#ff4a78'],[246,'#ffd23a']]){const cut=Math.min(30,Math.max(0,x<left?left-x:x+30-left-w));if(cut)rect(x<left?x:x+30-cut,38,cut,70,c)}ctx.restore()
+  ctx.save();for(const [x,word,c] of [[57,'BAR','#ffffff'],[261,'TEA','#5a4326']]){ctx.globalAlpha=x>200?1-hide*.9:1;[...word].forEach((l,k)=>write(x,61+k*20,l,c,18))}ctx.restore()
+  write(left+w/2,15,'YOUR SCREEN','#59ffd2',10)
+  if(on&&time>3300&&time<7700){
+   const a=time-3500,b=time-5500,edge=[left+w-2,60]
+   lookAround(...spot,[[70,72,'#ff4a78']],clamp(a/600),clamp((a-900)/700))
+   if(b>0&&b<2100){const u=clamp(b/500);line(...spot,spot[0]+(edge[0]-spot[0])*u,spot[1]+(edge[1]-spot[1])*u,2,'#fff6da');if(u===1)redCross(...edge)}
+   askSpot(...spot,[a>1600&&'#ff4a78',b>600&&'#2b2048'])
+   if(a<900)write(spot[0],spot[1]-14,'?','#ffffff',14)
+   else if(b<0)plate(104,42,'FOUND PINK','#ff8fae')
+   if(b>600)plate(247,64,'NOT ON SCREEN','#ff7a5c')
+  }
+  if(pan===1)plate(57,28,'STILL SHINING','#ff8fae')
+  if(time<1700)return 'Two signs, but they light nothing'
+  if(!on)return time<10200?'The signs light nothing':'The camera turns, nothing changes'
+  return time<3300?'The game only looks at the screen':time<5400?'A spot finds the pink sign':time<7500?'The yellow sign is off the screen':time<10200?'So everything gets pink light only':time<11700?'The camera turns':time<14600?'Now it is all yellow. The signs did not change':'Turning back'
  },
- beat:t=>({say:t<3100?'Only what is on the screen counts. The sign is on it, so its light falls on the fox':'Turn the camera away. The sign is still there, but its light disappears'})},
-'Lumen-style Hybrid GI':{plainFirst:true,still:4100,
+ beat:t=>({say:t<1700?'A pink sign and a yellow sign. The frame is what you see on your screen':t<3300?'The game has just drawn this picture, so it knows every colour in it. To find light, it looks only there':t<5400?'One spot on the wall looks around in the picture. It finds the pink sign, and takes its colour':t<7500?'It looks the other way and reaches the edge. The yellow sign is right there, but the game can’t know that':t<10200?'Every spot does this. The fox gets pink light, and nothing from the yellow sign':t<11700?'The camera turns, and the pink sign leaves the screen':t>=14600?'Turn back, and the pink light returns':'Now all the pink is gone and everything is yellow, though both signs shine just like before. That is the mistake this trick makes'})},
+'Lumen-style Hybrid GI':{plainFirst:true,still:13600,loop:17000,
  draw(on,time){
   if(noted)return
-  const steps=on?[time>=800,time>=2300,time>=3300]:[true,false,false],go=[on?clamp((time-300)/500):1,clamp((time-1800)/500),clamp((time-2800)/500)]
-  const box=[84,30,236,126],view=(x,y)=>x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),box=[84,32,152,92],spot=[164,82],copy=on?between(5300,5900)*(1-between(12600,13200)):0
+  const view=(x,y)=>x>=box[0]&&x<box[0]+box[2]&&y>=box[1]&&y<box[1]+box[3],pink='#ff4a78',gold='#ffa03c',blue='#8fc8ff'
   const paint=()=>{
    for(let y=0;y<112;y+=2)rect(0,y,320,2,rgb(blend([80,130,220],[190,214,250],y/112)));rect(0,112,320,30,'#b8a2b4')
-   rect(92,62,26,50,'#ff4a78');rect(264,46,56,66,'#ffa03c');rect(0,40,50,72,'#8f7bb0')
-   // Outside the picture there is only a rough copy, built from a few boxes.
-   for(let k=0;k<4;k++){rect(264+k*14,46,1,66,'#c46a20');rect(k*14,40,1,72,'#6a5a90')}
+   rect(92,58,26,54,'#ff4a78');rect(96,64,18,4,'#ff8fae');rect(96,74,18,4,'#ff8fae')
+   // Two houses outside the picture, with details that the rough copy will lose.
+   for(const [x,y,w,c,d] of [[256,42,70,'#ffa03c','#8a4a14'],[-4,42,56,'#8f7bb0','#4b3b66']]){rect(x,y,w,112-y,c);for(let j=y+8;j<104;j+=16)for(let i=x+7;i<x+w-6;i+=13)rect(i,j,6,9,d)}
   }
+  const all=(x,y)=>smooth(clamp((time-11800-Math.hypot(x-spot[0],y-spot[1])*4)/400))
   const light=(x,y)=>{
-   const inside=view(x,y),own=x>=92&&x<118&&y>=62&&y<112;if(!inside)return y<112&&!(x>=264&&y>=46)&&!(x<50&&y>=40)?[.4,.4,.46]:[.62,.62,.62]
-   if(own||y<62)return [1,1,1]
-   const l=[.2,.18,.24],near=clamp((210-x)/110),far=clamp((x-105)/110),up=clamp((130-y)/50)
-   if(steps[0]){l[0]+=.62*near;l[1]+=.14*near;l[2]+=.24*near}
-   if(steps[1]){l[0]+=.7*far;l[1]+=.42*far;l[2]+=.08*far}
-   if(steps[2]){l[0]+=.22*up;l[1]+=.34*up;l[2]+=.55*up}
-   return l
+   if(!view(x,y))return [.8,.8,.8]
+   if(y<112)return [1,1,1]
+   return gets(x,y)
+  },gets=(x,y)=>{
+   const l=[.36,.34,.44],s=all(x,y),near=clamp((220-x)/110)*s,far=on?clamp((x-100)/110)*s:0,up=on?clamp((130-y)/46)*s:0
+   return [l[0]+.6*near+.62*far+.16*up,l[1]+.1*near+.34*far+.26*up,l[2]+.22*near+.05*far+.42*up]
   }
-  lightUp(paint,(x,y)=>view(x,y)&&y<112?[.95,.95,.95]:light(x,y))
-  glaze(()=>scaled(172,114,2,()=>paintFox(0,0,false,0)),light);rect(0,129,320,13,'#120d26')
-  corners(box[0],box[1],box[2]-box[0],box[3]-box[1])
-  ray(150,90,120,86,go[0],'#59ffd2',3);if(on){ray(192,90,262,80,go[1],'#ffdf5a',3);ray(170,74,150,4,go[2],'#ffffff',3)}
-  else ray(192,90,234,84,1,'#a79fbd',2)
-  for(const [n,x,label] of [[0,54,'1 SCREEN'],[1,160,'2 ROUGH COPY'],[2,270,'3 SKY']])write(x,139,label,steps[n]?['#59ffd2','#ffdf5a','#ffffff'][n]:'#8577b8',10)
-  return !on?'Outside the screen it finds nothing':time>=2800?'At last, the sky':time>=1800?'Then a rough copy of the world':'First, look on the screen'
+  develop(paint,(from,to)=>{
+   const size=14
+   for(let y=0;y<142;y++)for(let x=0;x<320;x++){
+    const i=(y*320+x)*4,sx=Math.floor(x/size)*size,sy=Math.floor(y/size)*size,rough=!view(x,y)&&y<126&&chance(sx,sy,2)<copy*1.02,l=light(x,y);let j=i,e=1
+    // The sky is not in the copy. Everything else becomes big blocks of one colour.
+    if(rough){const cx=Math.min(319,sx+7),house=cx>=256||cx<52,solid=sy+7>=112||house&&sy+7>=42;if(solid){const c=sy+7>=112?[184,162,180]:cx>=256?[240,140,50]:[143,123,176];e=x%size===0||y%size===0?.86:1;for(let c2=0;c2<3;c2++)to[i+c2]=c[c2]*e*.95;to[i+3]=255;continue}}
+    for(let c=0;c<3;c++)to[i+c]=from[j+c]*l[c]*(copy&&!view(x,y)?1-.25*copy:1);to[i+3]=255
+   }
+  })
+  glaze(()=>{rect(150,84,28,28,'#e8e0ea');rect(150,84,28,3,'#ffffff');scaled(206,113,2,()=>paintFox(0,0,false,0))},gets)
+  corners(...box);plate(124,45,'YOUR SCREEN','#59ffd2')
+  // One spot on top of the block asks three times. Each time it starts on the screen, and goes on only when that fails.
+  const found=[],state=[0,0,0]
+  const asks=[{at:1900,to:[118,74],color:pink},{at:4300,to:[262,66],edge:[236,70],color:gold,copyAt:6100},{at:8300,to:[186,5],edge:[178,33],color:blue,copyAt:8900,skyAt:9500}]
+  asks.forEach((a,n)=>{
+   const t=time-a.at;if(t<0)return
+   const go=clamp(t/500),[x,y]=spot,next=asks[n+1]?.at||11700,live=time<next
+   if(!a.edge){const back=clamp((t-1000)/700);if(back===1)found[0]=a.color;if(live){lookAround(x,y,[[...a.to,a.color]],go,back);state[0]=go===1?2:1}return}
+   const more=clamp((time-(a.skyAt||a.copyAt))/400),back=on?clamp((time-(a.skyAt||a.copyAt)-700)/600):0
+   if(back===1)found[n===1?2:1]=a.color
+   if(!live)return
+   state[0]=go===1?3:1;if(on&&time>a.copyAt-700)state[1]=n===1?(more===1?2:1):time>a.copyAt+400?3:1;if(on&&a.skyAt&&time>a.skyAt)state[2]=more===1?2:1
+   if(!back){line(x,y,x+(a.edge[0]-x)*go,y+(a.edge[1]-y)*go,2,'#fff6da');if(go===1&&!(on&&more))redCross(...a.edge)}
+   if(on&&more&&back<1){if(!back)line(...a.edge,a.edge[0]+(a.to[0]-a.edge[0])*more,a.edge[1]+(a.to[1]-a.edge[1])*more,2,'#fff6da');if(more===1)lookAround(x,y,[[...a.to,a.color]],1,Math.max(back,.001))}
+  })
+  if(time>1700&&time<11800)askSpot(...spot,[found[0],found[1],found[2]])
+  rect(0,126,320,16,'#120d26')
+  ;[['SCREEN',48],['ROUGH COPY',160],['SKY',274]].forEach(([word,x],n)=>{
+   const s=time>11700?(n===0||on?2:0):state[n];if(!on&&n)return
+   write(x,138,`${n+1} ${word}`+(s===2?' ✓':s===3?' ✗':''),['#8577b8','#ffffff','#59ffd2','#ff6b5a'][s],11)
+  })
+  if(time<1700)return 'The things on the ground get no colour'
+  if(time<4300)return 'The pink wall is on the screen'
+  if(!on)return time<8300?'This way it leaves the screen':time<11800?'Up there is nothing either':'Only the pink light is there'
+  return time<5300?'This way it leaves the screen':time<8300?'So it asks the rough copy':time<9500?'Not on the screen, not in the copy':time<11800?'So it is the sky':time<13400?'Every spot does this':'Light from all sides'
  },
- beat:t=>({say:t<1800?'First it looks for light on the screen itself. That is cheap and sharp':t<2800?'If the ray leaves the screen, it looks in a rough copy of the world':'If nothing is hit, it takes the colour of the sky'})},
+ beat:t=>({say:t<1700?'The frame is what you see on your screen. Around it is the rest of the world':t<4300?'A spot on the block looks for light. First it looks on the screen, and there is the pink wall':t<5300?'To the right it leaves the screen. Without: it stops here and finds nothing':t<8300?'With: there is also a rough copy of the world, made of simple blocks. It is ugly, but the orange house is in it':t<9500?'Upwards: not on the screen, and not in the copy either':t<11800?'If nothing is in the way, it must be open sky, so it gets blue':'Every spot does this. With: light from the wall, the house and the sky. Without: only from what is on the screen'})},
 'Multi-Bounce Indirect Light':{plainFirst:true,still:4200,
  draw(on,time){
   if(noted)return

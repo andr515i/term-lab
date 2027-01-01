@@ -211,5 +211,60 @@
    "The balls are invisible in the game"
   ],
   "told": "Two viewers retold every step and why: light is measured at fixed points beforehand, and the moving fox borrows a mix from the nearest two. Unclear to them: that the balls are not real things in the room, what the percentages are a share of, and in the middle the fox looks a bit muddy. Small faults the review found were fixed after this, not tested again."
+ },
+ "Radiance Cache": {
+  "fingerprint": "d6cb03d1a9",
+  "steps": [
+   "A wall hides the lamp, so its light only reaches the floor by bouncing",
+   "One piece of floor follows a line in 4 steps to the lamp",
+   "The answer is saved where the line first landed",
+   "The next piece lands there, reads it and stops after 1 step",
+   "Same light in the end, 14 steps against 32"
+  ],
+  "told": "A viewer retold every step and why: a bounce point remembers how bright it is, and later looks reuse it. Unclear: why neighbours may share an answer, and why walls and fox light up at the end when only floor pieces were asked. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Surfel GI": {
+  "fingerprint": "cdf76555aa",
+  "steps": [
+   "The lamp only lights the red wall",
+   "Empty stickers cover everything in view",
+   "One sticker near the wall finds red, one behind the ball finds grey",
+   "All stickers fill, then blend into soft light",
+   "A new box gets its own stickers and catches the red too"
+  ],
+  "told": "A viewer retold every step and why: only the discs gather light, and are then smoothed together. Unclear: that one sees two stickers and then suddenly all of them, and whether the discs are real things in the room. The stickers on the red wall were added later. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Voxel GI (VXGI)": {
+  "fingerprint": "2cc432c5d6",
+  "steps": [
+   "Fire and crystal light nothing",
+   "The room is copied in cubes that know what shines",
+   "One spot checks small cubes nearby and bigger ones further away, finds orange, then green",
+   "Every spot does it, so the room glows",
+   "The fire goes out, its cubes go dark, the orange glow goes too"
+  ],
+  "told": "Two viewers retold the steps: the room is cut into blocks, a spot searches them and collects colours. The first found it wrong that the cubes stayed orange after the fire went out, so that was changed before the second. Unclear to the second: why blocks at all, what the ring is, and how one ring lights the whole wall. The words answer the first and the last. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Screen-Space GI (SSGI)": {
+  "fingerprint": "f399bec812",
+  "steps": [
+   "Two signs, and a frame that is your screen",
+   "The game only looks in that picture",
+   "A spot finds the pink sign, and misses the yellow one at the edge",
+   "Everything gets pink light only",
+   "The camera turns: pink is gone and yellow is there, though both signs still shine"
+  ],
+  "told": "Two viewers retold every step and why: only what is inside the frame can give light. Unclear: that this is a flaw and not something you want (the sentence under it says so), and that the glow is gone for a moment halfway through the turn. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Lumen-style Hybrid GI": {
+  "fingerprint": "28275cb63f",
+  "steps": [
+   "A spot finds the pink wall on the screen",
+   "To the right it leaves the screen, so it asks a rough copy of the world and finds orange",
+   "Upwards it is in neither, so it is the sky",
+   "Every spot does this",
+   "Without only has the pink light"
+  ],
+  "told": "Two viewers retold every step and why: first the screen, then a rough copy for what is off it, then the sky. Unclear: that the player never sees the copy (the words say so now), and the blue in the ring came too late to notice, so it was sped up. Small faults found after that were fixed, and the final version was not tested again."
  }
 }
