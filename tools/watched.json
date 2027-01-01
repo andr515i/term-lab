@@ -211,5 +211,16 @@
    "The balls are invisible in the game"
   ],
   "told": "Two viewers retold every step and why: light is measured at fixed points beforehand, and the moving fox borrows a mix from the nearest two. Unclear to them: that the balls are not real things in the room, what the percentages are a share of, and in the middle the fox looks a bit muddy. Small faults the review found were fixed after this, not tested again."
+ },
+ "Radiance Cache": {
+  "fingerprint": "d6cb03d1a9",
+  "steps": [
+   "A wall hides the lamp, so its light only reaches the floor by bouncing",
+   "One piece of floor follows a line in 4 steps to the lamp",
+   "The answer is saved where the line first landed",
+   "The next piece lands there, reads it and stops after 1 step",
+   "Same light in the end, 14 steps against 32"
+  ],
+  "told": "A viewer retold every step and why: a bounce point remembers how bright it is, and later looks reuse it. Unclear: why neighbours may share an answer, and why walls and fox light up at the end when only floor pieces were asked. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

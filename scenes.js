@@ -559,6 +559,14 @@ function lookAround(x,y,ends,out,back){
   if(out===1){disc(ex,ey,3,color);disc(ex+(x-ex)*back,ey+(y-ey)*back,3,color)}
  }
 }
+// A word on a dark plate, so it reads on any background.
+function plate(x,y,text,color){const w=text.length*6+10;rect(x-w/2,y-11,w,14,'#120d26');write(x,y,text,color,10)}
+function redCross(x,y){for(const s of [1,-1])line(x-5,y-5*s,x+5,y+5*s,3,'#ff5a4a')}
+// The spot that asks for light. Each slice shows what it found on that side, from left to right.
+function askSpot(x,y,found){
+ disc(x,y,8,'#120d26');for(let i=-6;i<=6;i++){const h=Math.round(Math.sqrt(36-i*i));rect(x+i,y-h,1,h*2+1,found[Math.min(found.length-1,Math.floor((i+6)/13*found.length))]||'#6d6288')}
+ ring(x,y,11,'#fff6da',2,.2)
+}
 // Says whether this happens before the game or during it.
 function banner(text,color='#ffedab'){const w=text.length*6+16;rect(160-w/2,124,w,16,'#120d26');write(160,136,text,color,10)}
 // A room under the sky. The sun shines through a hole in the roof and lands at x. light gives the brightness of everything else.
@@ -2257,28 +2265,54 @@ const scenes={
   return time<3000?'A ball looks around':time<3700?'All the balls do':time<4600?'The floor asks the nearest balls':time<6200?'So does everything else':time<swap?'The room catches the wall’s glow':time<8900?'The balls notice the new colour':'The glow has changed too'
  },
  beat:ms=>{const t=scenes['DDGI (Dynamic Diffuse Global Illumination)'].clock(ms);return {say:t<1600?'A lamp shines on one wall. Its glow should reach the rest of the room':t<3000?'One ball looks around. It remembers: orange on the left, grey on the right':t<3700?'Every ball does the same':t<4600?'A spot on the floor asks the balls nearest to it':t<6000?'So does every other spot, on the walls and the fox too':t<7300?'In a game you never see the balls, only the glow':t<8900?'The lamp turns blue. The balls keep looking, so the glow follows':'Without DDGI the room never picks up the lamp’s colour'}}},
-'Radiance Cache':{still:4000,
+'Radiance Cache':{still:13400,loop:15600,
  draw(on,time){
   if(noted)return
-  const start=300,gap=440,rays=9,cells=[[108,112],[198,112],[282,70]]
-  // Nine looks into the room land in three places, a little apart. The zigzag is everything a look has to work out after that.
-  const hit=n=>{const c=cells[n%3],o=(Math.floor(n/3)-1)*12;return c[0]===282?[282,c[1]+o]:[c[0]+o,112]}
-  const zig=n=>{const [x,y]=hit(n),s=n%2?1:-1;return [[x,y],[Math.min(272,Math.max(60,x+s*46)),14],[Math.min(278,Math.max(50,x+s*88)),112],[x-s*30<40?70:x-s*30>278?262:x-s*30,14],[x+s*20>278?232:x+s*20,112]]}
-  rect(0,0,320,142,'#241a40');rect(34,12,252,102,'#3a2c60');rect(34,112,252,4,'#8577b8');rect(34,10,252,4,'#8577b8');rect(282,12,4,102,'#8577b8')
-  rect(14,54,20,16,'#e6dcff');rect(34,58,6,8,'#a79fbd')
-  let steps=0;const n=Math.min(rays-1,Math.floor((time-start)/gap)),u=clamp((time-start-n*gap)/(gap*.8))
-  for(let k=0;k<=n;k++){
-   const known=on&&k>=3,path=[[40,62],...(known?[hit(k)]:zig(k))],now=k===n,seen=now?u*(path.length-1):path.length-1
-   steps+=Math.ceil(seen)
-   ctx.save();ctx.globalAlpha=now?1:.22
-   for(let s=0;s<path.length-1&&s<seen;s++){const part=Math.min(1,seen-s),[ax,ay]=path[s],[bx,by]=path[s+1];line(ax,ay,ax+(bx-ax)*part,ay+(by-ay)*part,now?2:1,s===0?'#fff6da':'#ff9a52')}
-   ctx.restore()
+  const lamp=[52,92],left=116,wide=23,stretch=n=>n<2?650:110
+  // Eight pieces of floor behind a wall want to know how bright they are. In order: which piece, and when it starts to look.
+  const asks=[[6,1700],[7,5800],[5,9600],[4,10100],[1,10600],[0,11100],[2,11600],[3,12100]]
+  const wall=k=>k>3?[296,58+(k-6)*5]:[116,84-(k-1)*5]
+  const path=k=>[[left+wide*(k+.5),114],wall(k),[k>3?200:180,16],[24,k>3?68:62],lamp]
+  // With: the first look in each half has to go all the way. The ones after it land where the answer is already saved.
+  const jobs=asks.map(([k,at],n)=>{const full=path(k),known=on&&n!==0&&n!==4,way=known?full.slice(0,2):full,out=stretch(n)*(way.length-1),back=n<2?800:140;return {k,n,at,way,known,out,back,seen:clamp((time-at)/out)*(way.length-1),home:clamp((time-at-out-(n<2?300:0))/back)}})
+  const all=smooth(clamp((time-12900)/500)),lit=Array(8).fill(0);for(const j of jobs)lit[j.k]=j.home===1?1:0
+  lightUp(()=>{
+   rect(0,0,320,142,'#c4b4d6');for(let x=22;x<320;x+=30)rect(x,10,2,104,'#b2a0c8');rect(0,112,320,14,'#d8a89a')
+   for(let k=0;k<=8;k++)rect(left+k*wide-1,112,1,12,'#8d6a78');scaled(232,113,2,()=>paintFox(0,0,false,0))
+  },(x,y)=>{
+   if(x<112){const k=.22+1.15/(1+((x-lamp[0])**2+(y-lamp[1])**2)/2600);return [k*1.08,k*.92,k*.66]}
+   const k=Math.floor((x-left)/wide),on1=y>=112?(lit[k]||0):all,v=.24+on1*.56;return [v*(1+.1*on1),v*(1-.04*on1),v*(1.2-.5*on1)]
+  })
+  // The room from the side. The wall in the middle hides the lamp from the floor on the right.
+  rect(0,0,320,14,'#120d26');rect(0,0,20,142,'#120d26');rect(300,0,20,142,'#120d26');rect(106,54,10,58,'#3a2c60');rect(106,54,10,3,'#8577b8')
+  rect(0,124,320,18,'#120d26');rect(lamp[0]-10,104,20,8,'#2b2048');rect(lamp[0]-1,96,2,8,'#2b2048');disc(...lamp,7,'#ffe9a8');disc(...lamp,4,'#ffffff')
+  let steps=0
+  for(const j of jobs){
+   if(time<j.at)continue
+   steps+=Math.ceil(j.seen)
+   if(j.home===1)continue
+   j.way.slice(1).forEach(([bx,by],s)=>{
+    const [ax,ay]=j.way[s],u=clamp(j.seen-s);if(u>0)ray(ax,ay,bx,by,u,'#fff6da',2)
+    if(u===1&&(s<j.way.length-2||j.known)&&j.n<2&&!(s===0&&on))disc(bx,by,3,'#fff6da')
+   })
+   // The answer runs back the same way.
+   if(j.home>0){const v=(1-j.home)*(j.way.length-1),s=Math.min(j.way.length-2,Math.floor(v)),[ax,ay]=j.way[s],[bx,by]=j.way[s+1],u=v-s;disc(Math.round(ax+(bx-ax)*u),Math.round(ay+(by-ay)*u),6,'#120d26');disc(Math.round(ax+(bx-ax)*u),Math.round(ay+(by-ay)*u),5,'#ffdf5a')}
   }
-  if(on)cells.forEach(([x,y],k)=>{if(n>k||n===k&&u===1){const c=['#ff9a52','#ffdf91','#8fc4ff'][k];ctx.save();ctx.globalAlpha=.35;disc(x,y,21,c);ctx.restore();ring(x,y,21,c,2,.1);disc(x,y,5,c);if(n>=3&&n%3===k&&u===1)ring(x,y,26,'#59ffd2',2,.12)}})
-  rect(92,122,136,20,'#120d26');write(160,137,'WORK DONE '+steps,on?'#59ffd2':'#ff9a52',13)
-  return n<0?'Looking into a room':on&&n>=3?'Light is known here, so stop':n<3?'Working out the light':'Doing all of it again'
+  if(on)for(const n of [0,4]){
+   const j=jobs[n];if(j.home<.75)continue
+   const [x,y]=wall(j.k),now=jobs.some(q=>q.known&&q.k>3===j.k>3&&time>=q.at&&q.home<1&&q.seen===1)
+   ring(x,y,now?17:14,now?'#ffffff':'#59ffd2',2,.16);disc(x,y,6,'#120d26');disc(x,y,5,'#ffdf5a')
+   plate(j.k>3?256:150,j.k>3?50:72,now?'READ IT':'SAVED','#59ffd2')
+  }
+  for(const [n,from] of [[0,1700],[1,5800]])if(time>=from-500&&jobs[n].home<1)write(left+wide*(asks[n][0]+.5),108,'?','#ffffff',14)
+  write(44,137,'STEPS',on?'#59ffd2':'#ff9a52',11);write(78,137,String(steps),'#ffffff',13);for(let k=0;k<steps;k++)rect(94+k*6.6,128,5,10,on?'#59ffd2':'#ff9a52')
+  if(time<1700)return 'A wall hides the lamp from this floor'
+  if(time<4300)return 'How bright is this piece of floor?'
+  if(time<5800)return on?'The answer is saved on the way back':'The answer goes back to the floor'
+  if(time<9600)return on?'The next one reads the saved answer':'The next one goes all the way again'
+  return time<12900?(on?'Long way once, then short ones':'Every piece goes the long way'):on?'Same light, 14 steps':'Same light, 32 steps'
  },
- beat:t=>({say:t<1620?'The first looks have to follow the light all the way around the room':'The answer is remembered near each spot. Later looks land close by, read it, and stop'})},
+ beat:t=>({say:t<1700?'A wall stands between the lamp and the floor on the right. Light only gets there by bouncing around':t<4300?'How bright is this piece of floor? The game follows a line from wall to wall until it finds the lamp. That takes 4 steps':t<5800?'The answer runs back to the floor. With: it is also saved at the place on the wall where the look first landed':t<9600?'The piece next to it lands almost at the same place. With: the answer is already there, so 1 step is enough. Without: 4 steps again':t<12900?'The left half lands on another wall, so the first look there goes all the way too. With: the rest read its answer. Without: 4 steps for every piece':'The light is the same on both sides. With a cache it took less than half the work'})},
 'Surfel GI':{plainFirst:true,still:2700,
  draw(on,time){
   if(noted)return

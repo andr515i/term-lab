@@ -2,6 +2,7 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
+ 'Radiance Cache':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -640,10 +641,10 @@ const words={
  prompt:'Add DDGI. Use a 22×12×22 grid that follows the camera, 1.5 m between probes. Trace 128 rays per probe per frame in directions that rotate each frame. Store colour in 8×8 octahedral tiles and distance in 16×16, and blend 97% old with 3% new. Use the stored distance to stop light leaking through walls, and move probes that are inside geometry.',
  versus:{'Irradiance Volumes':'use the same kind of grid, but the light is saved beforehand.','Surfel GI':'puts its points on surfaces instead of in the air.'}},
 'Radiance Cache':{
- is:'A memory for light. Once it is known how much light is at a spot, the next look nearby reads the answer and stops.',
- why:'To know how bright a wall is, you must follow light around the room, over and over. But two spots a hand apart get nearly the same light. So work it out once, remember it, and let the neighbours use it.',
+ is:'A memory for light. Once the game knows how bright a place is, the next look that lands there reads the answer and stops.',
+ why:'A floor behind a wall still gets some light, because light bounces around. To know how much, the game follows a line from the floor to a wall, to the ceiling, and on, until it finds the lamp. That is a lot of work, and every small piece of floor needs it.\nBut pieces next to each other look at nearly the same place on the wall. So the first one goes the long way, and the answer is saved at that place (the yellow dots marked SAVED). The next ones land close by, read it, and are done after one step.\nRadiance is a word for how much light comes from a place. A cache is a memory for answers you will need again.',
  seen:['Asking a colleague who already looked it up','Writing down a phone number so you don’t have to search again'],
- when:'Useful in any system that sends out rays. The memory must forget, or light from a lamp you turned off hangs around. Spots that share too widely make light smear past corners.',
+ when:'Useful wherever a game follows lines to find light. The memory must forget, or light from a lamp you turned off hangs around. If places that share an answer are too far apart, light smears past corners.',
  prompt:'Add a world-space radiance cache to the ray-traced lighting. Store results in a hash grid with cells of 0.25 m near the camera, twice as big for every doubling of distance. When a ray lands in a cell that has an answer, use it and stop. Refresh each cell with a few new samples per frame, and drop cells unused for 60 frames. Show the hit rate and the cells in a debug view.',
  versus:{'Light Probes':'are placed first and filled in. A cache fills up wherever rays happen to land.','Multi-Bounce Indirect Light':'gets cheap this way, because each stored answer already holds earlier bounces.'}},
 'Surfel GI':{
