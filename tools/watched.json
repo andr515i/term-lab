@@ -266,5 +266,15 @@
    "Without only has the pink light"
   ],
   "told": "Two viewers retold every step and why: first the screen, then a rough copy for what is off it, then the sky. Unclear: that the player never sees the copy (the words say so now), and the blue in the ring came too late to notice, so it was sped up. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Tiled Lighting": {
+  "fingerprint": "3342f7db46",
+  "steps": [
+   "One spot asks all 12 lamps, only 1 reaches it",
+   "One square lists the lamps whose light touches it",
+   "Another spot in that square only asks the list",
+   "Every square has its own short list, same picture, 64 checks against 288"
+  ],
+  "told": "A viewer retold every step and why: each square notes beforehand which lamps touch it, so far fewer are checked. It found that the two sides checked different spots, so now it is the same spot, and one in the square that made the list. Unclear: that making the lists costs something too. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

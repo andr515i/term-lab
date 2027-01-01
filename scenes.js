@@ -567,6 +567,8 @@ function askSpot(x,y,found){
  disc(x,y,8,'#120d26');for(let i=-6;i<=6;i++){const h=Math.round(Math.sqrt(36-i*i));rect(x+i,y-h,1,h*2+1,found[Math.min(found.length-1,Math.floor((i+6)/13*found.length))]||'#6d6288')}
  ring(x,y,11,'#fff6da',2,.2)
 }
+// How much had to be checked, as a number and a bar along the bottom.
+function workBar(label,n,most,on){rect(0,122,320,20,'#120d26');write(50,136,label,on?'#59ffd2':'#ff9a52',10);write(116,137,String(n),'#ffffff',13);rect(136,127,176,10,'#372c66');rect(136,127,176*Math.min(1,n/most),10,on?'#59ffd2':'#ff9a52')}
 // Says whether this happens before the game or during it.
 function banner(text,color='#ffedab'){const w=text.length*6+16;rect(160-w/2,124,w,16,'#120d26');write(160,136,text,color,10)}
 // A room under the sky. The sun shines through a hole in the roof and lands at x. light gives the brightness of everything else.
@@ -2863,22 +2865,50 @@ const scenes={
   return on?'A wall in between, so it doesn’t count':'Sunlight seeps through the wall'
  },
  beat:()=>({say:'Each spot mixes the saved light of the balls around it. The ball outside must not count, because there is a wall in between'})},
-'Tiled Lighting':{plainFirst:true,still:2900,
+'Tiled Lighting':{plainFirst:true,still:12600,loop:15200,
  draw(on,time){
   if(noted)return
-  const size=40,lamps=Array.from({length:12},(_,k)=>({x:22+k*25+6*Math.sin(time/500+k),y:[26,70,46,92,34][k%5],r:27,c:[[255,170,80],[90,200,255],[255,110,170],[120,255,170]][k%4]}))
-  squares(2,(x,y)=>{const own=y>104?[150,120,150]:[92,80,126],l=[.28,.28,.32];for(const q of lamps){const k=clamp(1-Math.hypot(x-q.x,y-q.y)/q.r);if(k)for(let c=0;c<3;c++)l[c]+=q.c[c]/255*k*1.5}return own.map((v,c)=>Math.min(255,v*l[c]))},0,120)
-  for(const q of lamps)disc(Math.round(q.x),Math.round(q.y),3,'#ffffff')
-  let total=0
-  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
-   const x=i*size,y=j*size,n=on?lamps.filter(q=>Math.hypot(Math.max(x-q.x,0,q.x-x-size),Math.max(y-q.y,0,q.y-y-size))<q.r).length:lamps.length;total+=n
-   if(on){rect(x,y,size,1,'#59ffd2');rect(x,y,1,size,'#59ffd2')}
-   rect(x+3,y+24,on?12:19,13,'#120d26');write(x+(on?9:12.5),y+34,String(n),on?'#59ffd2':'#ff9a52',11)
+  const size=40,reach=32,lamps=Array.from({length:12},(_,k)=>[18+k*26,[26,70,44,92,32][k%5],[[255,170,80],[90,200,255],[255,110,170],[120,255,170]][k%4]])
+  const touches=([lx,ly],x,y)=>Math.hypot(Math.max(x-lx,0,lx-x-size),Math.max(y-ly,0,ly-y-size))<reach
+  // Two spots ask how bright they are. They share a square, and so its list.
+  const spots=[[148,62],[130,54]],near=([x,y])=>lamps.filter(q=>Math.hypot(q[0]-x,q[1]-y)<reach),grid=on?clamp((time-4900)/400):0
+  squares(2,(x,y)=>{const own=y>104?[150,120,150]:[92,80,126],l=[.3,.3,.34];for(const [lx,ly,c] of lamps){const k=clamp(1-Math.hypot(x-lx,y-ly)/reach);if(k)for(let n=0;n<3;n++)l[n]+=c[n]/255*k*2}const dim=time>1700&&time<10400?.6:1;return own.map((v,n)=>Math.min(255,v*l[n])*dim)},0,122)
+  for(const [x,y] of lamps)disc(x,y,3,'#ffffff')
+  if(grid){ctx.save();ctx.globalAlpha=grid*.7;for(let x=0;x<320;x+=size)rect(x,0,1,120,'#59ffd2');for(let y=0;y<=120;y+=size)rect(0,y,320,1,'#59ffd2');ctx.restore()}
+  const box=([x,y])=>[Math.floor(x/size)*size,Math.floor(y/size)*size],short=p=>lamps.filter(q=>touches(q,...box(p)))
+  let checks=0
+  // One question: go through the lamps one by one. Green ticks reach the spot, the others were for nothing.
+  const ask=(p,asked,at,gap)=>{
+   if(time<at)return
+   const n=Math.min(asked.length,Math.ceil((time-at)/gap));checks=n
+   for(const q of asked.slice(0,n)){const good=near(p).includes(q);line(...p,q[0],q[1],good?3:1,good?rgb(q[2]):'#ff7a5c');if(!good)redCross(q[0],q[1])}
+   disc(...p,7,'#120d26');disc(...p,5,'#ffffff')
+   if(n===asked.length&&time>at+asked.length*gap+150)plate(160,16,`${asked.length} CHECKED, ${near(p).length} USEFUL`,near(p).length*3>=asked.length?'#59ffd2':'#ffb08a')
   }
-  rect(0,120,320,22,'#120d26');write(68,135,'LAMPS CHECKED',on?'#59ffd2':'#ff9a52',11);rect(130,126,184,9,'#372c66');rect(130,126,184*total/288,9,on?'#59ffd2':'#ff9a52')
-  return on?'Each square checks only its own lamps':'Every spot checks all 12 lamps'
+  if(time>1700&&time<4900)ask(spots[0],lamps,1900,170)
+  else if(!on){if(time>=4900&&time<7500)ask(spots[0],lamps,0,1);else if(time>=7500&&time<10400)ask(spots[1],lamps,7700,170)}
+  else if(time>=4900&&time<7500){
+   // The square looks for lamps whose circle of light touches it, and writes them on its list.
+   const p=spots[0],[x,y]=box(p),list=short(p),turn=(time-5300)/130
+   lamps.forEach((q,k)=>{if(turn<k)return;const yes=list.includes(q);ring(q[0],q[1],reach,yes?rgb(q[2]):'#6d6288',yes?2:1,yes?.07:.14)})
+   for(const r of [[x,y,size,3],[x,y+size-2,size,3],[x,y,3,size],[x+size-2,y,3,size]])rect(...r,'#59ffd2')
+   if(turn>12){plate(x+20,y-5,'LIST: '+list.length+' LAMPS','#59ffd2')}
+  }else if(time>=7500&&time<10400){
+   const p=spots[1],[x,y]=box(p);for(const r of [[x,y,size,3],[x,y+size-2,size,3],[x,y,3,size],[x+size-2,y,3,size]])rect(...r,'#59ffd2')
+   ask(p,short(p),7700,500)
+  }
+  if(time>=10400){
+   // One spot in every square, added up.
+   let total=0;const turn=(time-10400)/70
+   for(let j=0;j<3;j++)for(let i=0;i<8;i++){if(turn<j*8+i)continue;const n=on?lamps.filter(q=>touches(q,i*size,j*size)).length:12;total+=n;rect(i*size+10,j*size+12,22,16,'#120d26');write(i*size+21,j*size+24,String(n),on?'#59ffd2':'#ff9a52',13)}
+   workBar('LAMPS CHECKED',total,288,on)
+  }else workBar('LAMPS CHECKED',on&&time>=4900&&time<7500?0:checks,24,on)
+  if(time<1700)return '12 lamps, each with a small circle of light'
+  if(time<4900)return 'Which lamps light this spot?'
+  if(!on)return time<7500?'12 checks for one tiny spot':time<10400?'The next spot checks all 12 again':'12 checks everywhere'
+  return time<7500?'This square lists the lamps that touch it':time<10400?'Another spot in it only checks the list':'Every square has its own short list'
  },
- beat:()=>({say:'The number says how many lamps each part of the picture has to check. Cut the screen in squares, and each one only keeps the lamps that reach it'})},
+ beat:t=>({say:t<1700?'The light of every lamp only reaches a little way':t<4900?'How bright is this one spot? The game has to ask every lamp: do you reach me? Almost all say no':t<7500?'With: the screen is cut into squares first. One square writes down the lamps whose light touches it':t<10400?'Now another spot, in the same square. With: it only checks the lamps on the list. Without: it asks all 12 again':'The number is how many lamps one spot has to check there. The picture is the same on both sides, but With is far less work'})},
 'Clustered Forward / Deferred Lighting':{plainFirst:true,still:2900,
  draw(on,time){
   if(noted)return

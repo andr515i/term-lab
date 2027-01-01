@@ -2,6 +2,7 @@
 // Add to this with every change. Take a term off once the learner has said it looks good.
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
+ 'Tiled Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -788,7 +789,7 @@ const words={
  versus:{'Shadow Bias / Slope Bias':'can cause a similar bright gap, at the foot of a shadow.','Skylight Occlusion':'darkens rooms by checking the sky. This checks for walls between points.'}},
 'Tiled Lighting':{
  is:'Cut the screen into squares, and give each square a short list of only the lamps that reach it.',
- why:'With 100 lamps, checking all of them for every pixel is far too much. But most lamps are nowhere near most pixels. So first find out which lamps touch which square. After that each pixel only goes through its own short list.',
+ why:'To know how bright a spot is, the game asks every lamp: do you reach me? Most lamps only light a small circle around them, so almost all of them say no. With 100 lamps, that is 100 questions for every dot on the screen, millions of times.\nDots next to each other get nearly the same answers. So the screen is cut into squares first, and each square writes down the lamps whose light touches it. After that, a spot only asks the lamps on the list of its own square.\nThe picture looks exactly the same. It just takes far fewer questions.',
  seen:['Postmen who each get the letters for a few streets','A supermarket sign that tells you which aisle to walk down'],
  when:'Good when you have many small lamps, such as in cities and dungeons. It is weak where something near stands in front of something far away: that square then gets the lamps of both.',
  prompt:'Add tiled light culling. In a compute shader, split the screen into 16×16 pixel tiles, find the nearest and furthest depth in each from the depth buffer, and test every light’s sphere against the tile’s frustum. Store up to 64 light indices per tile, and loop over only those when shading. Add a heat map view that shows the number of lights per tile, red above 32.',
