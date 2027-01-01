@@ -228,6 +228,8 @@ function step(travel,stride,swing){
  return {x:(k+.5+u*u*(3-2*u))*stride,lift:Math.sin(Math.PI*u)}
 }
 const smooth=u=>u*u*(3-2*u)
+// 0 before from, 1 after to, and a soft start and stop in between.
+const eased=(time,from,to)=>smooth(clamp((time-from)/(to-from)))
 // The box the player would see, with the rest of the world dimmed.
 function cameraBox(left,top,w,h){
  actor('camera',left,top,()=>{
@@ -2572,47 +2574,83 @@ const scenes={
   return !on?(x>edge?'Bright as day, deep in a cave':'Out in the open'):x<edge-10?'Sees the whole sky':x<176?'The roof hides some of the sky':'Hardly any sky left, so it is dark'
  },
  beat:t=>({say:t<1360?'Each ray asks: is there open sky in this direction?':t<2840?'Under the roof, more and more rays hit rock':'Deep inside, almost no sky is left. Without this check, the cave would be as bright as outside'})},
-'Bent Normals':{plainFirst:true,still:3300,
+'Bent Normals':{plainFirst:true,still:13800,loop:15800,
  draw(on,time){
   if(noted)return
-  // Orange sky on the left, blue on the right. An overhang hides part of it from the ground.
-  const wall=[214,38,300,112],roof=[150,24,300,40],boxes=[wall,roof],sky=a=>{const u=clamp(.5+.5*Math.cos(a));return blend([255,150,70],[70,120,255],u)}
-  for(let x=0;x<320;x+=2)rect(x,0,2,112,rgb(blend([232,128,84],[74,104,206],x/320)))
-  rect(wall[0],wall[1],106,74,'#4b3b66');rect(roof[0],roof[1],170,16,'#5f4c80');rect(roof[0],roof[1],170,3,'#8577b8')
-  const open=x=>{let n=0,dx=0,dy=0;const c=[0,0,0];for(let k=0;k<25;k++){const a=-Math.PI+(k+.5)*Math.PI/25;if(clear(x,111,x+260*Math.cos(a),111+260*Math.sin(a),boxes)){n++;dx+=Math.cos(a);dy+=Math.sin(a);sky(a).forEach((v,i)=>c[i]+=v)}}return {share:n/25,angle:Math.atan2(dy,dx),n}}
-  for(let x=0;x<320;x+=2){
-   const o=x<212?open(x):{share:.04,angle:-1.57},c=sky(on?o.angle:-Math.PI/2);rect(x,112,2,30,rgb(c.map(v=>v*(.12+.95*o.share))));rect(x,112,2,3,rgb(c.map(v=>v*(.2+1.15*o.share))))
+  // A spot under a balcony. Low down the sky is orange, straight up it is blue.
+  const roof=[118,36,320,52],wall=[300,36,320,112],boxes=[roof,wall],spot=[196,112],ways=12
+  const sky=a=>blend([255,136,52],[54,112,255],smooth(clamp(-Math.sin(a)*1.5-.35)))
+  const look=(x,n)=>{let free=0,dx=0,dy=0;for(let k=0;k<n;k++){const a=-Math.PI+(k+.5)*Math.PI/n;if(clear(x,111,x+340*Math.cos(a),111+340*Math.sin(a),boxes)){free++;dx+=Math.cos(a);dy+=Math.sin(a)}}return {share:free/n,angle:Math.atan2(dy,dx)}}
+  still('bent sky',()=>{squares(2,(x,y)=>sky(Math.atan2(Math.min(-1,y-112),x-spot[0])),0,112);rect(118,52,182,60,'#2f2550');rect(300,36,20,76,'#4b3b66');rect(118,36,202,16,'#6b5a90');rect(118,36,202,3,'#9a8cc8')})
+  const floor=(name,bent)=>still(name,()=>{rect(300,112,20,30,'#2b2048');for(let x=0;x<300;x+=2){const o=look(x,24),c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.38+.82*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
+  floor('bent floor plain')
+  const spread=eased(time,9800,12400)
+  if(spread>0){ctx.save();ctx.beginPath();ctx.rect(0,112,320*spread,30);ctx.clip();floor('bent floor '+on,on);ctx.restore()}
+  const o=look(spot[0],ways),turn=on?eased(time,5600,6800):0,a=-Math.PI/2+(o.angle+Math.PI/2)*turn,gone=1-eased(time,9400,9800)
+  // Lines look for open sky, one after the other.
+  if(on&&time>1800&&time<9800)for(let k=0;k<ways;k++){
+   const u=clamp((time-1800-k*280)/380);if(!u)continue
+   const b=-Math.PI+(k+.5)*Math.PI/ways,free=clear(...spot,spot[0]+340*Math.cos(b),spot[1]+340*Math.sin(b),boxes);let r=0;while(r<230&&spot[0]+r*Math.cos(b)>3&&(free||clear(spot[0],111,spot[0]+r*Math.cos(b),111+r*Math.sin(b),boxes)))r+=2
+   ctx.save();ctx.globalAlpha=gone*(free?1:time>5600?.25:.7);line(...spot,spot[0]+r*u*Math.cos(b),spot[1]+r*u*Math.sin(b),free?2:1,free?'#fff6da':'#a79fbd');if(u===1&&!free)redCross(spot[0]+r*Math.cos(b),spot[1]+r*Math.sin(b));ctx.restore()
   }
-  const x=Math.round(116-84*Math.cos(time/4800*6.283)),o=open(x),a=on?o.angle:-Math.PI/2
-  for(let k=0;k<13;k++){const b=-Math.PI+(k+.5)*Math.PI/13;let r=8;while(r<62&&clear(x,111,x+r*Math.cos(b),111+r*Math.sin(b),boxes))r+=2;const free=clear(x,111,x+260*Math.cos(b),111+260*Math.sin(b),boxes);ctx.save();ctx.globalAlpha=free?.75:.3;line(x,111,x+r*Math.cos(b),111+r*Math.sin(b),1,free?'#fff6da':'#120d26');ctx.restore()}
-  ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,'#120d26',6);ray(x,110,x+52*Math.cos(a),110+52*Math.sin(a),1,on?'#59ffd2':'#ffffff',3)
-  disc(x,111,4,'#ffffff')
-  return !on?'The arrow points straight up, into the roof':a<-1.75?'The arrow bends to the open sky':'Open all round, so straight up'
+  // The arrow points at a piece of sky, and the colour there comes back to the spot.
+  const aim=(x,y,w,long)=>{ray(...spot,x,y,1,'#120d26',w+4);ray(...spot,x,y,1,on&&turn?'#59ffd2':'#ffffff',w)},far=a<-1.8?176:98,tx=spot[0]+far*Math.cos(a),ty=spot[1]+far*Math.sin(a),color=sky(a)
+  if(time>1200&&time<12800){
+   const go=eased(time,7100,7900),back=eased(time,8300,9100)
+   if(go&&time<9800)for(let d=44;d<44+(far-44)*go;d+=7)rect(spot[0]+d*Math.cos(a)-1,spot[1]+d*Math.sin(a)-1,3,3,'#ffffff')
+   if(go===1&&time<9800){ring(tx,ty,10,'#ffffff',3,.2);if(time>8300){disc(Math.round(tx+(spot[0]-tx)*back),Math.round(ty+(spot[1]-ty)*back),6,'#120d26');disc(Math.round(tx+(spot[0]-tx)*back),Math.round(ty+(spot[1]-ty)*back),5,rgb(color))}}
+   aim(spot[0]+40*Math.cos(a),spot[1]+40*Math.sin(a),3)
+  }
+  // Every other spot has its own arrow.
+  if(time>9800)for(let x=24;x<300;x+=34){if(Math.abs(x-spot[0])<10||x>320*spread)continue;const b=on?look(x,24).angle:-Math.PI/2;ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,'#120d26',5);ray(x,112,x+22*Math.cos(b),112+22*Math.sin(b),1,on?'#59ffd2':'#ffffff',2)}
+  disc(...spot,8,'#ffffff');disc(...spot,6,time>9100?rgb(color):'#2f2550');if(time<9100&&time<1200)write(spot[0],spot[1]+4,'?','#ffffff',10)
+  const say=time<1200?'WHAT LIGHT GETS IN HERE?':!on?(time<7100?'ARROW: STRAIGHT UP':time<9800?'UP THERE IS BLUE':'BLUE LIGHT: IT FORGOT THE ROOF'):time<5600?'LOOK FOR OPEN SKY':time<7100?'BEND THE ARROW THAT WAY':time<9800?'OVER THERE IS ORANGE':'ORANGE LIGHT, FROM THE OPENING'
+  plate(210,136,say,on||time<1200?'#59ffd2':'#ff9a52')
+  return time<1200?'What light reaches the spot?':!on?(time<7100?'The arrow points up, at the roof':'It takes blue light from above the roof'):time<5600?'Which ways are open?':time<7100?'The arrow bends to the opening':time<9800?'It takes the light from over there':'Every spot has its own bent arrow'
  },
- beat:()=>({say:'Pale lines reach open sky. The arrow leans to where most of them are, so the ground under the roof takes the orange light that really gets there'})},
-'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:3900,
+ beat:t=>({say:t<1200?'A spot under a balcony. The sky is orange low down and blue high up. Which light can get in here?':t<5600?'The game keeps an arrow for every spot, and takes the light from where it points. Without: it points straight up. With: first, lines look which ways are open. A red cross means blocked':t<7100?'With: the arrow bends to the middle of the open lines, and that arrow is saved':t<9800?'The arrow fetches the colour of the sky it points at. Without: that is the blue above the roof, which can’t really get in. The arrow knows nothing about the roof. With: it is the orange from the side':'Every spot on the ground does the same with its own arrow. With: the ground under the balcony gets the orange light that really comes in'})},
+'Spherical Harmonics (SH) Lighting':{plainFirst:true,still:12000,loop:17600,
  draw(on,time){
   if(noted)return
-  const stage=on?time<1600?0:time<2600?1:2:0,count=[1,4,9][stage]
-  // The light around, squeezed into 1, 4 or 9 numbers for each colour.
-  const lamps=[[[-.8,-.45,.4],[1.5,.5,.18]],[[.85,-.2,.48],[.2,.5,1.6]],[[.05,.95,.3],[.3,1,.35]]],basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785]
-  const parts=[0,1,2].map(c=>Array.from({length:9},(_,i)=>lamps.reduce((s,[d,l])=>s+basis(d.map(v=>v/Math.hypot(...d)))[i]*l[c],0)*keep[i]/3.1))
+  // Two lamps and a little light from everywhere. The strong lamp moves at the end.
+  const long=d=>{const l=Math.hypot(...d);return d.map(v=>v/l)},move=eased(time,13200,15600),turn=-2.2+1.5*move
+  const lamps=[[long([Math.cos(turn),Math.sin(turn),.45]),.85],[long([.55,.8,.25]),.25]],all=.12
+  const basis=([x,y,z])=>[.282,.489*y,.489*z,.489*x,1.093*x*y,1.093*y*z,.315*(3*z*z-1),1.093*x*z,.546*(x*x-y*y)],keep=[3.142,2.094,2.094,2.094,.785,.785,.785,.785,.785],top=[.282,.489,.489,.489,.547,.547,.63,.547,.546]
+  const parts=keep.map((k,i)=>lamps.reduce((s,[d,l])=>s+basis(d)[i]*l,0)*k+(i?0:all/.282)),shade=v=>[255,232,196].map(c=>c*clamp(v)**.6)
+  const order=[0,1,3,2,4,5,6,7,8],starts=[2200,4200,5900,7600,9200,9450,9700,9950,10200],has=order.filter((_,k)=>on&&time>=starts[k])
   rect(0,0,320,142,'#17112e')
-  // The surroundings: three coloured lamps around the ball.
-  const cx=86,cy=66
-  for(const [d,l] of lamps){const c=l.map(v=>Math.min(255,v*170+40)),x=Math.round(cx+66*d[0]),y=Math.round(cy+56*d[1]);disc(x,y,8,rgb(c));disc(x,y,4,'#ffffff')}
-  ball(cx,cy,40,n=>{const b=basis(n);return parts.map(p=>{let v=.02;for(let i=0;i<count;i++)v+=p[i]*b[i];return 255*clamp(v)**.6})})
-  // The numbers that are kept, one small ball for each.
-  const spots=[[240,24],[212,58],[240,58],[268,58],[184,96],[212,96],[240,96],[268,96],[296,96]]
-  spots.forEach(([x,y],i)=>{
-   if(i>=count){ring(x,y,10,'#4b3b72',2,.35);return}
-   const size=1/[.282,.489,.489,.489,1.093,1.093,.63,1.093,.546][i]
-   ball(x,y,12,n=>{const v=basis(n)[i]*size;return v>0?blend([60,48,92],[89,255,210],Math.min(1,v)):blend([60,48,92],[255,120,80],Math.min(1,-v))})
-  })
-  write(240,133,count+(count>1?' NUMBERS':' NUMBER'),on?'#59ffd2':'#ff9a52',12);write(86,137,'LIGHT',on?'#59ffd2':'#ff9a52',10)
-  return ['One number: only an average','Four numbers: which side is it from','Nine numbers: a little sharper'][stage]
+  // The real light, and a ball standing in it.
+  const cy=68,left=50,right=272
+  for(const [d,l] of lamps){const x=Math.round(left+44*d[0]),y=Math.round(cy+44*d[1]);disc(x,y,l>.5?8:5,'#ffe9a8');disc(x,y,l>.5?5:3,'#ffffff')}
+  ball(left,cy,28,n=>shade(all+lamps.reduce((s,[d,l])=>s+l*Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]),0)))
+  write(left,117,'REAL LIGHT','#ffedab',10)
+  const wide=24,high=16,dots=on?0:Math.floor(wide*high*clamp((time-2200)/8400))
+  if(time<2200)write(162,70,'HOW TO SAVE THIS LIGHT?','#ffedab',10)
+  else if(on){
+   // Nine shapes. Each has a light end and a dark end, and its number says how much of it goes in.
+   order.forEach((i,k)=>{
+    const x=112+k%3*44,y=30+Math.floor(k/3)*34,sign=i===0||i===2||i>3?1:-1
+    if(!has.includes(i)){ring(x-10,y,10,'#4b3b72',2,.35);return}
+    ball(x-10,y,10,n=>{const v=clamp(.5+.5*sign*basis(n)[i]/top[i]);return blend([38,34,92],[255,232,170],i?v:1)})
+    const n=Math.round(20*parts[i]*sign*top[i]);write(x+13,y+4,(n>0?'+':'')+n,'#59ffd2',10)
+    if(k<4&&time<starts[k]+1500||k>3&&time<10900)ring(x-10,y,13,'#59ffd2',2,.2)
+   })
+  }else for(let k=0;k<dots;k++){
+   // The whole picture: one number for every direction around the ball.
+   const i=k%wide,j=Math.floor(k/wide),a=(i+.5)/wide*6.283+1.57,b=((j+.5)/high-.5)*3.14,d=[Math.cos(a)*Math.cos(b),Math.sin(b),-Math.sin(a)*Math.cos(b)]
+   const v=.16+lamps.reduce((s,[q,l])=>s+l*Math.max(0,q[0]*d[0]+q[1]*d[1]+q[2]*d[2])**10*1.4,0);rect(98+i*5.4,24+j*5.4,4,4,rgb([255,232,196].map(c=>c*clamp(v))))
+  }
+  // The ball put together again from what was saved.
+  const count=on?has.length:dots
+  if(on?count:dots===wide*high)ball(right,cy,28,on?n=>{const b=basis(n);return shade(has.reduce((s,i)=>s+parts[i]*b[i],0))}:n=>shade(all+lamps.reduce((s,[d,l])=>s+l*Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]),0)))
+  else{ring(right,cy,28,'#4b3b72',2,.12);if(time>2200)write(right,cy+4,'?','#a79fbd',14)}
+  write(right,117,'REBUILT','#ffedab',10)
+  if(time>=2200)workBar('NUMBERS',count,wide*high,on)
+  const ask=!on||time<2200?'':time<4200?'1. HOW BRIGHT?':time<5900?'2. FROM ABOVE OR BELOW?':time<7600?'3. FROM LEFT OR RIGHT?':time<9200?'4. FROM FRONT OR BACK?':time<11000?'5 TO 9. FINER SHAPES':time<13200?'9 NUMBERS, ALMOST THE SAME LOOK':'LIGHT MOVES, NUMBERS CHANGE'
+  if(ask)write(170,13,ask,'#59ffd2',10);else if(time>2200)write(170,13,time<10600?'A NUMBER PER DIRECTION':'SAME LOOK, 384 NUMBERS','#ff9a52',10)
+  return time<2200?'Light comes from all around the ball':!on?'Save how bright it is in every direction':time<4200?'Only how bright: the same all over':time<9200?'Each shape adds one side':time<11000?'Finer shapes for the details':time<13200?'Nine numbers rebuild the light':'The numbers follow the light'
  },
- beat:t=>({say:t<1600?'Keep one number per colour, and you only know how bright it is':t<2600?'With four, you also know which side the light comes from':'Nine simple shapes added up make the three lamps stand out a little more'})},
+ beat:t=>({say:t<2200?'Light falls on a ball from several sides. A level can have thousands of places like this. How do you save the light of one of them?':t<4200?'Without: save a number for every direction. With: ask a few simple questions. The first is how bright it is, and the ball is the same all over':t<9200?'With: each new question is a simple shape with a light end and a dark end. Its number says how much of that shape to mix in. A minus swaps the light end and the dark end':t<11000?'With: five finer shapes, mixed in the same way, get the details right':t<13200?'Without: the rebuilt ball looks just like the real one, for 384 numbers. With: it looks almost the same, for 9':'The lamp moves. With: the nine numbers change, the shapes stay the same, and the ball still fits'})},
 'Image-Based Lighting (IBL)':{plainFirst:true,still:8500,loop:14400,
  draw(on,time){
   if(noted)return
@@ -2657,47 +2695,81 @@ const scenes={
   return time<2900?'Take a picture of the place':time<6000?'Every part of the picture is a lamp':time<7000?'Light from all around':late?(time<11300?'New place, new picture':'The fox belongs here too'):'Now it belongs here'
  },
  beat:t=>({say:t<1600?'The fox stands in a sunset but gets plain grey light. It looks pasted in':t<2900?'Take a picture of everything around the fox':t<6000?'Now the picture is the lamp. Its orange side lights the fox from the right, its sky from above, its grass from below':t<9200?'Every side of the fox has the colour it faces, so it belongs in this place':'Another place, another picture, and the light on the fox changes with it'})},
-'HDRI Environment Lighting':{plainFirst:true,still:3300,
+'HDRI Environment Lighting':{plainFirst:true,still:11700,loop:17000,
  draw(on,time){
   if(noted)return
-  const turn=.9*Math.sin(time/4800*6.283),sx=160+118*turn,l=[Math.sin(turn*1.2)*.9,-.75,.35]
-  // The picture used as a lamp, across the top. Clouds and sun are both plain white in it.
-  squares(2,(x,y)=>{const u=x-sx+160,cloud=Math.exp(-(((u-60)/34)**2+((y-26)/9)**2))+Math.exp(-(((u-250)/40)**2+((y-20)/8)**2))+Math.exp(-(((u+50)/38)**2+((y-24)/8)**2))+Math.exp(-(((u-370)/36)**2+((y-26)/8)**2));return blend(blend([74,132,214],[160,204,240],y/46),[255,255,255],clamp(cloud*1.4))},0,46)
-  disc(Math.round(sx),24,8,'#ffffff');rect(0,46,320,2,'#120d26')
-  const strong=on?1:.0,base=on?.3:.62
-  for(let y=48;y<142;y+=2)rect(0,y,320,2,rgb(y<92?blend([120,128,150],[176,176,184],(y-48)/44).map(v=>v*(on?.62:1)):[196,186,176].map(v=>v*(base*.85+strong*.72))))
-  const block=[[110,118,22],[214,120,20]]
-  for(const [x,y,r] of block){
-   if(on)for(let k=0;k<60;k++){const u=k/60;ctx.save();ctx.globalAlpha=.55;disc2(x-l[0]*r*2.6*u,y+r*.55+u*12,r*(1-u*.25),'#231f38',.3,k);ctx.restore()}
-   else for(let j=-5;j<6;j++){const h=Math.sqrt(25-j*j)*r/5*.95;rect(x-h,y+r*.82+j*.7,h*2,1,'rgba(40,34,60,.16)')}
-  }
-  ball(110,118,22,n=>{const s=Math.max(0,facingLight(n,l)),a=base+.22*(-n[1]*.5+.5);return [236,150,84].map((v,k)=>Math.min(255,v*(a+strong*s*[1.05,.98,.85][k])))})
-  ball(214,120,20,n=>{const m=[2*n[2]*n[0],2*n[2]*n[1],2*n[2]*n[2]-1],s=strong*facingLight(m,l)**70*3,q=clamp(-m[1]*.9+.35);return blend([150,142,140],[120,170,228],q).map(v=>Math.min(255,v*(on?.72:.95)+s*255))})
-  rect(118,51,84,14,'#120d26');write(160,62,on?'SUN = 50,000':'SUN = 1',on?'#59ffd2':'#ff9a52',10)
-  return on?'The real sun: strong light, clear shadows':'Sun no brighter than a cloud. Flat'
- },
- beat:()=>({say:'In a normal photo, sun and cloud are the same white. An HDRI keeps how bright the sun really is, so turning the sky turns the shadows'})},
-'Physical Sun & Sky':{plainFirst:true,still:3500,
- draw(on,time){
-  if(noted)return
-  const high=.5+.5*Math.cos((time-400)/4800*6.283),e=.02+high*1.1,sy=Math.round(100-82*high),sx=226
-  // How much air light goes through. Low sun: a long way, and the blue is lost on the road.
-  const air=s=>1/(Math.max(0,s)+.09),loss=[.012,.075,.18],sunlight=loss.map(b=>Math.exp(-b*air(Math.sin(e))))
-  const day=smooth(clamp(high/.5))
+  // A photo of the whole sky, bent around the scene like a dome. It is the only lamp.
+  const turn=1.35*eased(time,12700,15600),sun=-2.25+turn,cloud=-1.1+turn,photo=on&&time>=2400&&time<6900?time<3700?1:time<5300?2:3:1,dark=[1,.22,.02][photo-1],shown=eased(time,300,1500)
+  const at=(a,q)=>[160+158*q*Math.cos(a),118+112*q*Math.sin(a)],puffs=[[cloud,.17],[cloud+.22,.12],[cloud-2.9,.12]]
+  rect(0,0,320,142,'#17112e')
+  const soft=eased(time,8900,9900),hard=on?eased(time,10500,11200):0,l=[Math.cos(sun),Math.sin(sun),.35],ground=.14+(.56-.26*hard)*soft+.5*hard
   squares(2,(x,y)=>{
-   if(!on)return blend([74,134,216],[176,214,244],y/112)
-   const c=blend(blend([66,58,128],[58,120,214],day),blend([255,138,78],[182,218,244],day),(y/112)**1.3)
-   return blend(c,blend([255,190,104],[214,234,248],day),.75*Math.exp(-((x-sx)**2/9000+(y-sy)**2/2600)))
-  },0,112)
-  disc(sx,sy,9,on?rgb(sunlight.map(v=>90+230*v)):'#fff6c8')
-  const l=on?sunlight.map((v,k)=>.2+v*(.6+high*.25)+[.02,.02,.06][k]):[1,1,1]
-  glaze(()=>{for(let x=0;x<320;x+=2)rect(x,96+7*Math.sin(x*.035),2,50,'#8fb48c');rect(0,112,320,30,'#7fae66');pine(20,114,50,'#4f8a5c');pine(296,114,44,'#4f8a5c');scaled(120,122,2,()=>paintFox(0,0,false,0))},()=>l)
-  // The road through the air, seen from the side.
-  ctx.save();ctx.translate(92,0);rect(6,6,76,44,'#120d26');ctx.beginPath();ctx.rect(6,6,76,44);ctx.clip();disc(44,84,50,on?'#5aa0ff':'#5a4c86');disc(44,84,40,'#3a7a52')
-  const a=Math.max(.12,Math.min(1.45,e)),far=Math.min(48,10.5/Math.sin(a)*.95+3);line(44,44,44+far*Math.cos(a),44-far*Math.sin(a),2,on?rgb(sunlight.map(v=>70+230*v)):'#fff6c8');ctx.restore()
-  return !on?'The sky stays blue, even at sunset':high>.55?'High sun: a short way through the air':high>.12?'Lower: a longer way, and it gets warmer':'Very low: only orange and red get through'
+   const q=Math.hypot((x-160)/158,(y-118)/112);if(q>1)return
+   if(q<.7)return blend([86,92,120],[140,146,168],y/118).map(v=>v*(.2+.5*soft+.12*hard))
+   const a=Math.atan2((y-118)/112,(x-160)/158);if(a>-Math.PI+shown*Math.PI)return
+   const [sx,sy]=at(sun,.85);if(Math.hypot(x-sx,y-sy)<9)return [255,255,255]
+   const c=clamp(puffs.reduce((s,[p,w])=>s+1.5*Math.exp(-(((a-p)/w)**2)-((q-.85)/.085)**2),0))
+   return blend([.16,.38,.8],[1,1,1],c).map(v=>toScreen(v*dark))
+  },0,118)
+  rect(0,118,320,24,'#120d26');rect(28,112,264,16,rgb([196,178,170].map(v=>v*ground)))
+  // A fox and a ball, lit by the photo alone.
+  const fx=128,bx=192,body=.2+(.72-.22*hard)*soft
+  if(hard>0){ctx.save();ctx.globalAlpha=hard;groundShadow(fx,118,-l[0]*1.3,.3,()=>scaled(0,0,2,()=>paintFox(0,0,false,0)));ctx.restore()
+   for(let k=0;k<30;k++)disc2(bx-l[0]*k*1.5,118+k*.3,15-k*.2,`rgba(26,36,64,${.07*hard})`,.24)}
+  glaze(()=>scaled(fx,118,2,()=>paintFox(0,0,false,0)),x=>{const s=clamp(.5+(x-fx)/50*Math.sign(l[0]))*Math.min(1,Math.abs(l[0])*2)+.5*(1-Math.min(1,Math.abs(l[0])*2));return [1.05,1,.9].map(v=>v*(body+hard*s*.85))})
+  ball(bx,102,16,n=>{const s=facingLight(n,l);return [110,214,196].map(v=>Math.min(255,v*(body*(1-.25*n[1])+hard*s*.95)+hard*s**30*160))})
+  const [sx,sy]=at(sun,.85),[cx,cy]=at(cloud,.85)
+  // How bright each thing in the photo is said to be.
+  if(time>=6900&&time<12700){
+   ring(sx,sy,13,on?'#59ffd2':'#ff9a52',2,.2);ring(cx,cy,13,'#ffffff',2,.2);const [a,b]=at(sun,.6),[c,d]=at(cloud,.6);if(time<9000){
+   plate(a+4,b,on?'SUN 50 000':'SUN 1',on?'#59ffd2':'#ff9a52');plate(c,d,'CLOUD 1','#ffffff')}
+  }
+  // Every part of the photo sends its light down.
+  const thin=clamp((time-8900)/800),strong=clamp((time-10300)/700)
+  if(time<12700&&thin){ray(cx,cy+8,bx+14,90,thin,'#ffffff',1);ray(...at(-1.57+.25,.78),164,84,thin,'#8fc4ff',1)}
+  if(time<12700&&strong)ray(sx+8,sy+8,fx-8,84,strong,on?'#ffe27a':'#ffffff',on?6:1)
+  const say=time<2400?'A PHOTO OF THE SKY, ALL AROUND':time<6900?(on?['','PHOTO 1: NORMAL','PHOTO 2: DARK','PHOTO 3: VERY DARK'][photo]:'ONE NORMAL PHOTO'):time<8900?(on?'3 PHOTOS PUT TOGETHER: SUN FAR BRIGHTER':'SUN JUST AS WHITE AS CLOUD'):time<12700?'THE PHOTO IS THE ONLY LAMP':'TURN THE PHOTO'
+  plate(160,140,say,on?'#59ffd2':'#ff9a52')
+  return time<2400?'A photo of the sky goes all around':time<6900?(!on?'Sun and cloud are both plain white':photo<2?'Sun and cloud are both plain white':photo<3?'Darker: the cloud turns grey':'Very dark: only the sun is left'):time<8900?(on?'So the sun must be far brighter':'So the sun counts like a cloud'):time<10300?'Every part of the photo shines':time<12700?(on?'The sun in the photo throws shadows':'Flat light, no shadows'):on?'The shadows turn with the photo':'Still flat'
  },
- beat:t=>({say:t<1520||t>4080?'High up, sunlight takes a short road through the air. The air scatters blue, so the sky is blue':'Low down, the road is long. The blue gets lost on the way, and orange is left'})},
+ beat:t=>({say:t<2400?'There is no lamp in this scene. A photo of the sky goes all around it, and the photo will be the lamp':t<6900?'In a normal photo, sun and cloud are both plain white. With: take darker photos too. The cloud fades, the sun stays white, so now you know how much brighter it is':t<8900?'Without: the photo says that the sun is as bright as the cloud. With: the three photos are put together into one picture, which remembers that the sun is about 50,000 times brighter':t<12700?'Now every part of the photo shines on the scene. Without: the sun gives no more than a cloud. With: its strong light makes a bright side and a shadow':'Turn the photo. With: the light and the shadows turn with it, because the photo is the lamp'})},
+'Physical Sun & Sky':{plainFirst:true,still:10800,loop:16600,
+ draw(on,time){
+  if(noted)return
+  const high=1-eased(time,5600,7800)+eased(time,13800,16000),e=.3+.96*high,wide=198,spot=[28,112],top=70
+  // How much red, green and blue is left after a stretch of air. Blue is thrown aside the most.
+  const loss=[.001,.0065,.013],road=(spot[1]-top)/Math.sin(e),left=d=>loss.map(k=>on?Math.exp(-k*Math.max(0,d)):1),arrive=left(road),mix=arrive.map(v=>toScreen(v))
+  rect(0,0,320,142,'#120d26');for(let k=0;k<26;k++)rect(chance(k,1)*wide,chance(k,2)*64,1,1,'#c8d4ff')
+  // Seen from the side: the ground, the air above it, and sunlight on its way to the fox.
+  rect(0,top,wide,112-top,on?'#1f3a72':'#2c2748');rect(0,top,wide,1,on?'#6fa8ff':'#5a4c86');rect(0,112,wide,7,'#4f8a5c')
+  const dx=Math.cos(e),dy=-Math.sin(e),far=road+20+28*high,grow=eased(time,900,2200),colors=[[255,84,70],[80,224,110],[90,150,255]]
+  const sunX=Math.round(spot[0]+far*dx),sunY=Math.round(spot[1]+far*dy)
+  for(let d=far;d>far*(1-grow)+4;d-=1.5){const v=left(road-d);colors.forEach((c,k)=>{const s=(k-1)*4;if(v[k]<.1)return;ctx.globalAlpha=v[k];rect(spot[0]+d*dx-dy*s-1.5,spot[1]+d*dy+dx*s-1.5,4,4,rgb(c));ctx.globalAlpha=1})}
+  disc(sunX,sunY,9,'#fff6c8');disc(sunX,sunY,6,'#ffffff')
+  // Blue bits jump out of the beam and fly all over the sky.
+  if(on&&time>2200)for(let k=0;k<60;k++){
+   const d=road*(1-chance(k,5)**1.3),u=(time/2200+chance(k,6))%1,a=chance(k,7)*6.283,x=spot[0]+d*dx+Math.cos(a)*u*64,y=spot[1]+d*dy+Math.sin(a)*u*64
+   if(x<wide-2&&y>top&&y<110){ctx.globalAlpha=1-u;rect(x-1,y-1,3,3,'#8cc0ff');ctx.globalAlpha=1}
+  }
+  paintFox(spot[0]-4,114,false,0)
+  write(84,81,'AIR','#c8dcff',10);write(wide-24,16,'SPACE','#8f86b8',10)
+  const low=high<.5;if(time>2200&&(high===1||high===0)){if(low)plate(128,110,on?'LONG WAY THROUGH':'AIR IS LEFT OUT',on?'#59ffd2':'#ff9a52');else plate(108,98,on?(time<3900||time>8000?'SHORT WAY THROUGH':'BLUE FILLS THE SKY'):'AIR IS LEFT OUT',on?'#59ffd2':'#ff9a52')}
+  // What is left of the three colours when they land.
+  if(grow===1){write(40,134,'WHAT LANDS',on?'#59ffd2':'#ff9a52',10);colors.forEach((c,k)=>{rect(82+k*13,121,9,18,'#2b2150');const h=Math.round(18*arrive[k]);rect(82+k*13,139-h,9,h,rgb(c))});write(132,134,'=','#ffffff',12);disc(150,130,8,rgb(mix))}
+  // The same moment in the game.
+  const x0=202,day=high,sy=Math.round(94-70*high)
+  squares(2,(x,y)=>{
+   if(x<x0)return
+   if(!on)return blend([74,134,216],[176,214,244],y/112)
+   const c=blend(blend([92,66,140],[52,112,214],day),blend([255,122,58],[178,214,246],day),(y/112)**1.2)
+   return blend(c,blend([255,186,90],[226,240,250],day),.75*Math.exp(-((x-292)**2/2600+(y-sy)**2/1500)))
+  },0,112)
+  disc(292,sy,8,rgb(mix));const l=on?blend([.95,.6,.42],[1,1,1],day):[1,1,1]
+  glaze(()=>{for(let x=x0;x<320;x+=2)rect(x,98+6*Math.sin(x*.05),2,44,'#8fb48c');rect(x0,112,118,30,'#7fae66');pine(214,114,44,'#4f8a5c');scaled(262,124,2,()=>paintFox(0,0,false,0))},()=>l)
+  rect(wide,0,4,142,'#120d26');plate(261,138,on?'SKY: WORKED OUT':'SKY: PAINTED BLUE',on?'#59ffd2':'#ff9a52')
+  return time<2200?'Sunlight is all colours mixed':!on?(high<.5?'Low sun, and the sky is still blue':'The sky is just painted blue'):high>.95?'The air throws blue all over the sky':high<.05?'A long way: the blue is gone, orange lands':'The way through the air changes'
+ },
+ beat:t=>({say:t<2200?'On the left you look from the side: the sun, the air, and a fox on the ground. Sunlight is red, green and blue mixed, which looks white. On the right is the game at the same moment. Without: somebody painted its sky blue. With: it is worked out from the light on the left':t<5600?'With: on the way through the air, blue bits get thrown out of the light. They fly all over the sky, so the sky is blue. The rest lands on the fox, nearly white':t<7800?'The sun goes down. Its light now comes in at a slant':t<13800?'A slanted way through the air is much longer. With: nearly all the blue is lost before it lands, and much of the green. What is left is orange. Without: the game leaves the air out, so the painted sky stays blue':'The sun goes up again. With: the way gets short, and the blue comes back'})},
 'LTC Area Lights':{plainFirst:true,still:8600,loop:14400,
  draw(on,time){
   if(noted)return
@@ -2744,27 +2816,34 @@ const scenes={
   return time<5000?'Every dot adds its own shine':time<6900?'Many dots give the right shape, slowly':time<9700?'Measure the corners, don’t count the dots':rough>.5?'A rough floor makes it soft':'A wet floor makes it sharp'
  },
  beat:t=>({say:t<1600?'The lamp is a wide panel, but the game counts it as one dot in the middle. So its shine is a small round spot':t<5000?'A panel is really a lot of dots side by side. Each one leaves its own shine, and together they get wide':t<6900?'Counting hundreds of dots gives the right shape, but it is much too slow':t<9700?'LTC measures the four corners instead, the way you measure a floor instead of counting its tiles. One sum gives the same wide shine':t<10450||t>13600?'On a wet floor the shine is sharp':'On a rough floor the same shine turns soft and blurry'})},
-'IES Light Profiles':{plainFirst:true,still:3000,
+'IES Light Profiles':{plainFirst:true,still:10200,loop:18000,
  draw(on,time){
   if(noted)return
-  const plain=a=>smooth(clamp((1.15-Math.abs(a))/.35)),bell=(a,at,w)=>Math.exp(-(((Math.abs(a)-at)/w)**2))
-  // How strongly each lamp shines in each direction. Zero is straight down, 3.14 is straight up.
-  const lamps=[a=>1.05*bell(a,0,.24)+.34*bell(a,.5,.1),a=>bell(a,0,.4)+.95*bell(a,3.14,.42),a=>.95*bell(a,.8,.2)+.28*bell(a,0,.34)]
-  const spots=[[54,30],[160,50],[266,30]],at=n=>on?lamps[n]:plain
-  lightUp(()=>{rect(0,0,320,106,'#b9a4b8');for(let j=0;j<11;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
-   let k=.09;spots.forEach(([lx,ly],n)=>{const dx=x-lx,dy=y-ly,d=Math.hypot(dx,dy);if(Math.abs(dx)<53)k+=at(n)(Math.atan2(dx,dy))*1.5/(1+(d/34)**2)*clamp((53-Math.abs(dx))/8)});return [k*1.1,k*.9,k*.62]
-  })
-  rect(0,106,320,36,'#120d26')
-  spots.forEach(([lx,ly],n)=>{
-   rect(lx-5,ly-6,11,10,'#2b2048');rect(lx-3,ly+3,7,2,'#fff6d0');if(on&&n===1)rect(lx-3,ly-8,7,2,'#fff6d0')
-   // The same strength drawn as a curve around the lamp.
-   const cy=n===1?125:113,f=at(n);for(let k=0;k<126;k++){const a=k/20-3.14,r=25*f(a);if(r>1)rect(lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),2,2,on?'#59ffd2':'#ff9a52')}
-   rect(lx-1,cy-1,3,3,'#ffffff')
-   const a=1.5*Math.sin(time/700),r=25*f(a);line(lx,cy,lx+r*Math.sin(a),cy+r*Math.cos(a)*(n===1?.55:.95),1,'#fff6da')
-  })
-  return on?'Each lamp has its own pattern':'Three different lamps, one same cone'
+  // A real lamp on the left, the lamp in the game on the right. Two lamps, one after the other.
+  const second=time>=10800,n=second?1:0,ly=second?58:28,real=78,game=242,bell=(a,at,w)=>Math.exp(-(((Math.abs(a)-at)/w)**2))
+  const cone=a=>smooth(clamp((1.15-Math.abs(a))/.3))*.8,shapes=[a=>bell(a,0,.2)+.8*bell(a,.78,.15),a=>bell(a,0,.42)+.9*bell(a,3.14,.34)],own=shapes[n]
+  const wall=(name,f)=>still(name,()=>lightUp(()=>{rect(0,0,320,118,'#b9a4b8');for(let j=0;j<12;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
+   const dx=x-game,d=Math.hypot(dx,y-ly),k=.1+f(Math.atan2(dx,y-ly))*1.6/(1+(d/46)**2)*clamp((78-Math.abs(dx))/14);return [k*1.1,k*.9,k*.62]}))
+  const half=(name,f,x,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.rect(x-78,0,156,118);ctx.clip();ctx.translate(x-game,0);wall(name,f);ctx.restore()}
+  const from=second?11800:2200,sweep=second?2000:4400,to=from+sweep,range=second?3.14:1.5,done=clamp((time-from)/sweep),filed=to+(second?1000:1300),go=on?eased(time,filed,filed+800):0,match=on?eased(time,filed+800,filed+1300):0
+  rect(0,0,320,142,'#120d26');half('ies real '+n,own,real);half('ies cone '+n,cone,game);if(match)half('ies real '+n,own,game,match)
+  const reach=46,lamp=x=>{if(!second)rect(x-1,0,2,ly-6,'#2b2048');rect(x-6,ly-7,13,11,'#2b2048');rect(x-4,ly+3,9,2,'#fff6d0');if(second)rect(x-4,ly-9,9,2,'#fff6d0')}
+  const outline=(x,f,color)=>{let px,py;for(let a=-3.14;a<=3.15;a+=.05){const r=7+reach*f(a),qx=x+r*Math.sin(a),qy=ly+r*Math.cos(a);if(px!==undefined&&(f(a)>.02||f(a-.05)>.02))line(px,py,qx,qy,2,color);px=qx;py=qy}}
+  if(on&&time>=from&&time<filed+800){
+   // A light meter goes around the lamp. A long spike means much light that way.
+   ctx.save();ctx.globalAlpha=.68*(1-go);rect(0,0,156,118,'#120d26');ctx.restore()
+   const now=-range+2*range*done
+   if(!go)for(let a=-range;a<=now;a+=.11){const r=7+reach*own(a);line(real+7*Math.sin(a),ly+7*Math.cos(a),real+r*Math.sin(a),ly+r*Math.cos(a),1,'#fff6da');rect(real+r*Math.sin(a)-1,ly+r*Math.cos(a)-1,3,3,'#59ffd2')}
+   if(done===1){outline(real+(game-real)*go,own,'#59ffd2');if(!go)plate(real,114,'SAVED AS A FILE','#59ffd2')}
+   else{const x=Math.round(real+58*Math.sin(now)),y=Math.round(ly+58*Math.cos(now));rect(x-6,y-6,13,13,'#120d26');rect(x-5,y-5,11,11,'#fff6da');rect(x-3,y+4-Math.round(8*own(now)),7,Math.round(8*own(now)),'#ff8737');plate(36,112,'METER '+Math.round(100*own(now)),'#ffffff')}
+  }
+  if(second&&time<from)plate(real,112,'ANOTHER LAMP','#ffedab')
+  lamp(real);lamp(game);if(match>0&&match<1)outline(game,own,`rgba(89,255,210,${1-match})`)
+  rect(156,0,8,142,'#120d26');write(real,132,'REAL LAMP','#ffedab',10);write(game,132,'GAME LAMP','#ffedab',10)
+  const same=match===1;if(same||time<from||!on)write(160,132,same?'=':'≠',same?'#59ffd2':'#ff9a52',16)
+  return same?'The game lamp shines like the real one':!on||time<from?(second?'Another lamp, and the same plain cone':'The game lamp is only a plain cone'):time<to?'Measure the light in every direction':go?'The outline goes into the game lamp':'The tips make an outline. That is the file'
  },
- beat:()=>({say:'The curve below each lamp says how strongly it shines in every direction. Real lamps are measured, and the wall shows it'})},
+ beat:t=>({say:t<2200?'The same wall twice. On the left is a real lamp, and it throws streaks. On the right is the lamp in the game, a plain cone. They don’t match':t<6600?'With: a light meter goes around the real lamp. Much light that way gives a long spike, little light a short one':t<7900?'With: the tips of the spikes make an outline. It says how strongly the lamp shines in each direction, and it is saved as a small file':t<10800?'Without: the game lamp stays a plain cone. With: it reads the outline, and the wall gets the same streaks as the real one':t<11800?'Another lamp. This one shines up and down':'Without: still the same cone. With: this lamp is measured too, and its own outline makes the game lamp match'})},
 'Practical Lights':{plainFirst:true,still:4000,
  draw(on,time){
   if(noted)return
@@ -2785,38 +2864,64 @@ const scenes={
   return !on?'Bright, but no lamp is on':at[2]>.5?'Every light is in the picture':at[1]>.5?'TV on':at[0]>.5?'Table lamp on':'All off'
  },
  beat:t=>({say:t<1825?'An evening room, before anything is switched on':t<2625?'The table lamp is part of the room, and really lights it':t<3425?'The TV adds its blue flicker':'The string of bulbs lights the wall above. You can see where all the light comes from'})},
-'Motivated Lighting':{plainFirst:true,still:2800,
+'Motivated Lighting':{plainFirst:true,still:7200,loop:17600,
  draw(on,time){
   if(noted)return
-  const box=[70,14,182,104],view=(x,y)=>x>=70&&x<252&&y>=14&&y<118,side=on?-1:1
-  lightUp(()=>{rect(0,0,320,142,'#a692b8');for(let x=4;x<320;x+=26)rect(x,0,2,110,'#9682aa');rect(0,110,320,32,'#7c6078');scaled(178,114,2,()=>paintFox(0,0,false,0))},(x,y)=>{
-   if(!view(x,y))return [.22,.2,.3]
-   const from=on?98:300,k=1.5/(1+((x-from)**2+(y-50)**2)/6500);return on?[.1+k*.42,.12+k*.62,.2+k*1.1]:[.12+k*1.05,.1+k*.62,.12+k*.26]
+  // The shot is what the viewer gets to see. The film lamp stands outside it.
+  const box=[60,20,200,89],warm=[1.25,.66,.3],cold=[.42,.72,1.25],fx=196,side=on?-1:1
+  const paint=(evening,lit)=>still(['shot',evening,lit,on].join(),()=>{
+   const c=on&&!evening?cold:warm,from=on?66:254
+   lightUp(()=>{rect(0,0,320,142,'#a692b8');for(let x=4;x<320;x+=26)rect(x,0,2,98,'#9682aa');rect(0,98,320,44,'#7c6078')},(x,y)=>{const k=lit?1.25/(1+((x-from)**2+(y-60)**2)/9000):0,m=.3/(1+((x-104)**2+(y-60)**2)/2200);return [.07,.08,.14].map((v,i)=>v+c[i]*k+(evening?warm:cold)[i]*m)})
+   // The window, with the moon or the evening sun in it.
+   rect(82,28,44,50,'#d6cce8');rect(85,31,38,44,evening?'#ff9a52':'#1c2c66');if(evening)rect(85,58,38,17,'#ffc46a');disc(104,evening?60:46,9,evening?'#fff0b0':'#eef4ff');rect(103,31,2,44,'#d6cce8');rect(85,52,38,2,'#d6cce8')
+   glaze(()=>{ctx.translate(fx,106);ctx.scale(-1,1);scaled(0,0,2,()=>paintFox(0,0,false,0))},x=>{const s=clamp(.5+side*(x-fx)/46);return lit?c.map(v=>.1+v*(.12+s*1.05)):[.2,.22,.34]})
+   if(lit){ctx.globalAlpha=.4;for(let k=0;k<56;k++)rect(fx-side*k*1.1-2,105+k*.1,3,4-k*.05,'#120d26');ctx.globalAlpha=1}
   })
-  // The window with the moon is in the picture. It tells you where light should come from.
-  rect(82,24,40,48,'#d6cce8');rect(85,27,34,42,'#1c2c66');disc(103,42,8,'#eef4ff');rect(101,27,2,42,'#d6cce8');rect(85,47,34,2,'#d6cce8')
-  // The fox gets a bright side and a dark side.
-  glaze(()=>scaled(178,114,2,()=>paintFox(0,0,false,0)),(x,y)=>{const s=clamp(.5+side*(x-174)/70);return on?[.16+s*.6,.2+s*.82,.36+s*1.25]:[.16+s*1.2,.14+s*.78,.18+s*.36]})
-  ctx.save();ctx.globalAlpha=.4;for(let k=0;k<50;k++)rect(on?170+k*1.2:178-k*1.2,113+k*.09,2,4-k*.05,'#120d26');ctx.restore()
-  const lx=on?32:290,c=on?'#a8d0ff':'#ffb45a',u=time/800%1;filmLamp(lx,44,on?1:-1,c)
-  for(let k=0;k<3;k++){const v=(u+k/3)%1;ray(lx-side*(20+v*40),44+k*6+v*14,lx-side*(34+v*40),44+k*6+v*20,1,c,2)}
-  corners(...box);write(161,134,'THE SHOT',on?'#59ffd2':'#ff9a52',10)
-  return on?'Lamp and moon agree':'Orange light from the wrong side'
+  const fade=(u,a,b)=>{a();if(u>0){ctx.save();ctx.globalAlpha=u;b();ctx.restore()}}
+  const light=eased(time,3700,4500),dusk2=eased(time,12600,13400),gel=eased(time,13900,14700),close=Math.min(eased(time,8600,9300),1-eased(time,11700,12300))
+  const view=()=>{if(time<12600)fade(light,()=>paint(false,false),()=>paint(false,true));else{paint(false,true);
+   // First the window changes, then the lamp gets the new colour too.
+   if(dusk2){ctx.save();ctx.globalAlpha=dusk2;ctx.beginPath();ctx.rect(82,28,44,50);ctx.clip();paint(true,true);ctx.restore()}
+   if(gel){ctx.save();ctx.globalAlpha=gel;paint(true,true);ctx.restore()}}}
+  const size=1+.6*close,[bx,by,bw,bh]=box
+  ctx.save();ctx.translate(160,71);ctx.scale(size,size);ctx.translate(-160,-71+6.5*close);view();ctx.restore()
+  if(close<1){ctx.save();ctx.globalAlpha=.86*(1-close);rect(0,0,bx,142,'#120d26');rect(bx+bw,0,60,142,'#120d26');rect(bx,0,bw,by,'#120d26');rect(bx,by+bh,bw,40,'#120d26');ctx.restore()}
+  const pale=time>=13400?'#ffc46a':'#cfe0ff',lamp=!on||time>=14300?'#ffb45a':'#8fc4ff'
+  if(close===0){
+   corners(...box);write(160,14,'THE SHOT','#59ffd2',10)
+   // The film lamp comes in from its side and is switched on.
+   const come=eased(time,2600,3500),lx=on?-26+54*come:346-54*come
+   if(time>2600)filmLamp(lx,56,on?1:-1,time>3700?lamp:undefined)
+   if(time>3700&&time<8600||time>12300){const u=clamp((time-3700)/800);ray(lx-side*16,56,fx+side*26,on?88:86,u,'#120d26',6);ray(lx-side*16,56,fx+side*26,on?88:86,u,lamp,3)}
+   if(time>5400&&time<8600||time>13400){const u=time<8600?clamp((time-5400)/700):1;if(u>0)for(let k=0;k<=12*u;k++)rect(112+k*4.6,50+k*2.1,3,3,pale)}
+  }
+  const say=time<2600?'MOON ALONE: TOO DARK':time<5400?(on?'FILM LAMP ON THE WINDOW SIDE':'FILM LAMP ON ANY SIDE'):time<8600?(on?'SAME SIDE, SAME COLOUR AS THE MOON':'OTHER SIDE, OTHER COLOUR'):time<12300?(on?'THE MOON SEEMS TO DO IT':'WHERE DOES THAT COME FROM?'):time<13900?'NOW IT IS EVENING OUTSIDE':on?'SO THE LAMP TURNS ORANGE TOO':'STILL THE WRONG SIDE'
+  if(close===1){if(!on){plate(296,78,'?','#ff9a52');ray(312,90,fx+66,98,clamp((time-9300)/500),'#ffb45a',4)}else for(let k=0;k<=12*clamp((time-9300)/700);k++)rect(84+k*7,44+k*3.4,4,4,'#cfe0ff')}
+  plate(close>.5?214:160,close>.5?18:133,say,on||time<2600?'#59ffd2':'#ff9a52')
+  return time<2600?'The moon is too weak to film by':time<5400?'A film lamp helps, outside the shot':time<8600?(on?'Lamp and moon agree':'Lamp and moon don’t agree'):time<12300?(on?'The viewer believes it':'The viewer sees no reason for it'):time<13900?'The window changes':on?'The lamp follows the window':'Nothing there explains the light'
  },
- beat:()=>({say:'The film lamp stands outside the shot. Put it on the side of the window and give it the colour of the moon, and you believe the moon is doing it'})},
-'Bounce Card / Fill Light':{plainFirst:true,still:2900,
+ beat:t=>({say:t<2600?'A room at night. The only light is the moon in the window, and it is too weak to film by':t<5400?'A strong film lamp comes to help. It stands outside the shot, so the viewer never sees it':t<8600?'Without: the light comes from the right and is orange, but the moon is on the left and pale blue. With: the lamp stands on the side of the window and is blue like the moon':t<12300?'This is what the viewer gets to see. Without: bright light from the right, and nothing there that makes it. With: you see a window, and blue light from that side, so you believe the moon is doing it':'Outside it turns to evening. With: the lamp gets the colour of the evening sun. Without: it still comes from the wrong side'})},
+'Bounce Card / Fill Light':{plainFirst:true,still:10600,loop:16200,
  draw(on,time){
   if(noted)return
-  const come=on?smooth(clamp((time-1650)/500)):0,gold=on?smooth(clamp((time-3300)/250)):0,x=Math.round(345-78*come),tone=blend([1,1,1],[1.25,.86,.42],gold)
+  const come=on?eased(time,4800,5900):0,fill=on?eased(time,8000,8900):0,gold=on?eased(time,11800,12700):0,x=Math.round(330-60*come),tone=blend([1,1,1],[1.15,.84,.34],gold),step=v=>Math.round(v*8)/8
   for(let y=0;y<142;y+=2)rect(0,y,320,2,rgb(blend([30,26,48],[52,46,74],y/142)))
-  filmLamp(18,34,1,'#fff3d0')
-  litFox((n,c)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15,b=facingLight(n,[.9,.1,.5])*.62*come;return c.map((v,i)=>Math.min(255,v*(.055+k*[1,.95,.85][i]+b*tone[i])))})
-  // The card: a plain board that catches the lamp and sends it back.
-  if(come)for(let y=0;y<92;y++){const s=y*.12;rect(x+s,30+y,14,1,rgb(blend([244,244,248],[255,196,84],gold)));rect(x+s+14,30+y,3,1,'#6a5a90')}
-  if(come===1)for(let k=0;k<3;k++){const u=(time/900+k/3)%1;if(u<.55)ray(44+u*330,22+k*7+u*40,60+u*330,24+k*7+u*40,1,'#fff3d0',2);else{const v=(u-.55)/.45;ray(258-v*26,56+k*20,244-v*26,57+k*20,1,rgb(tone.map(q=>q*225)),2)}}
-  return !come?'One side of the face is black':come<1?'A white card slides in':gold>.5?'A gold card gives a warm fill':'The card fills in the dark side'
+  const main=clamp((time-400)/600)
+  still(['card fox',step(main),step(fill),step(gold)].join(),()=>litFox((n,c,px)=>{const k=facingLight(n,[-.8,-.45,.35])*1.15*clamp((205-px)/70)*step(main),b=facingLight(n,[.9,-.1,.5])*.85*step(fill)*clamp((px-110)/90),t=blend([1,1,1],[1.15,.84,.34],step(gold));return c.map((v,i)=>Math.min(255,v*(.1+k*[1,.95,.85][i]+b*t[i])))}))
+  filmLamp(18,30,1,'#fff3d0')
+  // The card: a plain white board. It makes no light of its own.
+  if(come)for(let y=0;y<100;y++){const s=y*.12,c=blend([.3,.28,.4],[1,1,1],eased(time,6600,7200));rect(x+s,4+y,16,1,rgb(blend([250,250,252],[255,190,70],gold).map((v,i)=>v*c[i])));rect(x+s+16,4+y,3,1,'#6a5a90')}
+  const beam=(ax,ay,bx,by,u,color,w)=>{ray(ax,ay,bx,by,u,'#120d26',w+3);ray(ax,ay,bx,by,u,color,w)}
+  // Some light hits the back of the fox, and some flies past it.
+  for(let k=0;k<2;k++)beam(36,34+k*12,70+k*8,50+k*18,clamp((time-700)/600),'#fff3d0',3)
+  const past=clamp((time-2600)/900),stop=Math.min(312,x-4)
+  if(time>2600)beam(36,18,stop,11,past,'#fff3d0',4)
+  const back=on?clamp((time-7300)/700):0;if(back)for(let k=0;k<3;k++)beam(x-2+k*2,36+k*16,x-26-k*4,46+k*14,back,rgb(tone.map(v=>Math.min(255,v*225))),3)
+  const say=time<2600?'ONE LAMP: THE FACE IS DARK':time<4800||!on&&time<8000?'THIS LIGHT FLIES PAST':!on?'THE FACE STAYS DARK':time<5900?'PUT A WHITE CARD THERE':time<7300?'THE CARD CATCHES IT':time<11800?'AND SENDS IT TO THE FACE':'GOLD CARD, WARM LIGHT'
+  plate(160,136,say,time<4800?'#ffedab':on?'#59ffd2':'#ff9a52')
+  return time<2600?'The lamp only reaches one side':time<4800||!on?'Light flies past and is lost':time<5900?'A white card comes in':time<7300?'The card catches the lost light':time<11800?'The dark side gets a soft light':'The light takes the colour of the card'
  },
- beat:t=>({say:t<1650?'One lamp from the left. The other side is lost in the dark':t<3425?'A white card catches the light that would fly past, and sends it back softly':'A gold card does the same, and warms it up'})},
+ beat:t=>({say:t<2600?'One lamp from the left. It lights the back of the fox, and the face stays dark':t<4800?'Some of the light flies past the fox and out of the picture. It is lost':t<5900?'With: a white card is put where that light goes. Without: nothing is there':t<7300?'With: the light hits the card. The card is no lamp, it only catches light that was lost':t<11800?'With: the card throws that light back onto the face. It is weaker and softer than the lamp, so the face still has a shadow side, but you can see it. Without: the face stays dark':'With: a gold card throws back gold light, so the face gets warmer'})},
 'Light Portals':{plainFirst:true,still:3000,
  draw(on,time){
   if(noted)return
@@ -3220,31 +3325,44 @@ const scenes={
   return on?'At every stop, look straight at the lamp':'Bouncing around, hoping to hit the lamp'
  },
  beat:()=>({say:'The path bounces around by chance, and the lamp is tiny. So at every stop, one extra ray goes straight to the lamp and asks: can I see you?'})},
-'Russian roulette':{still:4300,
+'Russian roulette':{still:7600,loop:18000,
  draw(on,time){
   if(noted)return
-  rect(0,0,320,142,'#17112e')
-  const lanes=6,steps=13,at=clamp((time-300)/3300)*steps;let work=0
-  for(let n=0;n<lanes;n++){
-   const top=8+n*18,x=k=>14+k*19.5,y=k=>top+(k%2?12:0);let power=1,alive=true
-   rect(8,top-3,272,1,'#2b2150');rect(8,top+15,272,1,'#2b2150')
-   for(let k=0;k<steps&&alive&&at>k;k++){
-    const go=Math.min(1,at-k),bright=clamp(power*1.05),c=rgb(blend([44,34,80],[255,223,90],bright));work+=go===1?1:0
-    line(x(k),y(k),x(k)+(x(k+1)-x(k))*go,y(k)+(y(k+1)-y(k))*go,power>.6?3:power>.12?2:1,c)
-    if(go<1){disc(Math.round(x(k)+(x(k+1)-x(k))*go),Math.round(y(k)+(y(k+1)-y(k))*go),power>.4?4:2,c);break}
-    power*=.7
-    // From the third bounce on, a throw of the dice. Those who go on carry the light of those who stopped.
-    if(on&&k>=2){
-     if(chance(n,k,11)<.34){alive=false;const px=x(k+1),py=y(k+1);for(let j=-3;j<=3;j++){rect(px+j-1,py+j-1,2,2,'#ff6b6b');rect(px+j-1,py-j-1,2,2,'#ff6b6b')}}
-     else power=Math.min(1,power/.66)
+  // Four light paths. Each bounce takes half of the light. What the dice say is fixed, so every loop tells the same story.
+  const rolls=[[5,1],[2],[3],[6,4,2]],x=k=>18+k*22,lane=n=>21+n*26,y=(n,k)=>lane(n)+(k%2?19:3)
+  const rollAt=[4300,9800,13500],show=900
+  const number=v=>v>=1?String(Math.round(v*10)/10):v.toFixed(1)
+  rect(0,0,320,142,'#17112e');let work=0,got=0
+  for(let n=0;n<4;n++){
+   rect(8,lane(n),304,1,'#4b3b72');rect(8,lane(n)+22,304,1,'#4b3b72')
+   let power=80,alive=true,hx=x(0),hy=y(n,0),end
+   for(let k=0;k<10&&alive;k++){
+    // The first path goes alone. The others follow faster.
+    const begin=k<3?(n?2100+k*300:k*900):on?(k===3?8200:k===4?12300:1e9):4300+(k-3)*1250,long=k<3&&n?300:900,u=clamp((time-begin)/long);if(!u)break
+    end=undefined
+    const c=rgb(blend([66,54,112],[255,223,90],clamp(power/40)**.6));line(x(k),y(n,k),x(k)+(x(k+1)-x(k))*u,y(n,k)+(y(n,k+1)-y(n,k))*u,power>=40?4:power>=15?3:power>=8?2:1,c)
+    hx=x(k)+(x(k+1)-x(k))*u;hy=y(n,k)+(y(n,k+1)-y(n,k))*u;if(u<1)break
+    work++;power/=2;got+=power
+    const r=k-2,roll=on&&r>=0?rolls[n][r]:0
+    if(roll){
+     const t=time-rollAt[r]-(r?0:n?1100+n*250:0);if(t<0)break
+     const face=t<show?1+Math.floor(time/90+n)%6:roll;end=[face,t>=show,roll>3]
+     if(t<show)break
+     if(roll>3)power*=2;else{alive=false;power=0}
     }
    }
+   if(alive){disc(Math.round(hx),Math.round(hy),5,'#120d26');disc(Math.round(hx),Math.round(hy),power>=15?4:power>=4?3:2,power>=4?'#ffdf5a':'#8c7cc0')}else redCross(hx,hy)
+   if(end){
+    const [face,ready,go]=end,dx=Math.round(hx+20),dy=lane(n)+11;rect(dx-9,dy-9,18,18,ready?(go?'#59ffd2':'#ff6b5a'):'#fff6da');for(const [a,b] of [[[0,0]],[[-4,-4],[4,4]],[[-4,-4],[0,0],[4,4]],[[-4,-4],[4,4],[4,-4],[-4,4]],[[-4,-4],[4,4],[0,0],[4,-4],[-4,4]],[[-4,-4],[4,4],[4,-4],[-4,4],[-4,0],[4,0]]][face-1])rect(dx+a-1,dy+b-1,3,3,'#120d26')
+    if(ready)write(dx+48,dy+4,go?number(power)+' LIGHT':'STOP',go?'#59ffd2':'#ff6b5a',11);else write(dx+44,dy+4,'ROLLING','#fff6da',11)
+   }else if(alive)write(hx+40,lane(n)+15,number(power)+' LIGHT','#fff6da',11)
   }
-  rect(0,120,320,22,'#120d26');write(66,135,'STEPS '+work,on?'#59ffd2':'#ff9a52',12);rect(124,125,186,10,'#372c66');rect(124,125,186*work/(lanes*steps),10,on?'#59ffd2':'#ff9a52')
-  if(on){rect(290,40,22,22,'#fff6da');for(const [a,b] of [[-5,-5],[5,5],[0,0],[5,-5],[-5,5]].slice(0,1+Math.floor(time/160)%5))disc(301+a,51+b,2,'#231735')}
-  return !on?(at>8?'Still going, with almost no light':'Every path goes on and on'):at<3?'Six paths of light':'The dice stop some paths early'
+  const title=time<3000?'EACH BOUNCE GIVES HALF TO THE PICTURE':!on?(time<4300?'FOUR PATHS':time>14900?'40 BOUNCES FOR 320 LIGHT':'THEY GO ON, WITH ALMOST NO LIGHT'):time<4200?'ROLL A DIE FOR EACH PATH':time<7100?'1 2 3 STOP.  4 5 6 GO ON, DOUBLED':time<8200?'BEFORE 4 x 10 = 40.  NOW 2 x 20 = 40':time<9700?'ANOTHER BOUNCE, ANOTHER DIE':time>10900&&time<12300?'BEFORE 2 x 10 = 20.  NOW 1 x 20 = 20':time<14900?'1 2 3 STOP.  4 5 6 GO ON, DOUBLED':'15 BOUNCES FOR 310 LIGHT'
+  plate(160,14,title,on&&time>=3000?'#59ffd2':time<3000?'#ffedab':'#ff9a52')
+  rect(0,122,320,20,'#120d26');write(32,136,'BOUNCES',on?'#59ffd2':'#ff9a52',10);write(69,137,String(work),'#ffffff',13);rect(84,127,100,10,'#372c66');rect(84,127,100*work/40,10,on?'#59ffd2':'#ff9a52');write(254,136,'PICTURE GOT '+Math.round(got),'#ffdf5a',10)
+  return time<3000?'Light gets weaker with every bounce':!on?'Much work for almost no light':time<4200?'Which paths are worth going on with?':time<7100?'The die decides who stops':time<8200?'Fewer paths, but the same light in all':time<14900?'The same again after the next bounce':'Far less work'
  },
- beat:t=>({say:t<1100?'Light gets weaker with every bounce':t<3000?'After a few bounces, throw dice: stop here, or go on? Those who go on get brighter to make up for the others':'Much less work, and on average the same light'})},
+ beat:t=>({say:t<3000?'Light bounces along between two walls. Each bounce gives half of it to the picture, so what goes on gets weaker and weaker':t<4200?'Four of these paths have 10 left each, 40 together. Following them all takes time':t<7100?'With: every path rolls a die. 1, 2 or 3 stops it. With 4, 5 or 6 it goes on and its light counts double. Without: all four go on':t<8200?'With: two stopped, and the two others took over their light. Before it was 4 times 10, now it is 2 times 20. That is 40 both times':t<14900?'With: after the next bounce the dice roll again. Sometimes more paths stop, sometimes fewer, but on average no light is lost':'Without: 40 bounces gave the picture 320 light. With: 15 bounces gave it 310, almost as much. Another time it can be a bit too much, and over thousands of paths it evens out'})},
 'Caustics':{plainFirst:true,still:10500,loop:12600,
  draw(on,time){
   if(noted)return
