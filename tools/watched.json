@@ -321,5 +321,93 @@
    "12 checks against 48"
   ],
   "told": "A viewer retold every step and why: if the line misses a box, everything inside it is ignored. Unclear: why Without goes on after a hit, so the caption now says another could be closer, and that the boxes are made beforehand, which is now in the words. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Bent Normals": {
+  "fingerprint": "43fe552b94",
+  "steps": [
+   "What light reaches a spot under a balcony?",
+   "Without: the arrow points straight up",
+   "With: lines find the open ways, and the arrow bends there",
+   "The arrow fetches the colour of the sky it points at: blue against orange",
+   "Every spot has its own arrow"
+  ],
+  "told": "A viewer retold every step and why: a spot takes light from one direction, so it should be one where the sky can be seen. Unclear: why a game would look through a roof, so the picture now says that the arrow forgot the roof. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Spherical Harmonics (SH) Lighting": {
+  "fingerprint": "19d73330f3",
+  "steps": [
+   "How do you save light from all sides?",
+   "Without: a number for every direction, 384",
+   "With: how bright, above or below, left or right, front or back",
+   "Five finer shapes, 9 numbers, almost the same look",
+   "The lamp moves and the numbers change"
+  ],
+  "told": "Two viewers retold the trick: the light is a mix of a few fixed patterns, and only the amounts are saved. Unclear: why nine are enough and what a minus does, which only the sentences say. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "HDRI Environment Lighting": {
+  "fingerprint": "87352a5476",
+  "steps": [
+   "A photo of the sky goes all around and is the only lamp",
+   "Sun and cloud are both plain white",
+   "With: darker photos show that the sun is far brighter",
+   "The sun of the photo throws a shadow",
+   "Turn the photo, and the shadow turns"
+  ],
+  "told": "Two viewers retold every step and why: in the darker photos only the sun stays white. Unclear: how three photos become the number 50 000, which is only said in words. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Physical Sun & Sky": {
+  "fingerprint": "a9aa3c55c1",
+  "steps": [
+   "Sunlight is red, green and blue mixed",
+   "Short way through the air: some blue is thrown out and fills the sky",
+   "The sun sinks, and the way gets long",
+   "Nearly all blue is lost, orange lands",
+   "Without: the sky is just painted blue"
+  ],
+  "told": "Two viewers retold the steps and why: a longer way through the air takes out more blue. The first found it wrong that Without has a blue sky with no air, so it now says that this sky is painted. The link from the blue bits to the blue sky still rests on small dots and a label. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "IES Light Profiles": {
+  "fingerprint": "59203013d2",
+  "steps": [
+   "A real lamp throws streaks, the game lamp a plain cone",
+   "A meter goes around the real lamp",
+   "The tips make an outline, saved as a file",
+   "The game lamp reads it and matches",
+   "Another lamp, another outline"
+  ],
+  "told": "A viewer retold every step and why: measure how strong the light is in each direction and copy that. Unclear: what the small square was, so it now says METER, and that the lamp changes, which it now says too. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Motivated Lighting": {
+  "fingerprint": "7a73903247",
+  "steps": [
+   "The moon alone is too dark",
+   "A film lamp outside the shot helps",
+   "Without: other side, other colour. With: same side and colour as the moon",
+   "What the viewer sees: With, the moon seems to do it",
+   "Evening comes, and the lamp changes too"
+  ],
+  "told": "A viewer retold every step and why: the hidden lamp copies the side and colour of a source you can see. The clearest of the eight. Unclear: why a game cares, since it is shown as film-making. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Bounce Card / Fill Light": {
+  "fingerprint": "225a829917",
+  "steps": [
+   "One lamp, and the face is dark",
+   "Some light flies past and is lost",
+   "A white card catches it",
+   "The card sends it to the face",
+   "A gold card makes it warm"
+  ],
+  "told": "A viewer retold every step and why: lost light is sent back onto the dark side. Unclear: the face was so black that it was hard to see as a face, so it is a little lighter now. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Russian roulette": {
+  "fingerprint": "683010f45d",
+  "steps": [
+   "Each bounce gives half of the light to the picture",
+   "Four paths with 10 left",
+   "With: a die for each. Stop, or go on and count double",
+   "4 x 10 is the same as 2 x 20",
+   "15 bounces gave 310 light, 40 bounces gave 320"
+  ],
+  "told": "Two viewers retold every step and why: skip most of the weak work, and let those who go on count for more. The first thought that all light was thrown away, so the light that the picture got is now counted. Still only in words: that it evens out over many paths. Small faults found after that were fixed, and the final version was not tested again."
  }
 }
