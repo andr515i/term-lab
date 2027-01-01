@@ -2582,7 +2582,7 @@ const scenes={
   const sky=a=>blend([255,136,52],[54,112,255],smooth(clamp(-Math.sin(a)*1.5-.35)))
   const look=(x,n)=>{let free=0,dx=0,dy=0;for(let k=0;k<n;k++){const a=-Math.PI+(k+.5)*Math.PI/n;if(clear(x,111,x+340*Math.cos(a),111+340*Math.sin(a),boxes)){free++;dx+=Math.cos(a);dy+=Math.sin(a)}}return {share:free/n,angle:Math.atan2(dy,dx)}}
   still('bent sky',()=>{squares(2,(x,y)=>sky(Math.atan2(Math.min(-1,y-112),x-spot[0])),0,112);rect(118,52,182,60,'#2f2550');rect(300,36,20,76,'#4b3b66');rect(118,36,202,16,'#6b5a90');rect(118,36,202,3,'#9a8cc8')})
-  const floor=(name,bent)=>still(name,()=>{for(let x=0;x<320;x+=2){const o=x<300?look(x,24):{share:.05,angle:-1.57},c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.38+.82*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
+  const floor=(name,bent)=>still(name,()=>{rect(300,112,20,30,'#2b2048');for(let x=0;x<300;x+=2){const o=look(x,24),c=bent===undefined?[120,110,140]:sky(bent?o.angle:-Math.PI/2),k=bent===undefined?.3:.38+.82*o.share;rect(x,112,2,30,rgb(c.map(v=>v*k)))}})
   floor('bent floor plain')
   const spread=eased(time,9800,12400)
   if(spread>0){ctx.save();ctx.beginPath();ctx.rect(0,112,320*spread,30);ctx.clip();floor('bent floor '+on,on);ctx.restore()}
