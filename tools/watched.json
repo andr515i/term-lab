@@ -244,5 +244,16 @@
    "The fire goes out, its cubes go dark, the orange glow goes too"
   ],
   "told": "Two viewers retold the steps: the room is cut into blocks, a spot searches them and collects colours. The first found it wrong that the cubes stayed orange after the fire went out, so that was changed before the second. Unclear to the second: why blocks at all, what the ring is, and how one ring lights the whole wall. The words answer the first and the last. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Screen-Space GI (SSGI)": {
+  "fingerprint": "f399bec812",
+  "steps": [
+   "Two signs, and a frame that is your screen",
+   "The game only looks in that picture",
+   "A spot finds the pink sign, and misses the yellow one at the edge",
+   "Everything gets pink light only",
+   "The camera turns: pink is gone and yellow is there, though both signs still shine"
+  ],
+  "told": "Two viewers retold every step and why: only what is inside the frame can give light. Unclear: that this is a flaw and not something you want (the sentence under it says so), and that the glow is gone for a moment halfway through the turn. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

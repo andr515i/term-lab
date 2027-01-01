@@ -2424,20 +2424,44 @@ const scenes={
   return time<4200?'The room is copied in cubes':time<6900?'What light comes from over there?':time<9300?'And from the other side?':time<12000?'Every spot does this':time<12500?'The fire goes out':time<14000?'So its cubes go dark':'And the orange glow is gone'
  },
  beat:t=>({say:t<1700?'The fire and the crystal shine, but the room around them stays dark':t<4200?'The game makes a rough copy of the room out of cubes. Each cube remembers how much light it gives off. Fire cubes are bright, wall cubes dark':t<6900?'One spot on the wall wants to know what light reaches it. It checks small cubes close by and bigger ones further away. The last one is orange, and that colour comes back':t<9300?'It asks the other way too, and finds green. Three cubes per direction is very little work':t<12000?'Every spot does this and gets its own mix. You never see the cubes, only the glow':t<14000?'The fire goes out. The cubes are made again, and now the fire cubes are dark':'The spots ask again and find no orange, so that glow is gone'})},
-'Screen-Space GI (SSGI)':{plainFirst:true,still:2100,
+'Screen-Space GI (SSGI)':{plainFirst:true,still:9400,loop:15600,
  draw(on,time){
   if(noted)return
-  const pan=smooth(clamp((time-2700)/900)),left=Math.round(24+78*pan),top=20,w=170,h=106,seen=clamp((72-left)/34)
-  const panel=Array.from({length:7},(_,k)=>[78,42+k*9]),view=(x,y)=>x>=left&&x<left+w&&y>=top&&y<top+h
-  lightUp(()=>{rect(0,0,320,142,'#c9bfda');for(let x=10;x<320;x+=30)rect(x,0,2,112,'#b7abcc');rect(0,112,320,30,'#cdb2b0');rect(38,34,38,78,'#5b2a4a');rect(42,38,30,70,'#ff4a78');scaled(156,114,2,()=>paintFox(0,0,false,0));rect(236,76,28,36,'#d8cfe6')},(x,y)=>{
-   const k=view(x,y)?1:.38;if(x>=42&&x<72&&y>=38&&y<108)return [k*1.05,k*1.05,k*1.05]
-   const g=on&&view(x,y)?bounced(panel,x,y,4200)*seen*.95:0;return [k*.3+g*1.15,k*.28+g*.34,k*.36+g*.5]
+  const between=(from,to)=>smooth(clamp((time-from)/(to-from))),pan=between(10200,11600)-between(14600,15500),left=Math.round(24+78*pan),top=20,w=170,h=106,spot=[146,48]
+  const view=(x,y)=>x>=left&&x<left+w&&y>=top&&y<top+h,hide=on?between(1700,2100)*(1-between(7500,8000)):0
+  // How much of each lamp is inside the picture.
+  const pink=Array.from({length:7},(_,k)=>[78,42+k*9]),gold=Array.from({length:7},(_,k)=>[242,42+k*9]),seen=[clamp((70-left)/30),clamp((left+w-246)/24)]
+  const spread=(x,y)=>on?smooth(clamp((time-7700-Math.hypot(x-spot[0],y-spot[1])*4)/400)):0
+  lightUp(()=>{
+   rect(0,0,320,142,'#c9bfda');for(let x=10;x<320;x+=30)rect(x,0,2,112,'#b7abcc');rect(0,112,320,30,'#cdb2b0')
+   rect(38,34,38,78,'#5b2a4a');rect(42,38,30,70,'#ff4a78');rect(242,34,38,78,'#5a4326');rect(246,38,30,70,'#ffd23a');scaled(150,114,2,()=>paintFox(0,0,false,0))
+  },(x,y)=>{
+   if(y>=38&&y<108&&(x>=42&&x<72||x>=246&&x<276))return [1,1,1]
+   const s=view(x,y)?spread(x,y):0,a=s&&seen[0]?bounced(pink,x,y,4200)*seen[0]*s:0,b=s&&seen[1]?bounced(gold,x,y,4200)*seen[1]*s:0
+   return [.3+a*1.15+b*1.15,.28+a*.3+b*.86,.36+a*.5+b*.1]
   })
+  // While a spot looks around, nothing outside the picture exists for it.
+  if(hide){ctx.save();ctx.globalAlpha=hide*.8;rect(0,0,left,142,'#120d26');rect(left+w,0,320,142,'#120d26');rect(left,0,w,top,'#120d26');rect(left,top+h,w,40,'#120d26');ctx.restore()}
   cameraBox(left,top,w,h)
-  write(left+w/2,15,'WHAT YOU SEE','#59ffd2',10)
-  return !on?'The pink sign lights nothing':seen>.5?'The sign lights the fox':'The sign is out of view, so its light is gone'
+  // The signs shine just as bright outside the picture.
+  ctx.save();ctx.globalAlpha=.65*(1-hide);for(const [x,c] of [[42,'#ff4a78'],[246,'#ffd23a']]){const cut=Math.min(30,Math.max(0,x<left?left-x:x+30-left-w));if(cut)rect(x<left?x:x+30-cut,38,cut,70,c)}ctx.restore()
+  ctx.save();for(const [x,word,c] of [[57,'BAR','#ffffff'],[261,'TEA','#5a4326']]){ctx.globalAlpha=x>200?1-hide*.9:1;[...word].forEach((l,k)=>write(x,61+k*20,l,c,18))}ctx.restore()
+  write(left+w/2,15,'YOUR SCREEN','#59ffd2',10)
+  if(on&&time>3300&&time<7700){
+   const a=time-3500,b=time-5500,edge=[left+w-2,60]
+   lookAround(...spot,[[70,72,'#ff4a78']],clamp(a/600),clamp((a-900)/700))
+   if(b>0&&b<2100){const u=clamp(b/500);line(...spot,spot[0]+(edge[0]-spot[0])*u,spot[1]+(edge[1]-spot[1])*u,2,'#fff6da');if(u===1)redCross(...edge)}
+   askSpot(...spot,[a>1600&&'#ff4a78',b>600&&'#2b2048'])
+   if(a<900)write(spot[0],spot[1]-14,'?','#ffffff',14)
+   else if(b<0)plate(104,42,'FOUND PINK','#ff8fae')
+   if(b>600)plate(247,64,'NOT ON SCREEN','#ff7a5c')
+  }
+  if(pan===1)plate(57,28,'STILL SHINING','#ff8fae')
+  if(time<1700)return 'Two signs, but they light nothing'
+  if(!on)return time<10200?'The signs light nothing':'The camera turns, nothing changes'
+  return time<3300?'The game only looks at the screen':time<5400?'A spot finds the pink sign':time<7500?'The yellow sign is off the screen':time<10200?'So everything gets pink light only':time<11700?'The camera turns':time<14600?'Now it is all yellow. The signs did not change':'Turning back'
  },
- beat:t=>({say:t<3100?'Only what is on the screen counts. The sign is on it, so its light falls on the fox':'Turn the camera away. The sign is still there, but its light disappears'})},
+ beat:t=>({say:t<1700?'A pink sign and a yellow sign. The frame is what you see on your screen':t<3300?'The game has just drawn this picture, so it knows every colour in it. To find light, it looks only there':t<5400?'One spot on the wall looks around in the picture. It finds the pink sign, and takes its colour':t<7500?'It looks the other way and reaches the edge. The yellow sign is right there, but the game can’t know that':t<10200?'Every spot does this. The fox gets pink light, and nothing from the yellow sign':t<11700?'The camera turns, and the pink sign leaves the screen':t>=14600?'Turn back, and the pink light returns':'Now all the pink is gone and everything is yellow, though both signs shine just like before. That is the mistake this trick makes'})},
 'Lumen-style Hybrid GI':{plainFirst:true,still:4100,
  draw(on,time){
   if(noted)return

@@ -5,6 +5,7 @@ const changed={
  'Radiance Cache':'updated',
  'Surfel GI':'updated',
  'Voxel GI (VXGI)':'updated',
+ 'Screen-Space GI (SSGI)':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -671,10 +672,10 @@ const words={
  prompt:'Add voxel cone tracing for global illumination. Keep a 3D texture of 128×128×128 around the camera with cubes of 0.25 m at the closest level, and 3 more levels that each cover twice the size. Write lit colour and opacity into it, then build mipmaps. Per pixel, trace 6 wide cones for soft light and 1 narrow cone for reflections. Add a debug view that shows the cubes.',
  versus:{'Surfel GI':'covers the surfaces with round stickers instead of filling space with cubes.','Lumen-style Hybrid GI':'uses a different rough copy of the world, and only when the screen doesn’t have the answer.'}},
 'Screen-Space GI (SSGI)':{
- is:'Bounced light that only uses what is on the screen right now.',
- why:'The finished picture already knows the colour and depth of everything you can see. So each spot can look around in that picture for bright things nearby. It is cheap and needs no preparation. But what is outside the picture doesn’t exist.',
+ is:'Soft coloured light from bright things nearby, but only from those that are on your screen right now.',
+ why:'A pink sign should give the wall and the fox a pink glow. The game has just drawn the picture on your screen, so it already knows the colour of everything in it. Each spot can look around in that picture and take the colour of what it finds. That is cheap, and nothing has to be prepared.\nThe catch: whatever is outside the picture doesn’t exist for it. A yellow sign just past the edge gives no light. Turn the camera, and the glow changes, though nothing in the room did.\nScreen space means: working only with the finished picture. GI means global illumination: light that reaches you by way of other things.',
  seen:['Guessing the weather from one window','A mirror that only shows the part of the room in front of it'],
- when:'A nice extra on top of baked or probe lighting, for small, close bounces. On its own you notice light popping in and out when you turn the camera.',
+ when:'A nice extra on top of light that was saved beforehand, for the small glow between things that are close together. On its own you notice light switching on and off when you turn the camera.',
  prompt:'Add screen-space global illumination. Per pixel, march 4 rays of up to 12 steps through the depth buffer at half resolution, and read last frame’s colour where they hit. Denoise over time and space. When a ray leaves the screen, fall back to the light probes instead of black, and fade out over the last 10% near the screen edge.',
  versus:{'Lumen-style Hybrid GI':'starts the same way, and has a second and third place to look.','Screen-Space Reflections (SSR)':'uses the same trick for shiny surfaces.','Ambient Occlusion (AO)':'only makes corners darker. SSGI brings colour.'}},
 'Lumen-style Hybrid GI':{
