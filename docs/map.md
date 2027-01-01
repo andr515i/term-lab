@@ -64,6 +64,8 @@
 
 - The redrawn Color Bleeding, Baked GI, Real-time GI, Lightmaps and Light Probes: “All five good.” (2027-01-01)
 
+- The redrawn Radiance Cache, Surfel GI, Voxel GI, Screen-Space GI and Lumen-style Hybrid GI: “They all look fine.” (2027-01-01)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
