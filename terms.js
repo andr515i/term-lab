@@ -4,6 +4,7 @@ const changed={
  'Bent Normals':'updated',
  'Spherical Harmonics (SH) Lighting':'updated',
  'HDRI Environment Lighting':'updated',
+ 'Physical Sun & Sky':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -734,7 +735,7 @@ const words={
  versus:{'Image-Based Lighting (IBL)':'is lighting with any picture. HDRI is the kind of picture that does it well.','HDR Rendering':'is the same thought for the game’s own picture.'}},
 'Physical Sun & Sky':{
  is:'The colours of the sky are worked out from how high the sun is, as in the real world.',
- why:'Air scatters blue light the most, so the sky is blue. When the sun is low, its light travels a much longer way through the air. Nearly all the blue is lost on the way, and orange is left. Do that sum, and noon and sunset come out right by themselves.',
+ why:'Sunlight is all colours mixed, and that looks white. On its way through the air, blue gets thrown aside much more than red. That blue flies all over the sky and reaches you from everywhere, so the sky is blue.\nWhen the sun is low, its light comes in at a slant, and the way through the air is much longer. Nearly all the blue is lost before it gets to you, and a lot of the green. What is left is orange.\nA game can work that out from one thing: how high the sun is. Then noon and sunset come out right by themselves, and nobody has to paint them.',
  seen:['Red sunsets','Milk in water: bluish from the side, orange with a lamp behind it'],
  when:'For outdoor worlds where time passes, or when sun and sky must fit together. For a painted or alien sky, choose the colours by hand. Real sunlight is over 1,000 times stronger than a room, so you need auto exposure.',
  prompt:'Add a physically based sky. Use precomputed atmospheric scattering with Rayleigh, Mie and ozone, stored in small lookup tables. The only main input is the direction of the sun. Sun at noon: 100,000 lux, sun disc 0.53 degrees wide, coloured by the same atmosphere. Feed the sky into the sky light and the fog. Add sliders for haze and sun height, and use auto exposure.',

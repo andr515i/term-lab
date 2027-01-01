@@ -2733,27 +2733,43 @@ const scenes={
   return time<2400?'A photo of the sky goes all around':time<6900?(!on?'Sun and cloud are both plain white':photo<2?'Sun and cloud are both plain white':photo<3?'Darker: the cloud turns grey':'Very dark: only the sun is left'):time<8900?(on?'So the sun must be far brighter':'So the sun counts like a cloud'):time<10300?'Every part of the photo shines':time<12700?(on?'The sun in the photo throws shadows':'Flat light, no shadows'):on?'The shadows turn with the photo':'Still flat'
  },
  beat:t=>({say:t<2400?'There is no lamp in this scene. A photo of the sky goes all around it, and the photo will be the lamp':t<6900?'In a normal photo, sun and cloud are both plain white. With: take darker photos too. The cloud fades, the sun stays white, so now you know how much brighter it is':t<8900?'Without: the photo says that the sun is as bright as the cloud. With: all the photos together remember the real brightness':t<12700?'Now every part of the photo shines on the scene. Without: the sun gives no more than a cloud. With: its strong light makes a bright side and a shadow':'Turn the photo. With: the light and the shadows turn with it, because the photo is the lamp'})},
-'Physical Sun & Sky':{plainFirst:true,still:3500,
+'Physical Sun & Sky':{plainFirst:true,still:10800,loop:16600,
  draw(on,time){
   if(noted)return
-  const high=.5+.5*Math.cos((time-400)/4800*6.283),e=.02+high*1.1,sy=Math.round(100-82*high),sx=226
-  // How much air light goes through. Low sun: a long way, and the blue is lost on the road.
-  const air=s=>1/(Math.max(0,s)+.09),loss=[.012,.075,.18],sunlight=loss.map(b=>Math.exp(-b*air(Math.sin(e))))
-  const day=smooth(clamp(high/.5))
+  const high=1-eased(time,5600,7800)+eased(time,13800,16000),e=.3+.96*high,wide=198,spot=[28,112],top=70
+  // How much red, green and blue is left after a stretch of air. Blue is thrown aside the most.
+  const loss=[.001,.0065,.013],road=(spot[1]-top)/Math.sin(e),left=d=>loss.map(k=>on?Math.exp(-k*Math.max(0,d)):1),arrive=left(road),mix=arrive.map(v=>toScreen(v))
+  rect(0,0,320,142,'#120d26');for(let k=0;k<26;k++)rect(chance(k,1)*wide,chance(k,2)*64,1,1,'#c8d4ff')
+  // Seen from the side: the ground, the air above it, and sunlight on its way to the fox.
+  rect(0,top,wide,112-top,on?'#1f3a72':'#2c2748');rect(0,top,wide,1,on?'#6fa8ff':'#5a4c86');rect(0,112,wide,7,'#4f8a5c')
+  const dx=Math.cos(e),dy=-Math.sin(e),far=road+20+28*high,grow=eased(time,900,2200),colors=[[255,84,70],[80,224,110],[90,150,255]]
+  const sunX=Math.round(spot[0]+far*dx),sunY=Math.round(spot[1]+far*dy)
+  for(let d=far;d>far*(1-grow)+4;d-=1.5){const v=left(road-d);colors.forEach((c,k)=>{const s=(k-1)*4;if(v[k]<.1)return;ctx.globalAlpha=v[k];rect(spot[0]+d*dx-dy*s-1.5,spot[1]+d*dy+dx*s-1.5,4,4,rgb(c));ctx.globalAlpha=1})}
+  disc(sunX,sunY,9,'#fff6c8');disc(sunX,sunY,6,'#ffffff')
+  // Blue bits jump out of the beam and fly all over the sky.
+  if(on&&time>2200)for(let k=0;k<60;k++){
+   const d=road*(1-chance(k,5)**1.3),u=(time/2200+chance(k,6))%1,a=chance(k,7)*6.283,x=spot[0]+d*dx+Math.cos(a)*u*64,y=spot[1]+d*dy+Math.sin(a)*u*64
+   if(x<wide-2&&y>top&&y<110){ctx.globalAlpha=1-u;rect(x-1,y-1,3,3,'#8cc0ff');ctx.globalAlpha=1}
+  }
+  paintFox(spot[0]-4,114,false,0)
+  write(84,81,'AIR','#c8dcff',10);write(wide-24,16,'SPACE','#8f86b8',10)
+  const low=high<.5;if(time>2200&&(high===1||high===0)){if(low)plate(128,110,on?'LONG WAY THROUGH':'NOTHING LOST',on?'#59ffd2':'#ff9a52');else plate(108,98,on?'SHORT WAY THROUGH':'NOTHING LOST',on?'#59ffd2':'#ff9a52')}
+  // What is left of the three colours when they land.
+  if(grow===1){write(40,134,'WHAT LANDS',on?'#59ffd2':'#ff9a52',10);colors.forEach((c,k)=>{rect(82+k*13,121,9,18,'#2b2150');const h=Math.round(18*arrive[k]);rect(82+k*13,139-h,9,h,rgb(c))});write(132,134,'=','#ffffff',12);disc(150,130,8,rgb(mix))}
+  // The same moment in the game.
+  const x0=202,day=high,sy=Math.round(94-70*high)
   squares(2,(x,y)=>{
+   if(x<x0)return
    if(!on)return blend([74,134,216],[176,214,244],y/112)
-   const c=blend(blend([66,58,128],[58,120,214],day),blend([255,138,78],[182,218,244],day),(y/112)**1.3)
-   return blend(c,blend([255,190,104],[214,234,248],day),.75*Math.exp(-((x-sx)**2/9000+(y-sy)**2/2600)))
+   const c=blend(blend([92,66,140],[52,112,214],day),blend([255,122,58],[178,214,246],day),(y/112)**1.2)
+   return blend(c,blend([255,186,90],[226,240,250],day),.75*Math.exp(-((x-292)**2/2600+(y-sy)**2/1500)))
   },0,112)
-  disc(sx,sy,9,on?rgb(sunlight.map(v=>90+230*v)):'#fff6c8')
-  const l=on?sunlight.map((v,k)=>.2+v*(.6+high*.25)+[.02,.02,.06][k]):[1,1,1]
-  glaze(()=>{for(let x=0;x<320;x+=2)rect(x,96+7*Math.sin(x*.035),2,50,'#8fb48c');rect(0,112,320,30,'#7fae66');pine(20,114,50,'#4f8a5c');pine(296,114,44,'#4f8a5c');scaled(120,122,2,()=>paintFox(0,0,false,0))},()=>l)
-  // The road through the air, seen from the side.
-  ctx.save();ctx.translate(92,0);rect(6,6,76,44,'#120d26');ctx.beginPath();ctx.rect(6,6,76,44);ctx.clip();disc(44,84,50,on?'#5aa0ff':'#5a4c86');disc(44,84,40,'#3a7a52')
-  const a=Math.max(.12,Math.min(1.45,e)),far=Math.min(48,10.5/Math.sin(a)*.95+3);line(44,44,44+far*Math.cos(a),44-far*Math.sin(a),2,on?rgb(sunlight.map(v=>70+230*v)):'#fff6c8');ctx.restore()
-  return !on?'The sky stays blue, even at sunset':high>.55?'High sun: a short way through the air':high>.12?'Lower: a longer way, and it gets warmer':'Very low: only orange and red get through'
+  disc(292,sy,8,rgb(mix));const l=on?blend([.95,.6,.42],[1,1,1],day):[1,1,1]
+  glaze(()=>{for(let x=x0;x<320;x+=2)rect(x,98+6*Math.sin(x*.05),2,44,'#8fb48c');rect(x0,112,118,30,'#7fae66');pine(214,114,44,'#4f8a5c');scaled(262,124,2,()=>paintFox(0,0,false,0))},()=>l)
+  rect(wide,0,4,142,'#120d26')
+  return time<2200?'Sunlight is all colours mixed':!on?(high<.5?'Low sun, and the sky is still blue':'The air does nothing'):high>.95?'The air throws blue all over the sky':high<.05?'A long way: the blue is gone, orange lands':'The way through the air changes'
  },
- beat:t=>({say:t<1520||t>4080?'High up, sunlight takes a short road through the air. The air scatters blue, so the sky is blue':'Low down, the road is long. The blue gets lost on the way, and orange is left'})},
+ beat:t=>({say:t<2200?'On the left you look from the side: the sun, the air, and a fox on the ground. Sunlight is red, green and blue mixed, which looks white. On the right is the game at the same moment':t<5600?'With: on the way through the air, blue bits get thrown out of the light. They fly all over the sky, so the sky is blue. The rest lands on the fox, nearly white':t<7800?'The sun goes down. Its light now comes in at a slant':t<13800?'A slanted way through the air is much longer. With: nearly all the blue is lost before it lands, and much of the green. What is left is orange. Without: nothing is lost, so the sky stays as it was':'The sun goes up again. With: the way gets short, and the blue comes back'})},
 'LTC Area Lights':{plainFirst:true,still:8600,loop:14400,
  draw(on,time){
   if(noted)return
