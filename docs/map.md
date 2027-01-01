@@ -66,6 +66,10 @@
 
 - The redrawn Radiance Cache, Surfel GI, Voxel GI, Screen-Space GI and Lumen-style Hybrid GI: “They all look fine.” (2027-01-01)
 
+- The redrawn Tiled Lighting, Clustered Lighting, Many-Light Sampling, ReSTIR and BVH: “the rest all look good.” (2027-01-01)
+
+- DDGI with its new text: “it looks good. send it. keep it.” (2027-01-01)
+
 ## Trying
 
 - “Let's try only doing it with, just to sort of feel it out.” Hover tiles show only With. The term page still shows both. (2026-12-30)
