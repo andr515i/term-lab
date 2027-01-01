@@ -2909,28 +2909,42 @@ const scenes={
   return time<7500?'This square lists the lamps that touch it':time<10400?'Another spot in it only checks the list':'Every square has its own short list'
  },
  beat:t=>({say:t<1700?'The light of every lamp only reaches a little way':t<4900?'How bright is this one spot? The game has to ask every lamp: do you reach me? Almost all say no':t<7500?'With: the screen is cut into squares first. One square writes down the lamps whose light touches it':t<10400?'Now another spot, in the same square. With: it only checks the lamps on the list. Without: it asks all 12 again':'The number is how many lamps one spot has to check there. The picture is the same on both sides, but With is far less work'})},
-'Clustered Forward / Deferred Lighting':{plainFirst:true,still:2900,
+'Clustered Forward / Deferred Lighting':{plainFirst:true,still:12600,loop:15400,
  draw(on,time){
   if(noted)return
   rect(0,0,320,142,'#17112e')
-  const ox=6,oy=66,cuts=[34,82,138,202,282],wide=.105,strips=5,sway=3*Math.sin(time/600)
-  const lamps=[[62,64,17],[104,84,15],[110,40,15],[166,70,18],[176,108,16],[168,26,16],[226,56,19],[232,90,18],[282,40,17],[262,120,16],[272,74,18]].map(([x,y,r])=>[x,y+sway,r])
-  const cell=(s,a,b)=>{const p=(s-strips/2)*wide*1.62,q=(s+1-strips/2)*wide*1.62;return {p,q,a,b,mid:(p+q)/2}}
-  const count=c=>lamps.filter(([x,y,r])=>{for(let i=0;i<=5;i++)for(let j=0;j<=12;j++){const t=c.p+(c.q-c.p)*i/5,d=c.a+(c.b-c.a)*j/12;if(Math.hypot(ox+d*Math.cos(t)-x,oy+d*Math.sin(t)-y)<r)return true}return false}).length
-  const cells=[];for(let s=0;s<strips;s++)if(on)for(let k=0;k<4;k++)cells.push(cell(s,cuts[k],cuts[k+1]));else cells.push(cell(s,cuts[0],cuts[4]))
-  const at=(t,d)=>[ox+d*Math.cos(t),oy+d*Math.sin(t)],heat=n=>rgb([[40,32,80],[52,74,110],[120,84,100],[170,84,70],[214,86,52]][Math.min(4,n)])
-  for(const c of cells){
-   c.n=count(c);ctx.fillStyle=heat(c.n);ctx.beginPath();for(const [t,d] of [[c.p,c.a],[c.p,c.b],[c.q,c.b],[c.q,c.a]])ctx.lineTo(...at(t,d));ctx.fill()
-   for(const [u,v] of [[at(c.p,c.a),at(c.p,c.b)],[at(c.q,c.a),at(c.q,c.b)],[at(c.p,c.a),at(c.q,c.a)],[at(c.p,c.b),at(c.q,c.b)]])line(...u,...v,1,on?'#59ffd2':'#ff9a52')
-  }
-  lamps.forEach(([x,y,r],k)=>{const c=[[255,180,90],[110,210,255],[255,120,170]][k%3];disc(Math.round(x),Math.round(y),r,rgb(c,.22));disc(Math.round(x),Math.round(y),3,rgb(c))})
-  for(const c of cells){const d=on?(c.a+c.b)/2:165,[x,y]=at(c.mid,d);if(d>70)write(x,y+4,String(c.n),'#ffffff',on?11:15)}
-  rect(0,128,320,14,'#120d26')
-  rect(0,oy-7,12,14,'#e6dcff');rect(12,oy-4,5,8,'#a79fbd')
-  write(52,138,'SEEN FROM ABOVE','#a79fbd',9);write(240,138,on?'CUT NEAR TO FAR TOO':'LONG STRIPS',on?'#59ffd2':'#ff9a52',10)
-  return on?'Near and far lamps in different boxes':'One strip holds near and far lamps'
+  const ox=6,oy=62,cuts=[40,92,146,204,270],strips=3,wide=.24,spot=[64,62],mint='#59ffd2'
+  const lamps=[[66,46,17],[116,70,15],[112,24,15],[168,64,18],[180,102,16],[172,20,15],[222,56,19],[232,104,18],[246,16,16],[258,70,17]],colors=[[255,180,90],[110,210,255],[255,120,170]]
+  const cell=(s,a,b)=>({p:(s-strips/2)*wide,q:(s+1-strips/2)*wide,a,b}),at=(t,d)=>[ox+d*Math.cos(t),oy+d*Math.sin(t)]
+  const inside=c=>lamps.filter(([x,y,r])=>{for(let i=0;i<=5;i++)for(let j=0;j<=12;j++){const [px,py]=at(c.p+(c.q-c.p)*i/5,c.a+(c.b-c.a)*j/12);if(Math.hypot(px-x,py-y)<r)return true}return false})
+  const long=cell(1,cuts[0],cuts[4]),parts=[0,1,2,3].map(k=>cell(1,cuts[k],cuts[k+1])),near=parts[0]
+  const shape=(c,fill,edge,w)=>{const points=[at(c.p,c.a),at(c.p,c.b),at(c.q,c.b),at(c.q,c.a)];if(fill){ctx.fillStyle=fill;ctx.beginPath();for(const p of points)ctx.lineTo(...p);ctx.fill()}points.forEach((p,k)=>line(...p,...points[(k+1)%4],w,edge))}
+  for(let s=0;s<strips;s++)shape(cell(s,cuts[0],cuts[4]),s%2?'#1e1740':'#231b49','#4b3b72',1)
+  const all=time>=10400,cut=on&&time>=5400,turn=(time-10400)/130
+  if(time>1700&&!all)shape(long,'rgba(255,246,218,.10)',cut?'#8577b8':'#fff6da',2)
+  if(cut&&!all){parts.forEach((c,k)=>{if(time>5400+k*350)shape(c,undefined,mint,1)});if(time>6900)shape(near,'rgba(89,255,210,.2)',mint,3)}
+  const asked=time<1700||all?[]:cut?(time>7700?inside(near):[]):inside(long),from=cut?7700:time<7700||on?2700:7900,gap=cut?600:300,n=Math.min(asked.length,Math.max(0,Math.ceil((time-from)/gap)))
+  lamps.forEach((q,k)=>{const [x,y,r]=q,c=colors[k%3],idle=!all&&time>1700&&!(cut&&time<7700)&&!asked.includes(q);disc(x,y,r,rgb(c,idle?.1:.25));ring(x,y,r,rgb(c,idle?.3:.8),1,.1);disc(x,y,3,rgb(c,idle?.4:1))})
+  // The camera and the screen in front of it. Each piece of the screen sees one long strip.
+  rect(0,oy-7,10,14,'#e6dcff');rect(10,oy-4,4,8,'#a79fbd')
+  for(let s=0;s<strips;s++){const c=cell(s,36,37);line(...at(c.p+.03,37),...at(c.q-.03,37),3,s===1&&time>1700?'#ffffff':'#8577b8')}
+  write(250,114,all||time>1700?'':'SEEN FROM ABOVE','#a79fbd',9);write(48,16,'YOUR SCREEN','#a79fbd',9);line(44,20,42,42,1,'#a79fbd')
+  scaled(spot[0]+4,spot[1]+12,1,()=>paintFox(0,0,false,0))
+  for(const q of asked.slice(0,n)){const good=q===lamps[0];line(...spot,q[0],q[1],good?3:1,good?rgb(colors[0]):'#ff7a5c');if(!good)redCross(q[0],q[1])}
+  if(time>1700&&!all){disc(...spot,5,'#120d26');disc(...spot,3,'#ffffff')}
+  if(asked.length&&n===asked.length&&time>from+n*gap+150)plate(206,118,asked.length===1?'1 CHECKED, 1 USEFUL':`${asked.length} CHECKED, 1 USEFUL`,asked.length===1?mint:'#ffb08a')
+  if(all){
+   // Every part with its number. One spot in each of them, added up.
+   let total=0,k=0
+   for(let d=0;d<4;d++)for(let s=0;s<strips;s++){if(turn<k++)continue;const c=cell(s,cuts[d],cuts[d+1]),n=inside(on?c:cell(s,cuts[0],cuts[4])).length;total+=n;if(on)shape(c,undefined,mint,1);else shape(cell(s,cuts[0],cuts[4]),undefined,'#ff9a52',1);const [x,y]=at((c.p+c.q)/2,(c.a+c.b)/2);rect(x-6,y-7,12,13,'#120d26');write(x,y+4,String(n),on?mint:'#ff9a52',11)}
+   workBar('LAMPS CHECKED',total,60,on)
+  }else workBar('LAMPS CHECKED',n,10,on)
+  if(time<1700)return 'Lamps near and far, seen from above'
+  if(time<5400)return 'The fox asks every lamp in its strip'
+  if(!on)return time<7700?'Most of them are far behind the fox':time<10400?'The same long list, every time':'Long lists everywhere'
+  return time<7700?'Cut the strip by distance too':time<10400?'The fox only asks the box it is in':'Short lists everywhere'
  },
- beat:()=>({say:'The camera is on the left. The number says how many lamps must be checked in each part. Cut by distance too, and faraway lamps no longer count for things up close'})},
+ beat:t=>({say:t<1700?'This is a view from above. The camera is on the left, and looks to the right. The screen is cut into squares, and each square sees one long strip of the world':t<5400?'The fox stands close by. The list of its strip holds every lamp in it, also those far behind the fox. Only one of them reaches it':t<7700?'With: the strip is also cut by distance, near to far. Every box gets its own list':t<10400?'With: the fox is in the nearest box, and that one only has the lamp beside it':'The number is how many lamps one spot has to check there. Cutting by distance makes the lists much shorter'})},
 'Many-Light Sampling':{plainFirst:true,still:2900,
  draw(on,time){
   if(noted)return

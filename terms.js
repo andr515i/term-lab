@@ -3,6 +3,7 @@
 const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Tiled Lighting':'updated',
+ 'Clustered Forward / Deferred Lighting':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -795,10 +796,10 @@ const words={
  prompt:'Add tiled light culling. In a compute shader, split the screen into 16×16 pixel tiles, find the nearest and furthest depth in each from the depth buffer, and test every light’s sphere against the tile’s frustum. Store up to 64 light indices per tile, and loop over only those when shading. Add a heat map view that shows the number of lights per tile, red above 32.',
  versus:{'Clustered Forward / Deferred Lighting':'also cuts by distance, so near and far lamps end up on different lists.','Many-Light Sampling':'picks a few lamps by chance. Here every lamp on the list is counted.'}},
 'Clustered Forward / Deferred Lighting':{
- is:'Cut everything the camera sees into boxes, near to far too, and give each box its own list of lamps.',
- why:'Squares on the screen are really long strips into the distance. A lamp far down the street lands on the same list as one right in front of you. Cut each strip into pieces by distance, and every place keeps only the lamps that are truly close.',
+ is:'Cut the view into boxes, across the screen and into the distance, and give each box its own short list of lamps.',
+ why:'With many lamps, a spot should only ask the ones that are near it. Cutting the screen into squares helps (tiled lighting). But one square of the screen sees a long strip of the world, from right in front of you to far away. So a fox up close still asks lamps that hang far behind it.\nClustered lighting cuts that strip by distance as well. Now every box is a small piece of the world, and its list only has the lamps that reach into it.\nForward and deferred are two ways to draw a game: work out the light while drawing each thing, or draw everything first and do the light afterwards. The boxes work with both.',
  seen:['An address with street, house and floor instead of only the street','Sorting photos by place and by year'],
- when:'A good standard for games with dozens or hundreds of lamps. It also works for glass and smoke, because it doesn’t need the depth of what is behind. For a handful of lamps it isn’t worth it.',
+ when:'A good standard for games with dozens or hundreds of lamps. It also works for glass and smoke, because there is a list for every distance, not only for the wall behind them. For a handful of lamps it isn’t worth it.',
  prompt:'Add clustered lighting. Split the view frustum into 16×9×24 clusters with depth slices that grow exponentially from the near plane to 200 m. In a compute shader, assign point and spot lights to clusters each frame by sphere against box, with up to 100 lights per cluster. Look up the cluster from pixel position and depth, for opaque and transparent things. Add a view that colours clusters by light count.',
  versus:{'Tiled Lighting':'cuts only across the screen, not into the distance.','MegaLights-style Stochastic Lighting':'stops counting every lamp, and traces a fixed number of rays.'}},
 'Many-Light Sampling':{
