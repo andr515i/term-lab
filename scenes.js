@@ -2816,7 +2816,7 @@ const scenes={
   return time<5000?'Every dot adds its own shine':time<6900?'Many dots give the right shape, slowly':time<9700?'Measure the corners, don’t count the dots':rough>.5?'A rough floor makes it soft':'A wet floor makes it sharp'
  },
  beat:t=>({say:t<1600?'The lamp is a wide panel, but the game counts it as one dot in the middle. So its shine is a small round spot':t<5000?'A panel is really a lot of dots side by side. Each one leaves its own shine, and together they get wide':t<6900?'Counting hundreds of dots gives the right shape, but it is much too slow':t<9700?'LTC measures the four corners instead, the way you measure a floor instead of counting its tiles. One sum gives the same wide shine':t<10450||t>13600?'On a wet floor the shine is sharp':'On a rough floor the same shine turns soft and blurry'})},
-'IES Light Profiles':{plainFirst:true,still:10200,loop:17200,
+'IES Light Profiles':{plainFirst:true,still:10200,loop:18000,
  draw(on,time){
   if(noted)return
   // A real lamp on the left, the lamp in the game on the right. Two lamps, one after the other.
@@ -2825,7 +2825,7 @@ const scenes={
   const wall=(name,f)=>still(name,()=>lightUp(()=>{rect(0,0,320,118,'#b9a4b8');for(let j=0;j<12;j++){rect(0,j*10,320,1,'#8f7b94');for(let i=0;i<14;i++)rect(i*24+(j%2)*12,j*10,1,10,'#8f7b94')}},(x,y)=>{
    const dx=x-game,d=Math.hypot(dx,y-ly),k=.1+f(Math.atan2(dx,y-ly))*1.6/(1+(d/46)**2)*clamp((78-Math.abs(dx))/14);return [k*1.1,k*.9,k*.62]}))
   const half=(name,f,x,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.rect(x-78,0,156,118);ctx.clip();ctx.translate(x-game,0);wall(name,f);ctx.restore()}
-  const from=second?11800:2200,sweep=second?2000:4400,to=from+sweep,range=second?3.14:1.5,done=clamp((time-from)/sweep),filed=to+(second?300:1300),go=on?eased(time,filed,filed+800):0,match=on?eased(time,filed+800,filed+1300):0
+  const from=second?11800:2200,sweep=second?2000:4400,to=from+sweep,range=second?3.14:1.5,done=clamp((time-from)/sweep),filed=to+(second?1000:1300),go=on?eased(time,filed,filed+800):0,match=on?eased(time,filed+800,filed+1300):0
   rect(0,0,320,142,'#120d26');half('ies real '+n,own,real);half('ies cone '+n,cone,game);if(match)half('ies real '+n,own,game,match)
   const reach=46,lamp=x=>{if(!second)rect(x-1,0,2,ly-6,'#2b2048');rect(x-6,ly-7,13,11,'#2b2048');rect(x-4,ly+3,9,2,'#fff6d0');if(second)rect(x-4,ly-9,9,2,'#fff6d0')}
   const outline=(x,f,color)=>{let px,py;for(let a=-3.14;a<=3.15;a+=.05){const r=7+reach*f(a),qx=x+r*Math.sin(a),qy=ly+r*Math.cos(a);if(px!==undefined&&(f(a)>.02||f(a-.05)>.02))line(px,py,qx,qy,2,color);px=qx;py=qy}}
