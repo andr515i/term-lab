@@ -2914,9 +2914,8 @@ const scenes={
   const beam=(ax,ay,bx,by,u,color,w)=>{ray(ax,ay,bx,by,u,'#120d26',w+3);ray(ax,ay,bx,by,u,color,w)}
   // Some light hits the back of the fox, and some flies past it.
   for(let k=0;k<2;k++)beam(36,34+k*12,70+k*8,50+k*18,clamp((time-700)/600),'#fff3d0',3)
-  const past=clamp((time-2600)/900),stop=312
-  if(time>2600&&(time<5900||!on))beam(36,18,stop,11,past,'#fff3d0',4)
-  if(on&&time>=5900)beam(36,18,x-4,12,clamp((time-5900)/700),'#fff3d0',4)
+  const past=clamp((time-2600)/900),stop=Math.min(312,x-4)
+  if(time>2600)beam(36,18,stop,11,past,'#fff3d0',4)
   const back=on?clamp((time-7300)/700):0;if(back)for(let k=0;k<3;k++)beam(x-2+k*2,36+k*16,x-26-k*4,46+k*14,back,rgb(tone.map(v=>Math.min(255,v*225))),3)
   const say=time<2600?'ONE LAMP: THE FACE IS DARK':time<4800||!on&&time<8000?'THIS LIGHT FLIES PAST':!on?'THE FACE STAYS DARK':time<5900?'PUT A WHITE CARD THERE':time<7300?'THE CARD CATCHES IT':time<11800?'AND SENDS IT TO THE FACE':'GOLD CARD, WARM LIGHT'
   plate(160,136,say,time<4800?'#ffedab':on?'#59ffd2':'#ff9a52')
