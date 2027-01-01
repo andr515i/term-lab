@@ -287,5 +287,16 @@
    "Every box has a short list"
   ],
   "told": "A viewer retold the trick: cut by distance as well, so a spot ignores lamps far behind it. It did not see that this is a view from above, so that is now written in the picture. Unclear: that the pieces are boxes with a height too. Small faults found after that were fixed, and the final version was not tested again."
+ },
+ "Many-Light Sampling": {
+  "fingerprint": "d1130a6033",
+  "steps": [
+   "40 lamps, time to ask only 3",
+   "Strong and near lamps get a bigger piece of the strip",
+   "Three pins pick three lamps",
+   "Tried again: Without jumps between too dark and too bright, With stays about right",
+   "Every spot does it: specks against calm"
+  ],
+  "told": "A viewer retold every step and why: like a raffle where important lamps get wider slices. Unclear: that the width means chance, so the strip now says so, and that a lamp picked more often counts for less, which the sentence under it now says. Small faults found after that were fixed, and the final version was not tested again."
  }
 }

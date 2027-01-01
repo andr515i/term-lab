@@ -2945,19 +2945,44 @@ const scenes={
   return time<7700?'Cut the strip by distance too':time<10400?'The fox only asks the box it is in':'Short lists everywhere'
  },
  beat:t=>({say:t<1700?'This is a view from above. The camera is on the left, and looks to the right. The screen is cut into squares, and each square sees one long strip of the world':t<5400?'The fox stands close by. The list of its strip holds every lamp in it, also those far behind the fox. Only one of them reaches it':t<7700?'With: the strip is also cut by distance, near to far. Every box gets its own list':t<10400?'With: the fox is in the nearest box, and that one only has the lamp beside it':'The number is how many lamps one spot has to check there. Cutting by distance makes the lists much shorter'})},
-'Many-Light Sampling':{plainFirst:true,still:2900,
+'Many-Light Sampling':{plainFirst:true,still:13600,loop:17000,
  draw(on,time){
   if(noted)return
-  const shot=Math.floor(time/120),slow=Math.floor(time/600),weak=.08
-  const pick=(x,y,roll)=>{const f=fair.map(l=>fairLight(l,x,y)),sum=f.reduce((a,b)=>a+b),w=f.map(v=>on?v/sum*(1-weak)+weak/40:1/40);let k=0;while(k<39&&(roll-=w[k])>0)k++;return [k,f[k]/w[k]]}
-  squares(4,(x,y)=>{const own=fairGround(x,y),sum=[.14,.14,.17];for(let n=0;n<3;n++){const [k,v]=pick(x,y,chance(x|0,y|0,shot*3+n));fair[k].color.forEach((q,c)=>sum[c]+=v*q/255*.25)}return own.map((q,c)=>Math.min(255,q*sum[c]))})
-  const [fx,fy]=[160,88],chosen=[0,1,2].map(n=>fair[pick(fx,fy,(n+chance(n,slow,5))/3)[0]])
-  for(const l of chosen)line(fx,fy,l.x,l.y,l.power>.5?3:1,rgb(l.color))
-  fairLamps(new Set(chosen))
-  const f=fair.reduce((s,l)=>{const v=fairLight(l,fx,fy);return s.map((q,c)=>q+v*l.color[c]/255*.5)},[.12,.12,.12]);glaze(()=>scaled(162,122,2,()=>paintFox(0,0,false,0)),()=>f.map(v=>Math.min(1.2,v)))
-  return on?'Mostly picks the lamps that matter':'Picks any lamp, most are too weak'
+  const weak=.08,spot=[160,84],shares=(x,y)=>{const f=fair.map(l=>fairLight(l,x,y)),sum=f.reduce((a,b)=>a+b);return [f,f.map(v=>on?v/sum*(1-weak)+weak/40:1/40),sum]}
+  const pick=(w,roll)=>{let k=0;while(k<39&&(roll-=w[k])>0)k++;return k}
+  const all=time>=12600,shot=Math.floor(time/120)
+  if(all){
+   squares(4,(x,y)=>{const own=fairGround(x,y),l=[.14,.14,.17],[f,w]=shares(x,y);for(let n=0;n<3;n++){const k=pick(w,chance(x|0,y|0,shot*3+n));fair[k].color.forEach((q,c)=>l[c]+=f[k]/w[k]*q/255*.25)}return own.map((q,c)=>Math.min(255,q*l[c]))},0,120)
+   fairLamps()
+  }else{
+   still('many lamps dark',()=>squares(2,(x,y)=>fairGround(x,y).map(v=>v*.3)));fairLamps()
+  }
+  const [f,w,sum]=shares(...spot)
+  glaze(()=>scaled(232,118,2,()=>paintFox(0,0,false,0)),()=>all?[1.1,1,.95]:[.5,.5,.55])
+  rect(0,120,320,22,'#120d26')
+  if(all){write(160,135,on?'3 LAMPS PER SPOT, CALM':'3 LAMPS PER SPOT, FULL OF SPECKS',on?'#59ffd2':'#ff9a52',11);return on?'Every spot picks the lamps that matter':'Every spot picks by pure luck'}
+  // A long strip with a piece for every lamp. Three pins land on it, at the same places on both sides.
+  const grow=on?smooth(clamp((time-1900)/900)):0,parts=w.map(v=>(1/40+(v-1/40)*grow)*300);let x=10
+  const strip=parts.map(p=>{const at=x;x+=p;return at}),throws=[[.18,.47,.72],[.335,.58,.812],[.12,.43,.66]],round=Math.floor((time-3600)/3000),t=time-3600-round*3000
+  if(time>1300)parts.forEach((p,k)=>{rect(strip[k],126,Math.max(1,p-(p>3?1:0)),12,rgb(fair[k].color.map(v=>v*(fair[k].power>.5?1:.5))))})
+  if(time>1300&&round<0)plate(160,116,'CHANCE TO BE PICKED',on?'#59ffd2':'#ff9a52')
+  const pins=round<0?[]:throws[round],hit=pins.map(r=>pick(parts.map(p=>p/300),r))
+  const found=hit.reduce((a,k)=>a+f[k]/w[k]/3,0)/sum
+  pins.forEach((r,n)=>{
+   if(t<n*350)return
+   const px=10+r*300,l=fair[hit[n]],go=clamp((t-n*350-200)/450);line(px,116,px,128,2,'#ffffff');disc(Math.round(px),115,3,'#ffffff')
+   line(px,112,px+(l.x-px)*go,112+(l.y-112)*go,1,'#fff6da')
+   if(go===1){ring(l.x,l.y,9,'#ffffff',2,.3);line(l.x,l.y,l.x+(spot[0]-l.x)*clamp((t-1400)/400),l.y+(spot[1]-l.y)*clamp((t-1400)/400),l.power>.5?4:1,rgb(l.color))}
+  })
+  const done=t>1900&&round>=0,level=done?clamp(found/1.9):0
+  disc(...spot,10,'#ffffff');disc(...spot,8,rgb(blend([40,32,70],[255,240,190],done?Math.min(1,found*.55):0)))
+  if(done)plate(160,108,found<.6?'FAR TOO DARK':found>1.5?'FAR TOO BRIGHT':'ABOUT RIGHT',found<.6||found>1.5?'#ff9a52':'#59ffd2')
+  else if(round<1&&time>700)write(160,108,'?','#ffffff',14)
+  if(time<1300)return '40 lamps, four of them strong'
+  if(round<0)return on?'Strong and near lamps get a bigger piece':'Every lamp gets an equal piece'
+  return round===0?'Three pins pick three lamps':on?'Another try, almost the same answer':'Another try, another answer'
  },
- beat:()=>({say:'40 lamps, but time for only a few per spot. Pick any three, and the picture is full of specks. Pick strong and near ones more often, and it calms down'})},
+ beat:t=>({say:t<1300?'How bright is the ringed spot? There are 40 lamps, but only time to ask 3. Four lamps are strong, the rest hardly shine':t<3600?'The strip has a piece for every lamp. With: strong lamps and close ones get a bigger piece':t<6600?'Three pins land on the strip by chance, at the same places on both sides. Each one picks the lamp it lands on. With: they mostly hit strong lamps. Those come up often, so each time they count for less':t<12600?'It is tried again with new pins. Without: most tries miss every strong lamp, and now and then one hits, so the answer jumps. With: it stays about right':'Now every spot does this. Wrong answers show up as specks. Both sides ask just as many lamps'})},
 'ReSTIR':{plainFirst:true,still:4000,
  draw(on,time){
   if(noted)return

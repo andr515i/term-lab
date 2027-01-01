@@ -4,6 +4,7 @@ const changed={
  'DDGI (Dynamic Diffuse Global Illumination)':'updated',
  'Tiled Lighting':'updated',
  'Clustered Forward / Deferred Lighting':'updated',
+ 'Many-Light Sampling':'updated',
 }
 // The words for each term. A name here can be any spelling from the study list.
 // is: what it means, in one breath. why: the idea behind it, \n starts a new paragraph. seen: the same idea outside games.
@@ -803,10 +804,10 @@ const words={
  prompt:'Add clustered lighting. Split the view frustum into 16×9×24 clusters with depth slices that grow exponentially from the near plane to 200 m. In a compute shader, assign point and spot lights to clusters each frame by sphere against box, with up to 100 lights per cluster. Look up the cluster from pixel position and depth, for opaque and transparent things. Add a view that colours clusters by light count.',
  versus:{'Tiled Lighting':'cuts only across the screen, not into the distance.','MegaLights-style Stochastic Lighting':'stops counting every lamp, and traces a fixed number of rays.'}},
 'Many-Light Sampling':{
- is:'Too many lamps to check them all? Pick a few, and mostly pick the ones that matter.',
- why:'If you ask 3 people out of 40, it matters who you ask. A strong lamp nearby gives almost all of the light, a weak one far away gives next to nothing. So strong and near ones get picked more often, and the answer is corrected for that so it stays fair.',
+ is:'Too many lamps to ask them all? Ask a few, and mostly the ones that matter.',
+ why:'Say there are 40 lamps and time for only 3 questions per spot. Pick any 3, and you mostly get weak ones, so the spot seems far too dark. Now and then you hit a strong one and think all lamps are like that, so it seems far too bright. In the picture, those wrong answers are specks.\nSo give strong and close lamps a bigger chance, like a bigger piece of a wheel of fortune. Most picks are then lamps that matter, and the answer is about right each time.\nIt stays fair, because a lamp that is picked more often counts for less each time it is picked. Sampling means: looking at a few to guess the whole.',
  seen:['Asking the neighbours, not the whole town, who left the gate open','Reading the most helpful reviews first'],
- when:'Use it with ray tracing when there are more lamps than you have rays. It needs a clean-up step for the specks that are left. A lamp that looks strong but is behind a wall still wastes picks.',
+ when:'Use it when there are far more lamps than a spot has time to ask. Some specks are left, so games smooth the picture afterwards. A strong lamp behind a wall still wastes picks, because it can’t reach you.',
  prompt:'Add light sampling for many lights. Build a light tree each frame that stores position, bounds, power and direction for groups of lights. Per pixel, walk down the tree and pick lights with a chance that follows power divided by distance squared, then divide the result by that chance. Take 2 samples per pixel, trace a shadow ray for each, and denoise. Compare the noise with uniform picking at the same ray count.',
  versus:{'ReSTIR':'goes on from here: pixels share their best picks with each other.','Next-event estimation':'means aiming at a lamp at all. This is about which one.'}},
 'ReSTIR':{
