@@ -2700,9 +2700,9 @@ const scenes={
   if(noted)return
   // A photo of the whole sky, bent around the scene like a dome. It is the only lamp.
   const turn=1.35*eased(time,12700,15600),sun=-2.25+turn,cloud=-1.1+turn,photo=on&&time>=2400&&time<6900?time<3700?1:time<5300?2:3:1,dark=[1,.22,.02][photo-1],shown=eased(time,300,1500)
-  const at=(a,q)=>[160+158*q*Math.cos(a),118+112*q*Math.sin(a)],puffs=[[cloud,.17],[cloud+.22,.12],[cloud-1.95,.12],[cloud-2.2,.1]]
+  const at=(a,q)=>[160+158*q*Math.cos(a),118+112*q*Math.sin(a)],puffs=[[cloud,.17],[cloud+.22,.12],[cloud-2.9,.12]]
   rect(0,0,320,142,'#17112e')
-  const soft=eased(time,8900,9900),hard=on?eased(time,10500,11200):0,l=[Math.cos(sun),Math.sin(sun),.35],ground=.14+(on?.3:.56)*soft+.5*hard
+  const soft=eased(time,8900,9900),hard=on?eased(time,10500,11200):0,l=[Math.cos(sun),Math.sin(sun),.35],ground=.14+(.56-.26*hard)*soft+.5*hard
   squares(2,(x,y)=>{
    const q=Math.hypot((x-160)/158,(y-118)/112);if(q>1)return
    if(q<.7)return blend([86,92,120],[140,146,168],y/118).map(v=>v*(.2+.5*soft+.12*hard))
@@ -2713,7 +2713,7 @@ const scenes={
   },0,118)
   rect(0,118,320,24,'#120d26');rect(28,112,264,16,rgb([196,178,170].map(v=>v*ground)))
   // A fox and a ball, lit by the photo alone.
-  const fx=128,bx=192,body=.2+(on?.5:.72)*soft
+  const fx=128,bx=192,body=.2+(.72-.22*hard)*soft
   if(hard>0){ctx.save();ctx.globalAlpha=hard;groundShadow(fx,118,-l[0]*1.3,.3,()=>scaled(0,0,2,()=>paintFox(0,0,false,0)));ctx.restore()
    for(let k=0;k<30;k++)disc2(bx-l[0]*k*1.5,118+k*.3,15-k*.2,`rgba(26,36,64,${.07*hard})`,.24)}
   glaze(()=>scaled(fx,118,2,()=>paintFox(0,0,false,0)),x=>{const s=clamp(.5+(x-fx)/50*Math.sign(l[0]))*Math.min(1,Math.abs(l[0])*2)+.5*(1-Math.min(1,Math.abs(l[0])*2));return [1.05,1,.9].map(v=>v*(body+hard*s*.85))})
@@ -2728,11 +2728,11 @@ const scenes={
   const thin=clamp((time-8900)/800),strong=clamp((time-10300)/700)
   if(time<12700&&thin){ray(cx,cy+8,bx+14,90,thin,'#ffffff',1);ray(...at(-1.57+.25,.78),164,84,thin,'#8fc4ff',1)}
   if(time<12700&&strong)ray(sx+8,sy+8,fx-8,84,strong,on?'#ffe27a':'#ffffff',on?6:1)
-  const say=time<2400?'A PHOTO OF THE SKY, ALL AROUND':time<6900?(on?['','PHOTO 1: NORMAL','PHOTO 2: DARK','PHOTO 3: VERY DARK'][photo]:'ONE NORMAL PHOTO'):time<8900?(on?'SUN MUCH BRIGHTER THAN CLOUD':'SUN JUST AS WHITE AS CLOUD'):time<12700?'THE PHOTO IS THE ONLY LAMP':'TURN THE PHOTO'
+  const say=time<2400?'A PHOTO OF THE SKY, ALL AROUND':time<6900?(on?['','PHOTO 1: NORMAL','PHOTO 2: DARK','PHOTO 3: VERY DARK'][photo]:'ONE NORMAL PHOTO'):time<8900?(on?'3 PHOTOS PUT TOGETHER: SUN FAR BRIGHTER':'SUN JUST AS WHITE AS CLOUD'):time<12700?'THE PHOTO IS THE ONLY LAMP':'TURN THE PHOTO'
   plate(160,140,say,on?'#59ffd2':'#ff9a52')
   return time<2400?'A photo of the sky goes all around':time<6900?(!on?'Sun and cloud are both plain white':photo<2?'Sun and cloud are both plain white':photo<3?'Darker: the cloud turns grey':'Very dark: only the sun is left'):time<8900?(on?'So the sun must be far brighter':'So the sun counts like a cloud'):time<10300?'Every part of the photo shines':time<12700?(on?'The sun in the photo throws shadows':'Flat light, no shadows'):on?'The shadows turn with the photo':'Still flat'
  },
- beat:t=>({say:t<2400?'There is no lamp in this scene. A photo of the sky goes all around it, and the photo will be the lamp':t<6900?'In a normal photo, sun and cloud are both plain white. With: take darker photos too. The cloud fades, the sun stays white, so now you know how much brighter it is':t<8900?'Without: the photo says that the sun is as bright as the cloud. With: all the photos together remember the real brightness':t<12700?'Now every part of the photo shines on the scene. Without: the sun gives no more than a cloud. With: its strong light makes a bright side and a shadow':'Turn the photo. With: the light and the shadows turn with it, because the photo is the lamp'})},
+ beat:t=>({say:t<2400?'There is no lamp in this scene. A photo of the sky goes all around it, and the photo will be the lamp':t<6900?'In a normal photo, sun and cloud are both plain white. With: take darker photos too. The cloud fades, the sun stays white, so now you know how much brighter it is':t<8900?'Without: the photo says that the sun is as bright as the cloud. With: the three photos are put together into one picture, which remembers that the sun is about 50,000 times brighter':t<12700?'Now every part of the photo shines on the scene. Without: the sun gives no more than a cloud. With: its strong light makes a bright side and a shadow':'Turn the photo. With: the light and the shadows turn with it, because the photo is the lamp'})},
 'Physical Sun & Sky':{plainFirst:true,still:10800,loop:16600,
  draw(on,time){
   if(noted)return
